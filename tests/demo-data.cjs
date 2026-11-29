@@ -25,7 +25,7 @@ function build({ includeToday = true } = {}) {
     const isToday = n === 0;
     // Routine: done most days, a planned rest day each week.
     if (n % 7 === 3) s.restDays.push(d);
-    else if (!isToday && rand() > 0.1) s.routineLogs[d] = { date: d, mode: rand() > 0.85 ? "light" : "standard", completedIds: DEFAULT_ROUTINE, finished: true };
+    else if (!isToday && rand() > 0.1) s.routineLogs[d] = { date: d, mode: rand() > 0.85 ? "light" : "standard", completedIds: DEFAULT_ROUTINE, finished: true, seconds: 780 + Math.floor(rand() * 180), startedAt: new Date(`${d}T07:${String(5 + Math.floor(rand() * 45)).padStart(2, "0")}:00`).toISOString() };
     // Steps rise over the six weeks.
     const steps = Math.round(5200 + (42 - n) * 75 + rand() * 3500);
     const st = isToday ? 6840 : steps;

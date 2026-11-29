@@ -58,6 +58,15 @@ const SIZES = [
     await p.getByRole("button", { name: /^Push-ups/ }).first().click();
     await p.waitForTimeout(900);
     await shot(6, "workouts");
+
+    // The earned moment: finish today's 15 and catch the smile once it has turned.
+    await tab("Home");
+    await p.getByRole("button", { name: "Start", exact: true }).click();
+    await p.getByText(/· 1 of /).waitFor();
+    for (let i = 0; i < 40 && !(await p.getByText("That's your 15.").count()); i++) await p.getByRole("button", { name: /Mark done|^Done$/ }).click();
+    await p.getByText("That's your 15.").waitFor();
+    await p.waitForTimeout(1600);
+    await shot(7, "finish");
     await ctx.close();
   }
   await b.close();
