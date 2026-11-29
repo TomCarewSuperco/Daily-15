@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Quarter | 15 minutes a day, and food tracking that works with British food</title>
+<title>Quarter | Fifteen minutes for you. The rest is yours.</title>
 <meta name="description" content="A daily 15-minute workout, food tracking without weighing and a weekly plan for what to change. Join the waiting list." />
 <meta property="og:title" content="Quarter" />
 <meta property="og:description" content="15 intentional minutes a day makes everything else easier. Join the waiting list." />
@@ -40,15 +40,20 @@
   figure { margin: 0; justify-self: center; }
   figure img { width: min(320px, 80vw); border-radius: 36px; border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0,0,0,0.12); display: block; }
   figcaption { text-align: center; font-size: 13px; color: var(--quiet); margin-top: 10px; }
+  /* Quarter tiles: squares with one corner rounded to a quarter circle, or plain. Three colours, never the
+     same tile next to itself, never behind text, and at most one hidden face. */
+  .tiles { display: block; width: 100%; height: auto; background: #fff; }
+  h1 .second { color: var(--copper); display: block; }
   footer { grid-column: 1 / -1; font-size: 13px; color: var(--quiet); display: flex; gap: 16px; flex-wrap: wrap; }
   footer a { color: inherit; }
 </style>
 </head>
 <body>
+<svg class="tiles top" id="tiles-top" aria-hidden="true"></svg>
 <main>
   <section>
     <div class="brand"><svg width="24" height="24" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" fill="none" stroke="#1A2FB8" stroke-width="20"/><path d="M 50 12 A 38 38 0 0 1 88 50" fill="none" stroke="#FF4A1C" stroke-width="20"/></svg>quarter</div>
-    <h1>15 minutes a day. The rest gets easier.</h1>
+    <h1>Fifteen minutes for you. <span class="second">The rest is yours.</span></h1>
     <p class="lead">One short workout every day, food tracking that works with British food and doesn't need weighing, and a weekly plan for what to change.</p>
     <ul class="points">
       <li>A 15-minute routine that adapts to how it felt and how long it took.</li>
@@ -69,9 +74,56 @@
     <img src="./join-home.png" alt="The Quarter home screen: today's 15-minute workout, steps and calories" width="320" />
     <figcaption>iPhone app coming soon. <a href="./" style="color:inherit">Try it in your browser now</a>.</figcaption>
   </figure>
+  <svg class="tiles bottom" id="tiles-bottom" aria-hidden="true" style="grid-column: 1 / -1; border-radius: 20px"></svg>
   <footer><span>Quarter</span><a href="./privacy">Privacy</a><a href="./support">Support</a></footer>
 </main>
 <script>
+  // Quarter tiles, drawn the same way every visit (seeded), with no tile repeated next to itself.
+  (function () {
+    const COLOURS = ["#1F48FF", "#FF4A1C", "#FFD23F"];
+    let seed = 15;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    // shape 0 is a plain square; 1 to 4 round the top-left, top-right, bottom-right or bottom-left corner.
+    const path = (x, y, s, shape) => {
+      if (shape === 0) return `M${x} ${y}h${s}v${s}h-${s}z`;
+      const r = s;
+      if (shape === 1) return `M${x} ${y + s}A${r} ${r} 0 0 1 ${x + s} ${y}v${s}z`;
+      if (shape === 2) return `M${x} ${y}A${r} ${r} 0 0 1 ${x + s} ${y + s}h-${s}z`;
+      if (shape === 3) return `M${x} ${y}h${s}A${r} ${r} 0 0 1 ${x} ${y + s}z`;
+      return `M${x} ${y}h${s}v${s}A${r} ${r} 0 0 1 ${x} ${y}z`;
+    };
+    function draw(id, cols, rows, faceAt) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const S = 100;
+      el.setAttribute("viewBox", `0 0 ${cols * S} ${rows * S}`);
+      const grid = [];
+      let out = "";
+      for (let r = 0; r < rows; r++) {
+        grid[r] = [];
+        for (let c = 0; c < cols; c++) {
+          let t;
+          if (faceAt && faceAt[0] === c && faceAt[1] === r) { grid[r][c] = { colour: "#FFD23F", shape: 3 }; continue; }
+          do {
+            // Leave about one cell in six white, so the pattern breathes.
+            t = rand() < 0.17 ? null : { colour: COLOURS[Math.floor(rand() * 3)], shape: rand() < 0.2 ? 0 : 1 + Math.floor(rand() * 4) };
+          } while (t && [grid[r][c - 1], grid[r - 1] && grid[r - 1][c]].some((n) => n && n.colour === t.colour && n.shape === t.shape));
+          grid[r][c] = t;
+          if (t) out += `<path d="${path(c * S, r * S, S, t.shape)}" fill="${t.colour}"/>`;
+        }
+      }
+      // One hidden face, at most: two eyes on a single yellow quarter.
+      if (faceAt) {
+        const [fc, fr] = faceAt;
+        out += `<path d="${path(fc * S, fr * S, S, 3)}" fill="#FFD23F"/><circle cx="${fc * S + 30}" cy="${fr * S + 28}" r="6" fill="#1A2FB8"/><circle cx="${fc * S + 52}" cy="${fr * S + 28}" r="6" fill="#1A2FB8"/>`;
+      }
+      el.innerHTML = out;
+    }
+    const wide = window.matchMedia("(min-width: 860px)").matches;
+    draw("tiles-top", wide ? 16 : 8, 2, wide ? [11, 1] : [5, 1]);
+    draw("tiles-bottom", wide ? 12 : 6, 1, null);
+  })();
+
   // Public by design (the same values ship in the app); row level security only allows adding an email.
   const SUPABASE_URL = "https://odzhfmmxfmwockciyzmz.supabase.co";
   const KEY = "sb_publishable_Fm6wvWYH__gwhE419iqM8g_6_-xxQUL";
