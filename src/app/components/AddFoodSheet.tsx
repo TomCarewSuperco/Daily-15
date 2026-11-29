@@ -9,7 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { scaleNutrients, sumNutrients, uid } from "../calc";
 import { extrasFor, FOOD_DB, formatQty, type FoodItem, type FoodUnit } from "../foods";
 import { useDaily15 } from "../store";
-import { COFID_CREDIT, dishUnitsFor, householdUnitsFor, loadCofid, loadCofidByCode, matchesAll, searchFoods, sumComponents, type Row } from "../cofid";
+import { COFID_CREDIT, correctQuery, dishUnitsFor, householdUnitsFor, loadCofid, loadCofidByCode, matchesAll, searchFoods, sumComponents, type Row } from "../cofid";
 import { CUISINES, MEALS_OUT, SIZES, type EatingOutMeal } from "../eatingOut";
 import { flagsForFood, lifeStageOf } from "../pregnancy";
 import type { CustomFood, FiveADayKind, FoodEntry, Meal, Nutrients } from "../types";
@@ -137,7 +137,7 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
     return cofid && q.length >= 2 ? searchFoods(cofid, q, 20).filter((f) => !covered(f.name)).slice(0, 15) : [];
   }, [cofid, q, dbRows]);
   const myFoods = (state.customFoods ?? []).filter((f) => !q || matches(f.name)).slice(0, q ? 20 : 8);
-  const homemade = buildFor(q);
+  const homemade = buildFor(q) ?? (q.length >= 4 ? buildFor(correctQuery(q, FOOD_DB)) : undefined);
   const savedResults = state.savedMeals.filter((m) => !q || m.name.toLowerCase().includes(q));
   const recentResults = recent.filter((f) => !q || f.name.toLowerCase().includes(q)).slice(0, q ? 10 : 8);
 

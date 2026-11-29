@@ -148,3 +148,14 @@ test("jacket potato asks what's on it, with amounts per topping", async () => {
   assert.deepEqual(switchOption(c, { name: null, amount: 0 }, "Coleslaw"), { name: "Coleslaw", amount: 80 });
   assert.equal(companionFor("Sweet potato, baked"), null);
 });
+
+test("cheese biscuits mean crackers; typos are corrected before settling for some words", async () => {
+  const { FOOD_DB } = await import("../../src/app/foods");
+  const { searchFoods, correctQuery } = await import("../../src/app/cofid");
+  const { buildFor } = await import("../../src/app/homemade");
+  for (const q of ["cheese biscuit", "cheese biscuits", "cheese buscuit"]) assert.equal(searchFoods(FOOD_DB, q, 1)[0]?.name, "Cream crackers", q);
+  assert.equal(correctQuery("chese board", FOOD_DB), "cheese board");
+  assert.equal(buildFor(correctQuery("cheese buscuit", FOOD_DB))?.key, "cheese-board");
+  assert.equal(searchFoods(FOOD_DB, "biscuits", 3).some((f) => f.name === "Digestive biscuit"), true);
+  assert.equal(correctQuery("salmon", FOOD_DB), "salmon");
+});

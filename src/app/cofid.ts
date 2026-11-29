@@ -461,6 +461,8 @@ const FILLER = new Set(["and", "with", "of", "a", "an", "the", "in", "on", "n", 
 /** Phrases people type that the food names word differently. */
 const PHRASES: [RegExp, string][] = [
   [/\bbaked potato(es|e|s)?\b/, "jacket potato"],
+  // 'Cheese biscuits' usually means crackers to go with cheese.
+  [/\bcheese (biscuits?|crackers?)\b/, "crackers"],
   [/\bsalad dress(ings?)?\b/, "dressing"],
   [/\bvinaigrette\b/, "french dressing"],
   [/\bhot dogs?\b/, "frankfurter"],
@@ -508,12 +510,55 @@ const percentHint = (q: string): number | null => {
   return m ? Number(m[1]) : null;
 };
 
+const VOCAB = new WeakMap<FoodItem[], Set<string>>();
+/** Words people search for that aren't in food names but are understood. */
+const KNOWN = ["biscuit", "biscuits", "board", "plate", "platter", "crackers", "homemade", "takeaway"];
+
+/**
+ * Corrects a mistyped word to the nearest word in the food names ('buscuit' to 'biscuit',
+ * 'chese' to 'cheese'): same first letter, one letter out (two for words of eight letters or more).
+ */
+export function correctQuery(query: string, foods: FoodItem[]): string {
+  let vocab = VOCAB.get(foods);
+  if (!vocab) {
+    vocab = new Set([...KNOWN, ...Object.keys(SYNONYMS), ...foods.flatMap((f) => wordsOf(f.name))]);
+    VOCAB.set(foods, vocab);
+  }
+  const all = [...vocab];
+  return fold(query)
+    .split(/\s+/)
+    .map((w) => {
+      if (w.length < 4 || /\d/.test(w) || vocab!.has(w) || stems(w).some((x) => vocab!.has(x))) return w;
+      const max = w.length >= 8 ? 2 : 1;
+      let best: string | null = null;
+      let bestD = max + 1;
+      for (const v of all) {
+        if (v[0] !== w[0] || v.length < 3) continue;
+        const d = distance(w, v, max);
+        if (d < bestD || (d === bestD && best && v.length < best.length)) [best, bestD] = [v, d];
+      }
+      return best ?? w;
+    })
+    .join(" ");
+}
+
 export function searchFoods(foods: FoodItem[], query: string, limit = 15): FoodItem[] {
   hint = percentHint(query);
   const words = queryWords(query);
   if (!words.length) return [];
   const strict = rank(foods, words, words.length);
   if (strict.length) return strict.slice(0, limit);
+  // A mistyped word: search again with it corrected.
+  const fixed = correctQuery(query, foods);
+  if (fixed !== fold(query).split(/\s+/).join(" ")) {
+    const again = searchFoods(foods, fixed, limit);
+    if (again.length) return again;
+  }
+  // Every word, allowing a slip of the finger ('cheese buscuit'), before settling for some of the words.
+  if (words.length > 1) {
+    const typo = rank(foods, words, words.length, true);
+    if (typo.length) return typo.slice(0, limit);
+  }
   if (words.length > 1) {
     const most = rank(foods, words, Math.ceil(words.length / 2));
     if (most.length) return most.slice(0, limit);

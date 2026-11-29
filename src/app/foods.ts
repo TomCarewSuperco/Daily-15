@@ -351,6 +351,14 @@ const BASE: FoodItem[] = [
   food("Fish cake, baked", "g", 190, 9, 20, 8, 1.3, [u("fish cake", 90)]),
   food("Hash brown, baked", "g", 200, 2, 25, 10, 2.5, [u("hash brown", 45)]),
   food("Teacake, toasted", "g", 300, 8, 52, 6, 2.5, [u("teacake", 70)]),
+  // Crackers and savoury biscuits (CoFID 2021, or typical labels where marked).
+  food("Cream crackers", "g", 445, 8.9, 69.7, 16.4, 3.9, [u("cracker", 8)]),
+  food("Oatcakes", "g", 453, 9.3, 62.8, 20, 9.4, [u("oatcake", 10)]),
+  food("Water biscuits", "g", 410, 10, 76, 7, 3.5, [u("biscuit", 6)]), // typical label
+  food("Rye crispbread", "g", 284, 8.6, 63.4, 1.4, 20, [u("crispbread", 10)]),
+  food("Butter crackers", "g", 490, 7, 60, 24, 2.5, [u("cracker", 3.5)]), // typical label
+  food("Cheese straws", "g", 510, 14.1, 48.3, 30.3, 2.5, [u("straw", 8)]),
+  food("Cheese-flavoured crackers", "g", 520, 11, 53, 28, 2.5, [u("small bag", 25, "small bags"), u("handful", 20)]), // typical label
   food("Millionaire's shortbread", "g", 480, 4.5, 58, 26, 1, [u("piece", 55)]),
   food("Panna cotta", "g", 230, 3, 20, 15, 0, [u("pot", 100)]),
   food("Creme brulee", "g", 300, 4, 22, 22, 0, [u("ramekin", 100)]),
@@ -550,6 +558,13 @@ const EXTRA: Record<string, Extra> = {
   Coleslaw: [1.6, 6, 0.74],
   "Chilli con carne": [2.9, 2.9, 0.25],
   "Chicken pie, individual": [7, 1.6, 0.68],
+  "Cream crackers": [7.4, 1.5, 0.96],
+  Oatcakes: [5.7, 3.2, 1.99],
+  "Water biscuits": [3, 2, 1],
+  "Rye crispbread": [0.2, 3.4, 0.66],
+  "Butter crackers": [11, 8, 1.6],
+  "Cheese straws": [17.5, 1.6, 2.44],
+  "Cheese-flavoured crackers": [10, 4, 2.1],
   Tequila: [0, 0, 0, null, 40.2],
   "Chicken and mushroom pie, homemade": [4.3, 2, 0.25],
   "Steak pie, individual": [7.9, 1.2, 0.86],
