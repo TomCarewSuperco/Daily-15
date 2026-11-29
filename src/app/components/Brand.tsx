@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { tick } from "../native/haptics";
 
 /*
  * Quarter brand pieces. The mark is a clock face with the fifteen minutes from
@@ -105,11 +106,7 @@ export function Smile({ size = 200, startMinute = 0, minutes = 15 }: { size?: nu
         setTimeout(() => setTurned(true), 150);
         setTimeout(() => {
           setEyes(true);
-          try {
-            navigator.vibrate?.(12);
-          } catch {
-            /* no haptics */
-          }
+          void tick();
         }, 150 + 900);
       }
     };
