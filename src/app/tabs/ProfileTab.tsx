@@ -116,7 +116,7 @@ export function ProfileTab() {
       const data = JSON.parse(await f.text()) as Partial<AppState>;
       if (data.version !== 1 || !data.profile) throw new Error("bad file");
       replace({ ...emptyState(), ...Object.fromEntries(Object.entries(data).filter(([, v]) => v != null)), profile: data.profile } as AppState);
-      toast.success("Data restored");
+      toast.success("Data restored. Everything's back where you left it.");
     } catch {
       toast.error("That file isn't a Quarter export");
     }

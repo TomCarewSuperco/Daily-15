@@ -163,9 +163,9 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
             </p>
             <p className="mt-1 text-sm opacity-70">
               {routine?.finished
-                ? "Anything else today is a bonus."
+                ? "Anything else today is a bonus. So is a sit-down."
                 : restToday
-                  ? "Recovery is part of training. Your streak is paused, not broken."
+                  ? "Recovery counts as training. Your run is paused, not broken."
                   : streakNow.missedYesterday && !workoutsOn(state, today).length
                     ? `No 15 yesterday. Nothing to fix: today's keeps your run going. ${todayRoutine.length} exercises, about ${estimateMinutes(todayRoutine)} minutes.`
                     : `${p.anchor?.text.trim() ? `${anchorPhrase(p.anchor)}. ` : ""}${todayRoutine.length} exercises, about ${estimateMinutes(todayRoutine)} minutes.`}
@@ -276,7 +276,7 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
           <ul className="space-y-1.5">
             {milestone.lines.map((l) => <li key={l}>{l}</li>)}
           </ul>
-          <p className="mt-2 text-xs text-muted-foreground">Habits come first and results follow. Keep going.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Habits first, results after. Annoying, but reliable.</p>
         </Card>
       )}
 

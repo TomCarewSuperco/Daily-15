@@ -176,10 +176,10 @@ export const REMINDER_LABELS: Record<Reminder["type"], string> = {
 };
 
 export const REMINDER_MESSAGES: Record<Reminder["type"], string> = {
-  workout: "Your 15 is ready when you are.",
-  food: "Take a minute to log today's food.",
-  steps: "A short walk now will move you towards today's step target.",
-  water: "Time for a glass of water.",
+  workout: "Your 15 is ready when you are. Shorter than most meetings.",
+  food: "A minute to log today's food. Rough is fine: nobody's marking it.",
+  steps: "A ten-minute walk now is about 1,000 steps, and a change of scene.",
+  water: "Time for a glass of water. Tea counts too.",
   "weigh-in": "Weigh-in day. Same time, same conditions.",
-  "weekly-review": "Your weekly report is ready.",
+  "weekly-review": "Your weekly review is ready. It starts with what went well.",
 };

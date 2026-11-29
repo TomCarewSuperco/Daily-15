@@ -309,7 +309,7 @@ export function NutritionTab({ intent, clearIntent }: { intent: Intent; clearInt
             <Button variant="outline" size="sm" onClick={() => setLocked(false)}>Unlock</Button>
           </Card>
         ) : (
-          <Button className="w-full" onClick={() => { setLocked(true); toast.success("Diary complete and locked"); }}>
+          <Button className="w-full" onClick={() => { setLocked(true); toast.success("Diary complete. Locked, like a good biscuit tin."); }}>
             <CheckCircle2 className="mr-1.5 h-4 w-4" />{date === todayKey() ? "That's everything for today" : "That's everything for this day"}
           </Button>
         ))}

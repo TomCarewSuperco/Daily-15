@@ -350,7 +350,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
           </PremiumGate>
           </div>
           {review.notes.map((n) => <p key={n} className="mt-3 text-sm text-muted-foreground">{n}</p>)}
-          {!review.tryThis && !review.adjustment && <p className="mt-3 text-sm">Nothing to change this week. Keep doing what you're doing.</p>}
+          {!review.tryThis && !review.adjustment && <p className="mt-3 text-sm">Nothing to change this week. Rare, and well earned.</p>}
           <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
             General guidance from your logged data, which may be incomplete. Not medical or dietetic advice. If you're pregnant, breastfeeding, under 18, managing a medical condition or have had an eating disorder, speak to your GP or a registered dietitian before changing your diet.
           </p>

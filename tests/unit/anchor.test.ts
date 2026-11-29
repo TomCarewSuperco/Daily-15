@@ -18,5 +18,5 @@ test("choosing an anchor moves and switches on the workout reminder, worded in t
   assert.equal(w.time, "18:00");
   assert.equal(w.enabled, true);
   assert.equal(reminderBody(next, w), "When you get home from work: your 15 is ready.");
-  assert.equal(reminderBody(next, next.reminders.find((r) => r.type === "food")!), "Take a minute to log today's food.");
+  assert.equal(reminderBody(next, next.reminders.find((r) => r.type === "food")!), "A minute to log today's food. Rough is fine: nobody's marking it.");
 });

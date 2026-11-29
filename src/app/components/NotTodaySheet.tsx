@@ -28,7 +28,7 @@ export function NotTodaySheet({ open, onOpenChange, onRecovery }: { open: boolea
       }));
       toast.success("Rest day. Your streak is paused, not broken.");
     } else {
-      toast.success("Rest well. Back tomorrow.");
+      toast.success("Rest well. Your 15 will keep.");
     }
     onOpenChange(false);
   };

@@ -344,7 +344,7 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
                     </div>
                   )}
                   {exact && brandedBlock}
-                  {!q && !savedResults.length && !recentResults.length && !myFoods.length && <p className="text-sm text-muted-foreground">Start typing, e.g. 'eggs', 'sausage' or 'banana'.</p>}
+                  {!q && !savedResults.length && !recentResults.length && !myFoods.length && <p className="text-sm text-muted-foreground">Start typing, e.g. 'eggs', 'sausage roll' or 'flat white'. Spelling optional.</p>}
                 </div>
               )}
 

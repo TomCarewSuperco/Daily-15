@@ -17,7 +17,7 @@ export const REST_REASONS: { id: RestReason; label: string; note: string }[] = [
   { id: "period", label: "On my period", note: "Gentle movement eases cramps for some people, but rest is just as valid. Your call." },
   { id: "tired", label: "Low on energy", note: "Five minutes of Recovery often lifts it. If not, rest and go again tomorrow." },
   { id: "sore", label: "Sore or injured", note: "Rest the sore part. Recovery mobility or a walk can help if it feels right." },
-  { id: "busy", label: "Something came up", note: "It happens. Tomorrow is a fresh start." },
+  { id: "busy", label: "Something came up", note: "It happens. Tomorrow's 15 is exactly the same length." },
 ];
 
 /** Rest days (not counting days off ill) in the seven days up to and including `date`. */

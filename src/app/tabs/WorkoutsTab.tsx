@@ -325,7 +325,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
       <Card>
         <CardHeading>Personal bests</CardHeading>
         {pbs.length === 0 && cardio.length === 0 ? (
-          <Empty>Log sets with weights, or runs with distance, to start tracking personal bests.</Empty>
+          <Empty>Log sets with weights, or runs with distance, to start tracking personal bests. Your first one is a personal best by default.</Empty>
         ) : (
           <ul className="divide-y text-sm">
             {pbs.map((pb) => (
@@ -349,7 +349,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
       <Card>
         <CardHeading>History</CardHeading>
         {history.length === 0 && routineHistory.length === 0 ? (
-          <Empty>Completed workouts appear here automatically.</Empty>
+          <Empty>Completed workouts appear here. Quiet for now.</Empty>
         ) : (
           <ul className="divide-y">
             {routineHistory.slice(0, 3).map((r) => (
