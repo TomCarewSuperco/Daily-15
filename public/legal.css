@@ -1,5 +1,4 @@
 :root { --bg: #F3F5FE; --fg: #1A2FB8; --muted: #4F5A99; --card: #fff; --border: #DDE2F7; --accent: #FF4A1C; }
-@media (prefers-color-scheme: dark) { :root { --bg: #0a0a0a; --fg: #f2f2f2; --muted: #9a9a9a; --card: #141414; --border: #2e2e2e; --accent: #e08a4f; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 "Instrument Sans", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 main { max-width: 680px; margin: 0 auto; padding: 32px 16px 64px; }
