@@ -67,6 +67,20 @@ export const INGREDIENTS: Record<string, Ingredient> = Object.fromEntries(
     I("sesameOil", "Sesame oil", "teaspoon", "teaspoons", 5, [898, 0.2, 0, 99.7, 0, 14.6, 0, 0.01], 1, true),
     // Chilli oil or crisp: an average of label values, mostly oil.
     I("chilliOil", "Chilli oil or crisp", "teaspoon", "teaspoons", 5, [830, 1, 5, 90, 1, 12, 1, 1.5], 1, true),
+    // Cheese boards. Cheeses and crackers are CoFID 2021 or close to it; chutney is a typical label.
+    I("cheddar", "Cheddar or other hard cheese", "matchbox-size piece", "matchbox-size pieces", 30, [416, 25.4, 0.1, 34.9, 0, 21.7, 0.1, 1.81], 0.5),
+    I("brie", "Brie or Camembert", "small wedge", "small wedges", 30, [320, 19.3, 0.5, 26.9, 0, 16.8, 0.5, 1.4], 0.5),
+    I("blue", "Stilton or other blue", "matchbox-size piece", "matchbox-size pieces", 30, [410, 23.7, 0.1, 35, 0, 23, 0.1, 2], 0.5),
+    I("goats", "Goat's cheese", "slice", "slices", 25, [320, 21, 1, 26, 0, 18, 1, 1.3], 0.5),
+    I("creamCrackers", "Cream crackers", "cracker", "crackers", 8, [440, 9.5, 68, 14, 2.2, 6, 1.3, 1.4]),
+    I("oatcakes", "Oatcakes", "oatcake", "oatcakes", 10, [453, 10, 58, 18.5, 8, 4, 2.5, 1.2]),
+    I("waterBiscuits", "Water biscuits", "biscuit", "biscuits", 6, [410, 10, 75, 7.5, 3, 3, 2, 1]),
+    I("crispbread", "Rye crispbread", "crispbread", "crispbreads", 10, [350, 9, 70, 2, 15, 0.3, 2, 0.5]),
+    I("baguette", "Crusty bread", "slice", "slices", 30, [263, 9, 52, 1.6, 2.4, 0.3, 2.5, 1.2]),
+    I("grapes", "Grapes", "small bunch", "small bunches", 80, [66, 0.4, 15.4, 0.1, 0.7, 0, 15.4, 0], 0.5),
+    I("chutney", "Chutney or pickle", "tablespoon", "tablespoons", 15, [160, 0.5, 38, 0.3, 1.5, 0, 35, 1.4]),
+    I("butterKnob", "Butter", "knob", "knobs", 10, [744, 0.6, 0.6, 82.2, 0, 52.1, 0.6, 1.82]),
+    I("celery", "Celery", "stick", "sticks", 40, [8, 0.5, 0.9, 0.2, 1.1, 0, 0.9, 0.15]),
   ].map((i) => [i.key, i]),
 );
 
@@ -80,7 +94,7 @@ export interface Build {
   key: string;
   title: string;
   /** A batch cut into pieces, or one bowl measured by how much broth. */
-  kind?: "batch" | "bowl";
+  kind?: "batch" | "bowl" | "plate";
   /** Choose one: the broth. */
   base?: string[];
   prompt?: string;
@@ -139,6 +153,19 @@ export const BUILDS: Build[] = [
     ],
     size: 1,
     usual: [["oats", 2.5], ["butter", 2], ["sugar", 8], ["syrup", 3], ["raisins", 0], ["choc", 0], ["coconut", 0], ["peanut", 0], ["honey", 0]],
+  },
+  {
+    key: "cheese-board",
+    kind: "plate",
+    title: "Cheese board",
+    prompt: "Had a cheese board?",
+    name: "Cheese board",
+    piece: "plate",
+    pieces: "plates",
+    match: /\bcheese ?(board|plate|platter|course)s?\b|\bcheese and (biscuits|crackers)\b/,
+    sizes: [{ label: "Plate", hint: "", g: 1 }],
+    size: 0,
+    usual: [["cheddar", 1], ["brie", 1], ["creamCrackers", 3], ["grapes", 1], ["chutney", 1], ["blue", 0], ["goats", 0], ["oatcakes", 0], ["waterBiscuits", 0], ["crispbread", 0], ["baguette", 0], ["butterKnob", 0], ["celery", 0], ["nuts", 0]],
   },
   {
     key: "broth",

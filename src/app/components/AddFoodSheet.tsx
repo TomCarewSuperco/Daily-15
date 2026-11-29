@@ -322,7 +322,7 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
                       <ChefHat className="h-5 w-5 shrink-0 text-copper" />
                       <span>
                         <span className="font-medium">{homemade.prompt ?? `Made ${homemade.title.toLowerCase()} yourself?`}</span>
-                        <span className="block text-xs text-muted-foreground">{homemade.kind === "bowl" ? "Choose the broth, tick what went in and say how much." : `Tick what went in and choose the ${homemade.piece} size.`}</span>
+                        <span className="block text-xs text-muted-foreground">{homemade.kind === "bowl" ? "Choose the broth, tick what went in and say how much." : homemade.kind === "plate" ? "Tick the cheeses, crackers and extras, and count what you had." : `Tick what went in and choose the ${homemade.piece} size.`}</span>
                       </span>
                     </button>
                   )}
@@ -962,6 +962,9 @@ function BuildStep({ build, onLog }: { build: Build; onLog: (p: Pending) => void
   const [query, setQuery] = useState("");
   const [extras, setExtras] = useState<{ food: FoodItem; qty: number; unit: string; g: number }[]>([]);
   const bowl = build.kind === "bowl";
+  // A plate (a cheese board) is logged whole, with no size to choose.
+  const plate = build.kind === "plate";
+  const whole = bowl || plate;
   const baseKeys = build.base ?? [];
   const [leftSome, setLeftSome] = useState(!!start.leftSome);
   const offered = [...build.usual.map(([k]) => k), ...Object.keys(amounts).filter((k) => !build.usual.some(([u]) => u === k))].filter((k) => !baseKeys.includes(k));
@@ -973,7 +976,7 @@ function BuildStep({ build, onLog }: { build: Build; onLog: (p: Pending) => void
   const { grams, per100 } = batchOf([...(bowl ? bowlParts(build, amounts, piece.g, leftSome) : partsOf(amounts)), ...extraParts]);
   const count = piecesFrom(grams, piece.g);
   // A bowl is logged whole; a batch is cut into pieces of the chosen size.
-  const unitG = bowl ? Math.round(grams) : piece.g;
+  const unitG = whole ? Math.round(grams) : piece.g;
   const each = scaleNutrients(per100, unitG / 100);
   const set = (k: string, v: number) => setAmounts((a) => ({ ...a, [k]: v }));
   const unitText = (qty: number, unit: string, plural: string) => (qty === 1 ? unit : plural);
@@ -993,7 +996,10 @@ function BuildStep({ build, onLog }: { build: Build; onLog: (p: Pending) => void
           <Choice value={chosenBase} onChange={(k) => setAmounts((a) => ({ ...a, ...Object.fromEntries(baseKeys.map((b) => [b, b === k ? 1 : 0])) }))} options={baseKeys.map((k) => ({ value: k, label: INGREDIENTS[k].label }))} />
         </Field>
       )}
-      <Field label={bowl ? "What else went in?" : "What went in?"} hint={bowl ? "Tap to tick or untick. Count what went in this bowl." : "Tap to tick or untick. Count spoons, scoops and handfuls for the whole batch."}>
+      <Field
+        label={bowl ? "What else went in?" : plate ? "What did you have?" : "What went in?"}
+        hint={bowl ? "Tap to tick or untick. Count what went in this bowl." : plate ? "Tap to tick or untick. Count what you ate, not what was on the board." : "Tap to tick or untick. Count spoons, scoops and handfuls for the whole batch."}
+      >
         <ul className="divide-y rounded-xl border">
           {offered.map((k) => {
             const i = INGREDIENTS[k];
@@ -1045,6 +1051,7 @@ function BuildStep({ build, onLog }: { build: Build; onLog: (p: Pending) => void
           })}
         </ul>
       )}
+      {!plate && (
       <Field label={bowl ? "How much broth?" : `${build.piece === "ball" ? "Ball" : "Piece"} size`}>
         <div className="grid grid-cols-3 gap-2">
           {build.sizes.map((z, i) => (
@@ -1061,21 +1068,22 @@ function BuildStep({ build, onLog }: { build: Build; onLog: (p: Pending) => void
           ))}
         </div>
       </Field>
+      )}
       {bowl && (
         <Field label="Drink all the broth?" hint={leftSome ? "Half the broth and three quarters of any oil are counted, as oil floats and coats the bowl." : undefined}>
           <Choice value={leftSome ? "some" : "all"} onChange={(v) => setLeftSome(v === "some")} options={[{ value: "all", label: "All of it" }, { value: "some", label: "Left some" }]} />
         </Field>
       )}
-      {grams > 0 && bowl && (
+      {grams > 0 && whole && (
         <>
           <p className="text-sm">
-            This bowl is about {each.kcal} kcal and {Math.round(each.protein)} g protein{(each.salt ?? 0) >= 1 ? `, with ${Math.round((each.salt ?? 0) * 10) / 10} g salt` : ""}.
+            This {build.piece} is about {each.kcal} kcal and {Math.round(each.protein)} g protein{(each.salt ?? 0) >= 1 ? `, with ${Math.round((each.salt ?? 0) * 10) / 10} g salt` : ""}.
             <Estimate />
           </p>
           <NutrientGrid n={each} />
         </>
       )}
-      {grams > 0 && !bowl && (
+      {grams > 0 && !whole && (
         <>
           <p className="text-sm">
             Makes about {count} {count === 1 ? build.piece : build.pieces}. Each is about {each.kcal} kcal and {Math.round(each.protein)} g protein

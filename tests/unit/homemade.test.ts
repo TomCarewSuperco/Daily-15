@@ -59,3 +59,16 @@ test("broth bowl: the chosen broth at the bowl size, leftovers count half the br
   // With no broth ticked, the first is assumed.
   assert.equal(bowlParts(bowl, { chicken: 1 }, 250, false)[0].label, "Homemade, fat skimmed");
 });
+
+test("cheese board: found by its usual names, logged as one plate", () => {
+  for (const q of ["cheese board", "cheeseboard", "Cheese and biscuits", "cheese plate"]) assert.equal(buildFor(q)?.key, "cheese-board", q);
+  assert.equal(buildFor("cheese"), undefined);
+  const b = BUILDS.find((x) => x.key === "cheese-board")!;
+  assert.equal(b.kind, "plate");
+  // Two matchbox pieces of cheese, three crackers, grapes and chutney: about 400 kcal.
+  const usual = Object.fromEntries(b.usual.filter(([, q]) => q > 0));
+  const { grams, per100 } = batchOf(partsOf(usual));
+  const kcal = (per100.kcal * grams) / 100;
+  assert.ok(kcal > 350 && kcal < 450, `${kcal}`);
+  for (const [k] of b.usual) assert.ok(INGREDIENTS[k], k);
+});

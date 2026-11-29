@@ -271,6 +271,19 @@ const product = (code, name, brand, kcal) => ({ code, product_name: name, brands
   const okDrinks = gin && gin.k === 113 && Math.abs(gin.u - 2) < 0.1 && em && em.u > 3;
   console.log(okDrinks ? "PASS spirit measure and mixer, cocktail extra shot" : `FAIL spirit measure and mixer, cocktail extra shot (${JSON.stringify(drinks)})`);
   if (!okDrinks) process.exitCode = 1;
+  // Cheese board: tick cheeses and crackers, logged as one plate.
+  await p.getByRole("button", { name: "Add to lunch" }).click();
+  await p.getByPlaceholder(/Search foods/).fill("cheese board");
+  await p.getByRole("button", { name: /Had a cheese board/ }).click();
+  await p.getByRole("button", { name: /Stilton or other blue/ }).click();
+  const plateText = (await p.getByText(/This plate is about \d+ kcal/).textContent()) ?? "";
+  await p.getByRole("button", { name: "Save and log" }).click();
+  await p.getByRole("button", { name: /^Add$/ }).click();
+  await p.waitForTimeout(300);
+  const board = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).foods.find((x) => x.name === "Cheese board"));
+  const okBoard = board && /1 plate/.test(board.portion) && board.kcal > 400 && /This plate is about/.test(plateText);
+  console.log(okBoard ? "PASS cheese board logged as one plate" : `FAIL cheese board logged as one plate (${plateText}, ${JSON.stringify(board)})`);
+  if (!okBoard) process.exitCode = 1;
   // Mark the day complete: it locks, then unlocks.
   await p.waitForTimeout(5500);
   await p.getByRole("button", { name: "That's everything for today" }).click();
