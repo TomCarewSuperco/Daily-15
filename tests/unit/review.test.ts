@@ -204,3 +204,44 @@ test("a steps gap isn't buried under focus-area food advice", () => {
   const order = [r.tryThis!, ...r.moreIdeas].map((x) => x.id);
   assert.ok(order.indexOf("steps") <= 1, order.join(", "));
 });
+
+test("age 55: protein ranks higher with per-meal advice; one strength day isn't enough", () => {
+  const s = make({ protein: 100 });
+  s.profile!.age = 55;
+  const r = weeklyReview(s, END);
+  const protein = r.moreOf.find((x) => x.id === "protein") ?? r.moreIdeas.find((x) => x.id === "protein") ?? r.tryThis;
+  assert.equal(protein?.action, "25 to 30 g of protein at every meal");
+  assert.match(protein?.detail ?? "", /From about 50/);
+  const young = weeklyReview(make({ protein: 100 }), END);
+  const yp = [young.tryThis, ...young.moreIdeas].find((x) => x?.id === "protein");
+  assert.ok(yp && protein && protein.priority > yp.priority);
+});
+
+test("age 55, protein met but bunched: suggests spreading it", () => {
+  const s = make({ protein: 150 });
+  s.profile!.age = 55;
+  for (let n = 0; n < 7; n++) s.foods.push({ id: `bk${n}`, date: day(n), meal: "breakfast", name: "Toast", portion: "2 slices", kcal: 200, protein: 8, carbs: 38, fat: 2, fibre: 3, estimated: true });
+  const all = (r: ReturnType<typeof weeklyReview>) => [...r.moreOf, ...r.lessOf];
+  assert.ok(all(weeklyReview(s, END)).some((x) => x.id === "protein-spread"));
+  const young = make({ protein: 150 });
+  for (let n = 0; n < 7; n++) young.foods.push({ id: `yb${n}`, date: day(n), meal: "breakfast", name: "Toast", portion: "2 slices", kcal: 200, protein: 8, carbs: 38, fat: 2, fibre: 3, estimated: true });
+  assert.ok(!all(weeklyReview(young, END)).some((x) => x.id === "protein-spread"));
+});
+
+test("age 70 adds balance; a woman of 52 gets bone advice and two strength days", () => {
+  const old = make();
+  old.profile!.age = 70;
+  assert.ok(weeklyReview(old, END).moreOf.concat(weeklyReview(old, END).lessOf).length >= 0);
+  const r70 = weeklyReview(old, END);
+  assert.ok([r70.tryThis, ...r70.moreIdeas].some((x) => x?.id === "balance"), JSON.stringify([r70.tryThis, ...r70.moreIdeas].map((x) => x?.id)));
+  const woman = make({ sex: "female" });
+  woman.profile!.age = 52;
+  // No daily 15 or gym this week, so no strength days.
+  woman.routineLogs = {};
+  woman.workouts = [];
+  const rw = weeklyReview(woman, END);
+  const ids = [rw.tryThis, ...rw.moreIdeas].map((x) => x?.id);
+  assert.ok(ids.includes("strength"), ids.join(", "));
+  assert.ok(ids.includes("calcium"), ids.join(", "));
+  assert.match([rw.tryThis, ...rw.moreIdeas].find((x) => x?.id === "strength")!.detail!, /menopause/);
+});

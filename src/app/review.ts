@@ -196,6 +196,18 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
   const mean = (xs: typeof totals) => (xs.length ? xs.reduce((s, x) => s + x.n.kcal, 0) / xs.length : 0);
   const breakfasts = totals.map((x) => x.entries.filter((e) => e.meal === "breakfast")).filter((b) => b.length);
   const breakfastProtein = breakfasts.length ? breakfasts.reduce((s, b) => s + sumNutrients(b).protein, 0) / breakfasts.length : null;
+  // Protein at each main meal, averaged over the days that meal was logged.
+  const mealProtein = (meal: "breakfast" | "lunch" | "dinner") => {
+    const ms = totals.map((x) => x.entries.filter((e) => e.meal === meal)).filter((m) => m.length);
+    return ms.length >= 3 ? ms.reduce((t2, m) => t2 + sumNutrients(m).protein, 0) / ms.length : null;
+  };
+
+  // Age and sex. From about 50 muscle and bone are lost faster, so strength and protein at each meal
+  // matter more; from 65 balance work is added. For women around the menopause, strength and calcium
+  // protect bone and weight tends to move to the waist. Wording and thresholds for review by a dietitian and PT.
+  const older = p.age >= 50;
+  const oldest = p.age >= 65;
+  const menopause = p.sex === "female" && p.age >= 45 && p.age <= 60;
 
   // Movement
   const stepDays = days.map((d) => state.activity[d]?.steps ?? 0).filter((s) => s > 0);
@@ -360,7 +372,9 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
   if (!pregnant && (since === null || since > 28)) {
     notes.push(
       since === null
-        ? "Measure your waist every two to four weeks. When weight stalls, a smaller waist shows you're still losing fat."
+        ? menopause
+          ? "Measure your waist every two to four weeks. Around the menopause weight tends to move to the waist, so it's a better guide than the scales."
+          : "Measure your waist every two to four weeks. When weight stalls, a smaller waist shows you're still losing fat."
         : `Measure your waist: it's been ${Math.round(since / 7)} weeks. When weight stalls, a smaller waist shows you're still losing fat.`,
     );
   }
@@ -376,13 +390,28 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
     add(moreOf, {
       id: "protein",
       goals: ["protein"],
-      priority: losing || p.goal === "build-muscle" ? 65 : 45,
+      priority: (losing || p.goal === "build-muscle" ? 65 : 45) + (older ? 15 : 0),
       text: `Protein: averaged ${fmt(avgProtein)} g against ${t.proteinG} g`,
-      action: short ? "Have 20 g of protein at breakfast" : "Include a protein source at every meal",
-      detail: short
-        ? `Breakfast averaged only ${fmt(breakfastProtein!)} g. Greek yoghurt, eggs, cottage cheese or a protein shake would add 15 to 25 g.`
-        : "Include a protein source at every meal: lean meat, fish, eggs, dairy, tofu, beans or lentils.",
+      action: older ? "25 to 30 g of protein at every meal" : short ? "Have 20 g of protein at breakfast" : "Include a protein source at every meal",
+      detail: `${
+        short
+          ? `Breakfast averaged only ${fmt(breakfastProtein!)} g. Greek yoghurt, eggs, cottage cheese or a protein shake would add 15 to 25 g.`
+          : "Include a protein source at every meal: lean meat, fish, eggs, dairy, tofu, beans or lentils."
+      }${older ? " From about 50 the body needs more protein to keep muscle, and it uses it best spread across the day: about 25 to 30 g a meal." : ""}`,
     });
+  } else if (enoughFood && older) {
+    // Enough in total, but bunched into one meal.
+    const low = (["breakfast", "lunch", "dinner"] as const).map((m) => [m, mealProtein(m)] as const).filter(([, g]) => g !== null && g < 20);
+    if (low.length) {
+      add(moreOf, {
+        id: "protein-spread",
+        goals: ["protein"],
+        priority: 45,
+        text: `Protein at ${list(low.map(([m]) => m))}: under 20 g`,
+        action: `25 g of protein at ${low[0][0]}`,
+        detail: "Your total is good. From about 50, muscles respond best to protein spread across the day, about 25 to 30 g at each meal, so moving some to the lighter meals helps keep muscle.",
+      });
+    }
   }
   if (enoughFood && avgFibre < Math.min(25, t.fibreG * 0.85)) {
     add(moreOf, {
@@ -411,8 +440,40 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
     });
   }
   if (activeDays < 5) add(moreOf, { id: "active-days", priority: 55, text: `Active days: ${activeDays} of seven`, action: "Do my 15, even in light mode", detail: "Light or recovery mode counts. Aim for one more day next week." });
-  if ((losing || p.goal === "build-muscle" || p.goal === "strength") && goal.strengthDays === 0) {
-    add(moreOf, { id: "strength", priority: 40, text: "Strength: none this week", action: "Two strength sessions this week", detail: "Two sessions a week of weights or bodyweight exercises help you keep muscle while losing fat, and keep your metabolism up." });
+  if ((losing || p.goal === "build-muscle" || p.goal === "strength" || older || menopause) && goal.strengthDays < (older || menopause ? STRENGTH_DAYS : 1)) {
+    const why = menopause
+      ? "Around the menopause bone density falls faster. Weights or bodyweight exercises on two days a week are the best protection for bone and muscle."
+      : older
+        ? "From about 50 muscle is lost faster, which slows your metabolism and affects strength and balance later. Two sessions a week of weights or bodyweight exercises slows that down."
+        : "Two sessions a week of weights or bodyweight exercises help you keep muscle while losing fat, and keep your metabolism up.";
+    add(moreOf, {
+      id: "strength",
+      priority: 40 + (older || menopause ? 20 : 0),
+      text: goal.strengthDays ? `Strength: ${goal.strengthDays} of ${STRENGTH_DAYS} days` : "Strength: none this week",
+      action: "Two strength sessions this week",
+      detail: why,
+    });
+  }
+  if (oldest) {
+    const balanceDays = goal.days.filter((d) => state.workouts.some((w) => w.date === d.date && /yoga|pilates|tai chi|balance/i.test(`${w.category} ${w.name}`))).length;
+    if (balanceDays < 2) {
+      add(moreOf, {
+        id: "balance",
+        priority: 35,
+        text: "Balance: twice a week",
+        action: "Balance practice on two days",
+        detail: "From 65, balance work twice a week lowers the risk of falls. Stand on one leg while the kettle boils, walk heel to toe along the hall, or try tai chi or yoga.",
+      });
+    }
+  }
+  if (menopause && enoughFood) {
+    add(moreOf, {
+      id: "calcium",
+      priority: 20,
+      text: "Calcium for bone",
+      action: "A calcium-rich food every day",
+      detail: "Around the menopause bone needs more support. Dairy or calcium-fortified alternatives, tinned fish with soft bones, tofu set with calcium and green leafy veg are good sources.",
+    });
   }
   if (avgWater < t.waterMl * 0.7) add(moreOf, { id: "water", priority: 15, text: `Water: averaged ${round(avgWater / 1000, 1)} L a day`, action: "Keep a glass of water within reach", detail: "Keep a glass or bottle within reach and log it as you go." });
   if (focus.has("cholesterol") && enoughFood) {
@@ -480,6 +541,7 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
             ? `The day after drinking you averaged ${fmt(afterExtra)} kcal more, which is common: sleep is worse and appetite is bigger.`
             : "Alcohol also disturbs sleep, which tends to mean a bigger appetite the next day."
           : "Alcohol disturbs sleep, which affects energy and appetite the next day.";
+    const ageLine = oldest ? " From about 65 the same drinks have a stronger effect, on balance and sleep especially." : "";
     const sessionLine = bigSessions ? ` ${bigSessions === 1 ? "One day" : `${bigSessions} days`} had ${BIG_SESSION_UNITS} units or more: the same drinks spread out are easier on sleep and recovery.` : "";
     const healthLine = pattern ? ` Drinking above about ${ALCOHOL_UNITS_PER_WEEK} units most weeks raises long-term health risks, whatever the drink, so trimming a little is worth it.` : "";
     add(lessOf, {
@@ -488,7 +550,7 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
       priority: pattern ? 50 : losing && share >= 0.1 ? 45 : 30,
       text: `Drinks: about ${fmt(drinkKcal)} kcal this week${meals >= 1 ? `, roughly ${meals === 1 ? "one dinner" : `${meals} dinners`}` : ""}`,
       action: "One more drink-free day, or a lighter drink",
-      detail: `${round(units, 1)} units over ${drinkDays} ${drinkDays === 1 ? "day" : "days"}. ${goalLine}${sessionLine} Easy tweaks: ${tweak}.${healthLine}`,
+      detail: `${round(units, 1)} units over ${drinkDays} ${drinkDays === 1 ? "day" : "days"}. ${goalLine}${ageLine}${sessionLine} Easy tweaks: ${tweak}.${healthLine}`,
     });
   }
 
