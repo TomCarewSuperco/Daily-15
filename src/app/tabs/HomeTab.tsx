@@ -30,6 +30,7 @@ import { activeCommitments, toggleTick } from "../commitments";
 import { lifeStageOf } from "../pregnancy";
 import { buildRoutine, estimateMinutes, settingsOf } from "../routine";
 import { yesterdayBrief } from "../yesterday";
+import { weeklyActivity } from "../activity";
 import { milestoneFor } from "../milestones";
 
 export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
@@ -62,6 +63,7 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
   const week = lastNDays(7);
   const remaining = t.calories - food.kcal;
   const brief = yesterdayBrief(state, today);
+  const weekGoal = weeklyActivity(state, view);
   const milestone = milestoneFor(state, today);
   const milestoneKey = milestone ? `daily15:milestone:${milestone.day}` : "";
   const [milestoneSeen, setMilestoneSeen] = useState<string[]>(() => {
@@ -350,8 +352,9 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
             </div>
           )}
           <div>
-            <div className="mb-1 flex justify-between"><span>Active minutes</span><span className="tabular-nums text-muted-foreground">{activeMin} / {t.activeMinutes} min</span></div>
-            <Bar value={activeMin} max={t.activeMinutes} />
+            <div className="mb-1 flex justify-between"><span>Activity this week</span><span className="tabular-nums text-muted-foreground">{weekGoal.counted} / {weekGoal.target} min</span></div>
+            <Bar value={weekGoal.counted} max={weekGoal.target} />
+            <p className="mt-1 text-[11px] text-muted-foreground">Today {activeMin} min. Vigorous minutes, like the daily 15, count double. Strength {weekGoal.strengthDays} of 2 days.</p>
             {activeFromSteps > 0 && <p className="mt-1 text-[11px] text-muted-foreground">Includes about {activeFromSteps} min estimated from your steps. Add your own figure under Update steps.</p>}
           </div>
           <div>

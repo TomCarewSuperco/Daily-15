@@ -16,6 +16,7 @@ import {
 import type { AppState, FocusGoal, Targets } from "./types";
 import { lifeStageOf } from "./pregnancy";
 import { formatLength } from "./units";
+import { STRENGTH_DAYS, weeklyActivity } from "./activity";
 
 /*
  * Weekly review: rule-based coaching from the last seven complete days.
@@ -201,6 +202,8 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
   const avgSteps = stepDays.length ? stepDays.reduce((a, b) => a + b, 0) / stepDays.length : null;
   const activeDays = days.filter((d) => state.routineLogs[d]?.finished || state.workouts.some((w) => w.date === d)).length;
   const strengthSessions = state.workouts.filter((w) => days.includes(w.date) && STRENGTH.has(w.category)).length;
+  // The weekly goal: 150 minutes with vigorous counting double, and strength on two days (the daily 15 counts).
+  const goal = weeklyActivity(state, end);
   const avgWater = days.reduce((s, d) => s + (state.water[d] ?? 0), 0) / 7;
 
   // Weight trend
@@ -408,8 +411,8 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
     });
   }
   if (activeDays < 5) add(moreOf, { id: "active-days", priority: 55, text: `Active days: ${activeDays} of seven`, action: "Do my 15, even in light mode", detail: "Light or recovery mode counts. Aim for one more day next week." });
-  if ((losing || p.goal === "build-muscle" || p.goal === "strength") && strengthSessions === 0) {
-    add(moreOf, { id: "strength", priority: 40, text: "Strength training: none logged this week", action: "Two strength sessions this week", detail: "Two sessions a week of weights or bodyweight exercises help you keep muscle while losing fat, and keep your metabolism up." });
+  if ((losing || p.goal === "build-muscle" || p.goal === "strength") && goal.strengthDays === 0) {
+    add(moreOf, { id: "strength", priority: 40, text: "Strength: none this week", action: "Two strength sessions this week", detail: "Two sessions a week of weights or bodyweight exercises help you keep muscle while losing fat, and keep your metabolism up." });
   }
   if (avgWater < t.waterMl * 0.7) add(moreOf, { id: "water", priority: 15, text: `Water: averaged ${round(avgWater / 1000, 1)} L a day`, action: "Keep a glass of water within reach", detail: "Keep a glass or bottle within reach and log it as you go." });
   if (focus.has("cholesterol") && enoughFood) {
@@ -494,6 +497,8 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
   const ranked: [number, string][] = wins.map((w) => [100, w]);
   const win = (score: number, text: string) => ranked.push([score, text]);
   if (status === "on-track" && losing) win(95, "Weight trending down at a steady rate.");
+  if (goal.counted >= goal.target) win(66, `${fmt(goal.counted)} activity minutes, over the ${goal.target}-minute weekly goal.`);
+  if (goal.strengthDays >= STRENGTH_DAYS && strengthSessions < 2) win(48, `Strength on ${goal.strengthDays} days.`);
   if (activeDays === 7) win(80, "Active every day this week.");
   else if (activeDays >= 5) win(70, `Active on ${activeDays} of seven days.`);
   if (strengthSessions >= 2) win(60, `${strengthSessions} strength sessions.`);

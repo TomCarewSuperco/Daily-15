@@ -26,7 +26,7 @@ import { Choice, Field, NumField } from "../components/Field";
 import { StepsDialog, WeightDialog } from "../components/QuickLog";
 import { WorkoutForm, type WorkoutSeed } from "../components/WorkoutForm";
 import { MeasureDiagram, type MeasureKey } from "../components/MeasureDiagram";
-import { ACTIVITY_KINDS, activityWeek, savedByTraining } from "../activity";
+import { ACTIVITY_KINDS, activityWeek, STRENGTH_DAYS, weeklyActivity } from "../activity";
 import { formatLength, formatLengthChange, fromCm, toCm, type LengthUnit } from "../units";
 import { Card, CardHeading, Empty, Stat } from "../components/Section";
 import type { Intent } from "../nav";
@@ -90,9 +90,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
   const actWeek = activityWeek(state, week[week.length - 1]);
   const actData = actWeek.map((d) => ({ ...d, label: formatDay(d.date, { weekday: "short" }) }));
   const actTotal = actWeek.reduce((t, d) => t + d.total, 0);
-  const actTarget = p.targets.activeMinutes * 7;
-  const actDays = actWeek.filter((d) => d.total >= p.targets.activeMinutes).length;
-  const saved = savedByTraining(actWeek, p.targets.steps, p.targets.activeMinutes);
+  const goal = weeklyActivity(state, week[week.length - 1]);
   const stepGoalDays = stepsData.filter((d) => d.steps >= p.targets.steps).length;
 
   const report = useMemo(() => weeklyReport(state, addDays(todayKey(), -1)), [state]);
@@ -214,12 +212,15 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
       <Card>
         <CardHeading>Activity this week</CardHeading>
         <div className="flex items-baseline gap-2">
-          <span className="text-4xl font-semibold tabular-nums">{actTotal}</span>
-          <span className="text-sm text-muted-foreground">active minutes · target {actTarget}</span>
+          <span className="text-4xl font-semibold tabular-nums">{goal.counted}</span>
+          <span className="text-sm text-muted-foreground">of {goal.target} activity minutes</span>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {cap(words(actDays))} of seven days at your {p.targets.activeMinutes}-minute target.
-          {saved > 0 ? ` Steps were low on ${saved === 1 ? "one of them" : `${words(saved)} of them`}, but your training made up for it.` : ""}
+        <p className="mt-1 text-sm">
+          {goal.counted >= goal.target ? "Weekly activity goal met. " : `${goal.target - goal.counted} minutes to go. `}
+          Strength on {words(goal.strengthDays)} of {words(STRENGTH_DAYS)} days{goal.strengthDays >= STRENGTH_DAYS ? ": done." : "."}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {goal.vigorous} vigorous minutes count double, plus {goal.moderate} moderate.{goal.light ? ` ${goal.light} light minutes help too, but don't count towards the goal.` : ""} The daily 15 counts as vigorous and as strength; light and recovery modes count as moderate.
         </p>
         <div className="mt-3 h-44" aria-hidden>
           <ResponsiveContainer width="100%" height="100%">
@@ -227,7 +228,6 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
               <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
               <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} />
               <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
-              <ReferenceLine y={p.targets.activeMinutes} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" />
               <Tooltip cursor={{ fill: "hsl(var(--muted))" }} contentStyle={tooltipStyle} formatter={(v: number, name: string) => [`${v} min`, ACTIVITY_KINDS.find((k) => k.key === name)?.label ?? name]} />
               {ACTIVITY_KINDS.map((k, i) => (
                 <RBar key={k.key} dataKey={k.key} stackId="a" fill={k.colour} stroke="hsl(var(--card))" strokeWidth={2} maxBarSize={28} radius={i === ACTIVITY_KINDS.length - 1 ? [4, 4, 0, 0] : 0} />
@@ -246,7 +246,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
             ))}
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-muted-foreground">Walking is your logged walks plus everyday steps, estimated as about 5 minutes per 1,000 steps over 5,000 unless your watch gives active minutes. Dashed line: your daily target.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Minutes as done, before vigorous ones count double. Walking is your logged walks plus everyday steps, estimated as about 5 minutes per 1,000 steps over 5,000 unless your watch gives active minutes. The goal follows the UK guidelines: 150 minutes a week, or 75 vigorous, plus strength on two days.</p>
       </Card>
 
       {/* Steps */}
@@ -272,7 +272,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
           <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">Distance</div><div className="font-semibold">{weekDistance.toFixed(1)} km</div></div>
           <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">Active minutes</div><div className="font-semibold">{weekActive}</div></div>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Step target hit on {stepGoalDays} of seven days. Dashed line marks your {p.targets.steps.toLocaleString("en-GB")} target.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Step target hit on {stepGoalDays} of seven days. Dashed line marks your {p.targets.steps.toLocaleString("en-GB")} target. Most of the health benefit comes by about 7,000 steps a day, with a little more up to 10,000. Steps also burn the most calories day to day, separately from your workouts.</p>
         <button className="mt-2 text-left text-sm underline underline-offset-2" onClick={() => setActivitySeed({ category: "Swimming" })}>
           Swim, ride, class or sport? Log it here. It counts towards active minutes, not steps.
         </button>

@@ -52,3 +52,69 @@ export function savedByTraining(week: ActivityDay[], stepTarget: number, minutes
 
 // Keep in step with the active-minutes figure shown elsewhere.
 export const totalMatches = (state: AppState, date: string) => activeMinutesBreakdown(state, date).total === activityOn(state, date).total;
+
+/*
+ * The weekly activity goal, as in the UK Chief Medical Officers' guidelines (2019, refreshed 2026)
+ * and WHO (2020): at least 150 minutes of moderate activity a week, where a vigorous minute counts
+ * as two, plus muscle strengthening on at least two days. The daily 15 at standard counts as
+ * vigorous and as strength; light and recovery modes count as moderate. For review by a PT.
+ */
+export const WEEKLY_ACTIVITY_MINUTES = 150;
+export const STRENGTH_DAYS = 2;
+
+export interface ActivityMinutes {
+  moderate: number;
+  vigorous: number;
+  /** Light activity: good for you, but not counted towards the 150. */
+  light: number;
+  /** Moderate plus twice vigorous. */
+  counted: number;
+  strength: boolean;
+}
+
+export function countedOn(state: AppState, date: string): ActivityMinutes {
+  const day = activityOn(state, date);
+  const r = state.routineLogs[date];
+  let moderate = 0;
+  let vigorous = 0;
+  let light = 0;
+  let strength = false;
+  if (day.daily15) {
+    // Standard mode is vigorous, unless it felt easy.
+    if ((r?.mode === "standard" || !r?.mode) && r?.feeling !== "easy") vigorous += day.daily15;
+    else moderate += day.daily15;
+    if (r?.mode !== "recovery") strength = true;
+  }
+  for (const w of workoutsOn(state, date)) {
+    const m = w.durationMin || 0;
+    if (w.intensity === "intense") vigorous += m;
+    else if (w.intensity === "light") light += m;
+    else moderate += m;
+    if (STRENGTH.test(w.category) && w.intensity !== "light") strength = true;
+  }
+  // Everyday walking beyond logged walks: brisk, so moderate.
+  const loggedWalks = workoutsOn(state, date).filter((w) => /walking/i.test(w.category)).reduce((t, w) => t + (w.durationMin || 0), 0);
+  moderate += Math.max(0, day.walking - loggedWalks);
+  return { moderate, vigorous, light, counted: moderate + 2 * vigorous, strength };
+}
+
+export interface ActivityGoal extends ActivityMinutes {
+  target: number;
+  strengthDays: number;
+  days: (ActivityMinutes & { date: string })[];
+}
+
+export function weeklyActivity(state: AppState, end: string): ActivityGoal {
+  const days = lastNDays(7, end).map((date) => ({ date, ...countedOn(state, date) }));
+  const sum = (k: "moderate" | "vigorous" | "light" | "counted") => days.reduce((t, d) => t + d[k], 0);
+  return {
+    moderate: sum("moderate"),
+    vigorous: sum("vigorous"),
+    light: sum("light"),
+    counted: sum("counted"),
+    strength: days.filter((d) => d.strength).length >= STRENGTH_DAYS,
+    strengthDays: days.filter((d) => d.strength).length,
+    target: state.profile?.targets.weeklyActivity ?? WEEKLY_ACTIVITY_MINUTES,
+    days,
+  };
+}

@@ -18,7 +18,10 @@ export interface Targets {
   fibreG: number;
   waterMl: number;
   steps: number;
+  /** Daily active minutes: no longer shown; the weekly activity goal replaced it. */
   activeMinutes: number;
+  /** Activity minutes a week, vigorous counting double. Defaults to 150. */
+  weeklyActivity?: number;
   /** Daily limits. Optional for profiles created before they existed. */
   satFatG?: number;
   sugarsG?: number;

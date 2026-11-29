@@ -227,7 +227,7 @@ export function ProfileTab() {
           <NumField label="Fibre" value={p.targets.fibreG} onChange={(v) => setTarget("fibreG", v)} suffix="g" />
           <NumField label="Water" value={p.targets.waterMl} onChange={(v) => setTarget("waterMl", v)} suffix="ml" step={250} />
           <NumField label="Steps" value={p.targets.steps} onChange={(v) => setTarget("steps", v)} step={500} />
-          <NumField label="Active minutes" value={p.targets.activeMinutes} onChange={(v) => setTarget("activeMinutes", v)} suffix="min" />
+          <NumField label="Activity a week" value={p.targets.weeklyActivity ?? 150} onChange={(v) => setTarget("weeklyActivity", v)} suffix="min" step={10} hint="Vigorous minutes count double" />
           <NumField label="Saturated fat limit" value={limitsFor(p).satFatG} onChange={(v) => setTarget("satFatG", v)} suffix="g" />
           <NumField label="Sugars limit" value={limitsFor(p).sugarsG} onChange={(v) => setTarget("sugarsG", v)} suffix="g" />
           <NumField label="Salt limit" value={limitsFor(p).saltG} onChange={(v) => setTarget("saltG", v)} suffix="g" step={0.5} />

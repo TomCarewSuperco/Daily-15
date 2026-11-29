@@ -27,6 +27,9 @@ const seed = { version: 1, profile: { name: "", age: 40, sex: "male", heightCm: 
   const cardOk = /Cardio and sport\s*30 min/.test(card || "");
   console.log(cardOk ? "PASS swim shows in the activity card" : `FAIL swim shows in the activity card (${(card || "").slice(0, 200)})`);
   if (!cardOk) process.exitCode = 1;
+  const goalText = (await p.getByText(/light minutes help too/).textContent().catch(() => "")) || "";
+  console.log(/30 light minutes/.test(goalText) ? "PASS light swim shown but not counted towards the weekly goal" : `FAIL light swim shown but not counted towards the weekly goal (${goalText})`);
+  if (!/30 light minutes/.test(goalText)) process.exitCode = 1;
   console.log(exercisesHidden ? "PASS activity form has no exercise list" : "FAIL activity form has no exercise list");
   console.log(swim ? "PASS swim logged as a light 30-minute workout" : `FAIL swim logged as a light 30-minute workout ${JSON.stringify(w)}`);
   console.log(Number(minutes) >= 30 ? "PASS swim counts towards active minutes" : `FAIL swim counts towards active minutes (${minutes})`);
