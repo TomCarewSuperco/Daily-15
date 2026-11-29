@@ -87,3 +87,22 @@ test("branded search drops '&' and small words the product names don't use", asy
   const { searchTerms } = await import("../../src/app/components/barcode");
   assert.equal(searchTerms("Bio&me pecan and almond"), "Bio me pecan almond");
 });
+
+test("as in the logs: old search 503, filtered new search 400; the plain new search still answers", async () => {
+  const urls: string[] = [];
+  globalThis.fetch = (async (url: string) => {
+    urls.push(url);
+    if (url.includes("search.pl")) return new Response("busy", { status: 503 });
+    if (decodeURIComponent(url).includes("countries")) return new Response("bad field", { status: 400 });
+    return new Response(JSON.stringify({ hits: [{ product_name: "Jacob's Cream Crackers", categories: ["en:crackers"] }] }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const res = await GET(new Request("https://x.test/api/food-lookup?q=cream%20crackers"));
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).products[0].product_name, "Jacob's Cream Crackers");
+    assert.ok(urls.some((u) => /countries%3A%22en%3Aunited-kingdom%22/.test(u)), "uses the renamed country field");
+    assert.ok(!urls.some((u) => u.includes("countries_tags")));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

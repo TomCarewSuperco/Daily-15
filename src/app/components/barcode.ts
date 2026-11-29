@@ -72,6 +72,7 @@ interface RawProduct {
   /** Pack size in grams or millilitres, when Open Food Facts has worked it out. */
   product_quantity?: number | string;
   categories_tags?: string[];
+  categories?: string[];
 }
 
 /** Grams (or ml) in label text such as '250g', '2 x 125 g', '1.5kg' or '1 pot (125g)'. */
@@ -107,7 +108,8 @@ const opt = (v: unknown) => (v === undefined || v === null || v === "" || Number
 
 function drinkFields(p: RawProduct, name: string): Pick<OffProduct, "liquid" | "drink" | "abv" | "abvTypical"> {
   const liquid = /\d\s*(ml|cl|l)\b/i.test(p.quantity ?? "") || /\d\s*(ml|cl)\b/i.test(p.serving_size ?? "");
-  const kind = drinkKind(name, p.categories_tags ?? []);
+  // Search-a-licious calls the field 'categories'.
+  const kind = drinkKind(name, p.categories_tags ?? p.categories ?? []);
   const n = p.nutriments ?? {};
   const listed = num(n.alcohol_100g) || num(n.alcohol_value) || num(n.alcohol);
   if (!kind) return liquid ? { liquid } : {};
