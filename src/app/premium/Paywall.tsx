@@ -19,7 +19,7 @@ export function Paywall() {
     setBusy("buy");
     const ok = await purchase(pick);
     setBusy(null);
-    if (ok) toast.success("Welcome to DAILY 15 Premium");
+    if (ok) toast.success("Welcome to Quarter Premium");
   };
   const doRestore = async () => {
     setBusy("restore");
@@ -32,10 +32,10 @@ export function Paywall() {
     <Sheet open={paywallOpen} onOpenChange={(o) => !o && closePaywall()}>
       <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-md overflow-y-auto rounded-t-2xl">
         <SheetHeader>
-          <SheetTitle>DAILY 15 Premium</SheetTitle>
+          <SheetTitle>Quarter Premium</SheetTitle>
         </SheetHeader>
         <div className="mt-3 space-y-4 pb-4">
-          <p className="text-sm text-muted-foreground">The daily 15, food tracking and streaks stay free. Premium turns them into a plan.</p>
+          <p className="text-sm text-muted-foreground">Your 15, food tracking and streaks stay free. Premium turns them into a plan.</p>
           <ul className="space-y-2 text-sm">
             {PREMIUM_FEATURES.map((f) => (
               <li key={f} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(var(--d15-done))]" />{f}</li>
@@ -58,7 +58,7 @@ export function Paywall() {
               <p className="text-sm text-muted-foreground">Plans couldn't be loaded. Check your connection and try again.</p>
             )
           ) : (
-            <p className="rounded-xl bg-muted p-3 text-sm">Subscribe in the DAILY 15 iPhone app. Once you're subscribed and signed in, Premium works here too.</p>
+            <p className="rounded-xl bg-muted p-3 text-sm">Subscribe in the Quarter iPhone app. Once you're subscribed and signed in, Premium works here too.</p>
           )}
           {canPurchase && <Button variant="ghost" className="w-full" disabled={!!busy} onClick={doRestore}>Restore purchases</Button>}
           <p className="text-[11px] leading-relaxed text-muted-foreground">

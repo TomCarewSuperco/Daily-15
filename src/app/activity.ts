@@ -8,10 +8,11 @@ import type { AppState } from "./types";
  * elsewhere in the app.
  */
 export const ACTIVITY_KINDS = [
-  { key: "daily15", label: "Daily 15", colour: "#257de0" },
-  { key: "strength", label: "Strength and mobility", colour: "#f47230" },
-  { key: "cardio", label: "Cardio and sport", colour: "#00b894" },
-  { key: "walking", label: "Walking", colour: "#f2a600" },
+  // Your 15 in Signal red, as everywhere; the rest validated for colour-blind separation.
+  { key: "daily15", label: "Your 15", colour: "#FF4A1C" },
+  { key: "strength", label: "Strength and mobility", colour: "#1F48FF" },
+  { key: "cardio", label: "Cardio and sport", colour: "#00A8C8" },
+  { key: "walking", label: "Walking", colour: "#F2A600" },
 ] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number]["key"];
 export type ActivityDay = Record<ActivityKind, number> & { date: string; total: number; steps: number };

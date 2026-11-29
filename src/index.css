@@ -4,29 +4,38 @@
 
 @layer base {
   :root {
-    --background: 0 0% 96%;
-    --foreground: 0 0% 8%;
+    /* Quarter: Electric blue leads, white breathes, Signal red and Sun yellow punctuate. */
+    --background: 229 85% 97%; /* Mist: quiet surfaces */
+    --foreground: 232 75% 41%; /* Deep blue: text on light */
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 8%;
+    --card-foreground: 232 75% 41%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 8%;
-    --primary: 0 0% 8%;
+    --popover-foreground: 232 75% 41%;
+    --primary: 232 75% 41%;
     --primary-foreground: 0 0% 100%;
     --secondary: 0 0% 100%;
-    --secondary-foreground: 0 0% 8%;
-    --muted: 0 0% 92%;
-    --muted-foreground: 0 0% 45%;
+    --secondary-foreground: 232 75% 41%;
+    --muted: 229 60% 94%;
+    --muted-foreground: 231 30% 42%;
     --accent: 0 0% 100%;
-    --accent-foreground: 0 0% 8%;
-    --destructive: 0 84% 60%;
+    --accent-foreground: 232 75% 41%;
+    /* Red is for you, not against you: never a warning colour. Destructive actions are calm deep blue. */
+    --destructive: 232 75% 41%;
     --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 88%;
-    --input: 0 0% 88%;
-    --ring: 0 0% 8%;
-    --radius: 0.5rem;
-    --copper: 22 62% 48%;
+    --border: 229 50% 90%;
+    --input: 229 50% 88%;
+    --ring: 229 100% 56%;
+    --radius: 0.75rem;
+    /* Signal red: your 15, Start buttons, over-limit numbers. Kept as --copper so existing classes follow. */
+    --copper: 12 100% 55%;
     --copper-foreground: 0 0% 100%;
-    --d15-done: 152 45% 34%;
+    --signal: 12 100% 55%;
+    --electric: 229 100% 56%;
+    /* Sun yellow: your one thing, gentle notices and rest days. Text on it is deep blue. */
+    --note: 46 100% 62%;
+    --note-foreground: 232 75% 41%;
+    /* Done and target met: Electric blue. */
+    --d15-done: 229 100% 56%;
   }
 
   * {
@@ -35,13 +44,16 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: "Inter", system-ui, sans-serif;
+    font-family: "Instrument Sans", system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
 
-  h1, h2, h3 {
-    font-family: "Instrument Serif", Georgia, serif;
-    @apply font-normal tracking-tight;
+  /* Display: Schibsted Grotesk Black, set tight. Sentence case, full stops on headlines. */
+  h1, h2, h3, .font-display {
+    font-family: "Schibsted Grotesk", system-ui, sans-serif;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 1;
   }
 }
 

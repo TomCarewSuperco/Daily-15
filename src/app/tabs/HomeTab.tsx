@@ -30,6 +30,7 @@ import { activeCommitments, toggleTick } from "../commitments";
 import { lifeStageOf } from "../pregnancy";
 import { buildRoutine, estimateMinutes, settingsOf } from "../routine";
 import { yesterdayBrief } from "../yesterday";
+import { DayDial, QuarterLogo } from "../components/Brand";
 import { weeklyActivity } from "../activity";
 import { milestoneFor } from "../milestones";
 
@@ -63,6 +64,13 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
   const week = lastNDays(7);
   const remaining = t.calories - food.kcal;
   const brief = yesterdayBrief(state, today);
+  // A day's quarter: where the minute hand was when the 15 began, and the minutes done.
+  const dial = (d: string) => {
+    const r = state.routineLogs[d];
+    const at = r?.startedAt ? new Date(r.startedAt) : null;
+    const minutes = r?.seconds ? r.seconds / 60 : r?.finished ? 15 : workoutsOn(state, d).length ? 15 : 0;
+    return { start: at ? at.getMinutes() : 0, minutes, time: at ? at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : null };
+  };
   const weekGoal = weeklyActivity(state, view);
   const milestone = milestoneFor(state, today);
   const milestoneKey = milestone ? `daily15:milestone:${milestone.day}` : "";
@@ -137,8 +145,8 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
   return (
     <div className="space-y-4">
       <header className="pt-2">
-        <p className="text-xs font-semibold uppercase tracking-widest text-copper">DAILY 15</p>
-        <h1 className="mt-1 text-4xl leading-tight">
+        <QuarterLogo size={22} />
+        <h1 className="mt-3 text-4xl">
           {greeting}
           {p.name ? `, ${p.name}` : ""}.
         </h1>
@@ -146,12 +154,12 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
       </header>
 
       {/* Today's commitment */}
-      <Card className="bg-foreground text-background">
+      <Card className="border-transparent bg-electric text-white">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest opacity-70">Today's commitment</p>
-            <p className="mt-1 text-2xl font-semibold">
-              {routine?.finished ? "Done. Well played." : restToday ? "Rest day" : routine?.completedIds.length ? "In progress" : "Daily workout ready"}
+            <p className="text-xs font-semibold uppercase tracking-widest opacity-80">Today's 15</p>
+            <p className="font-display mt-1.5 text-3xl">
+              {routine?.finished ? "Done. The rest is yours." : restToday ? "Rest day." : routine?.completedIds.length ? "Halfway there." : "Ready when you are."}
             </p>
             <p className="mt-1 text-sm opacity-70">
               {routine?.finished
@@ -159,7 +167,7 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
                 : restToday
                   ? "Recovery is part of training. Your streak is paused, not broken."
                   : streakNow.missedYesterday && !workoutsOn(state, today).length
-                    ? `You missed yesterday. Never miss twice: today's 15 keeps your streak. ${todayRoutine.length} exercises, about ${estimateMinutes(todayRoutine)} minutes.`
+                    ? `No 15 yesterday. Nothing to fix: today's keeps your run going. ${todayRoutine.length} exercises, about ${estimateMinutes(todayRoutine)} minutes.`
                     : `${p.anchor?.text.trim() ? `${anchorPhrase(p.anchor)}. ` : ""}${todayRoutine.length} exercises, about ${estimateMinutes(todayRoutine)} minutes.`}
             </p>
           </div>
@@ -175,19 +183,19 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
         </div>
         <div className="mt-4 flex gap-2">
           {!routine?.finished && (
-            <Button variant="secondary" className="flex-1" onClick={() => onNavigate("workouts", "start-routine")}>
+            <Button className="flex-1 rounded-full bg-signal text-white hover:bg-signal/90" onClick={() => onNavigate("workouts", "start-routine")}>
               <Play className="mr-1.5 h-4 w-4" />
               {routine?.completedIds.length ? "Continue" : "Start"}
             </Button>
           )}
           {routine?.finished && (
-            <Button variant="secondary" className="flex-1" onClick={() => onNavigate("workouts", "log-workout")}>
+            <Button variant="secondary" className="flex-1 rounded-full" onClick={() => onNavigate("workouts", "log-workout")}>
               <Plus className="mr-1.5 h-4 w-4" />
               Log another workout
             </Button>
           )}
           {!routine?.finished && (
-            <Button variant="ghost" className="text-background hover:bg-background/10 hover:text-background" onClick={() => (restToday ? toggleRest() : setNotToday(true))}>
+            <Button variant="ghost" className="rounded-full text-white hover:bg-white/10 hover:text-white" onClick={() => (restToday ? toggleRest() : setNotToday(true))}>
               <Moon className="mr-1.5 h-4 w-4" />
               {restToday ? "Undo rest" : "Not today"}
             </Button>
@@ -207,10 +215,12 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
                 aria-label={`Show ${formatDay(d, { weekday: "long", day: "numeric", month: "long" })}`}
                 className="flex flex-col items-center gap-1"
               >
-                <div className={`h-7 w-7 rounded-full border text-[10px] leading-7 text-center ${active ? "border-transparent bg-[hsl(var(--d15-done))] text-white" : rest ? "border-background/40 bg-background/10" : "border-background/30"} ${selected && viewing ? "ring-2 ring-background ring-offset-2 ring-offset-foreground" : ""}`}>
-                  {active ? "✓" : rest ? "R" : ""}
-                </div>
-                <span className={`text-[10px] ${selected && viewing ? "font-semibold opacity-100" : "opacity-60"}`}>{formatDay(d, { weekday: "narrow" })}</span>
+                <span className={`text-[10px] ${selected && viewing ? "font-semibold opacity-100" : "opacity-75"}`}>{formatDay(d, { weekday: "narrow" })}</span>
+                {/* The week as it happened: each quarter sits where the minute hand was; rest days are yellow, missed days stay empty. */}
+                <span className={`rounded-full bg-white p-0.5 ${selected && viewing ? "ring-2 ring-white ring-offset-2 ring-offset-electric" : ""}`}>
+                  <DayDial size={30} rest={rest && !active} startMinute={dial(d).start} minutes={dial(d).minutes} today={d === today} />
+                </span>
+                <span className="text-[10px] tabular-nums opacity-80">{rest && !active ? "Rest" : dial(d).time ?? (active ? "Done" : "—")}</span>
               </button>
             );
           })}
@@ -261,7 +271,7 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
       )}
 
       {milestone && !stage && !milestoneSeen.includes(milestoneKey) && (
-        <Card className="border-copper/40 text-sm">
+        <Card className="border-note text-sm">
           <CardHeading action={<Button variant="ghost" size="sm" className="h-8 text-xs" onClick={closeMilestone}>Close</Button>}>{milestone.title}</CardHeading>
           <ul className="space-y-1.5">
             {milestone.lines.map((l) => <li key={l}>{l}</li>)}
@@ -308,7 +318,7 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
       )}
 
       {advice && !routine?.finished && (
-        <Card className="border-copper/40 text-sm">
+        <Card className="border-note text-sm">
           <p>{advice}</p>
         </Card>
       )}
@@ -354,7 +364,7 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
           <div>
             <div className="mb-1 flex justify-between"><span>Activity this week</span><span className="tabular-nums text-muted-foreground">{weekGoal.counted} / {weekGoal.target} min</span></div>
             <Bar value={weekGoal.counted} max={weekGoal.target} />
-            <p className="mt-1 text-[11px] text-muted-foreground">Today {activeMin} min. Vigorous minutes, like the daily 15, count double. Strength {weekGoal.strengthDays} of 2 days.</p>
+            <p className="mt-1 text-[11px] text-muted-foreground">Today {activeMin} min. Vigorous minutes, like your 15, count double. Strength {weekGoal.strengthDays} of 2 days.</p>
             {activeFromSteps > 0 && <p className="mt-1 text-[11px] text-muted-foreground">Includes about {activeFromSteps} min estimated from your steps. Add your own figure under Update steps.</p>}
           </div>
           <div>

@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { appUrl, supabase } from "../cloud/client";
 import { useAuth } from "../cloud/AuthProvider";
 import { toast } from "../notify";
+import { QuarterLogo } from "../components/Brand";
 
 type Mode = "sign-in" | "register" | "forgot" | "check-email";
 
@@ -35,7 +36,7 @@ function message(err: { message?: string; code?: string; status?: number } | nul
 function Frame({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-h-[100dvh] flex-col px-5 pb-10 pt-[max(2.5rem,env(safe-area-inset-top))]">
-      <p className="text-sm font-semibold uppercase tracking-widest text-copper">DAILY 15</p>
+      <QuarterLogo size={26} />
       <h1 className="mt-3 text-5xl leading-none">{title}</h1>
       {intro && <p className="mt-4 text-muted-foreground">{intro}</p>}
       <div className="mt-8">{children}</div>
@@ -102,7 +103,7 @@ export function AuthScreen() {
     if (!EMAIL_RE.test(cleanEmail)) return setError("Enter a valid email address.");
     if (password.length < MIN_PASSWORD) return setError(`Use at least ${MIN_PASSWORD} characters for your password.`);
     if (password !== confirm) return setError("The passwords don't match.");
-    if (!consent) return setError("Tick the box to agree to DAILY 15 storing your health and fitness data.");
+    if (!consent) return setError("Tick the box to agree to Quarter storing your health and fitness data.");
     run(async () => {
       const { data, error: err } = await supabase!.auth.signUp({
         email: cleanEmail,
@@ -213,7 +214,7 @@ export function AuthScreen() {
           <label className="flex items-start gap-3 text-sm leading-snug">
             <Checkbox checked={consent} onCheckedChange={(v) => setConsent(!!v)} className="mt-0.5" aria-label="Consent to storing health data" />
             <span>
-              I agree to DAILY 15 storing my health and fitness data, such as weight, food and activity, to provide the app. I can withdraw by deleting my account.{" "}
+              I agree to Quarter storing my health and fitness data, such as weight, food and activity, to provide the app. I can withdraw by deleting my account.{" "}
               <a href="./privacy.html" target="_blank" rel="noreferrer" className="underline">Privacy policy</a>
             </span>
           </label>
@@ -222,7 +223,7 @@ export function AuthScreen() {
         <Button type="submit" size="lg" className="w-full" disabled={busy}>{submitLabel(registering ? "Create account" : "Sign in")}</Button>
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        {registering ? "Already have an account? " : "New to DAILY 15? "}
+        {registering ? "Already have an account? " : "New to Quarter? "}
         <button className="font-medium text-foreground underline" onClick={() => go(registering ? "sign-in" : "register")}>
           {registering ? "Sign in" : "Create an account"}
         </button>

@@ -13,6 +13,7 @@ import { ActiveSessionProvider, useSession } from "./session";
 import { AuthScreen, ResetPasswordScreen } from "./tabs/Auth";
 import { HomeTab } from "./tabs/HomeTab";
 import { Onboarding } from "./tabs/Onboarding";
+import { QuarterLogo } from "./components/Brand";
 // Home loads first; the other tabs load on first visit, so the app opens faster on a phone.
 const NutritionTab = lazy(importWithReload(() => import("./tabs/NutritionTab").then((m) => ({ default: m.NutritionTab }))));
 const ProgressTab = lazy(importWithReload(() => import("./tabs/ProgressTab").then((m) => ({ default: m.ProgressTab }))));
@@ -30,7 +31,7 @@ const TABS: { id: TabId; label: string; Icon: typeof Home }[] = [
 function Splash({ text }: { text: string }) {
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-2">
-      <p className="text-sm font-semibold uppercase tracking-widest text-copper">DAILY 15</p>
+      <QuarterLogo size={26} />
       <p className="text-sm text-muted-foreground">{text}</p>
     </div>
   );

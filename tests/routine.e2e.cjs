@@ -22,6 +22,12 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
     if (i === 6) await p.screenshot({ path: OUT + "/routine-round2.png" });
     await p.getByRole("button", { name: /Mark done|^Done$/ }).click();
   }
+  // The earned moment: a full red screen and the smile, then on to how it felt.
+  await p.getByText("That's your 15.").waitFor();
+  console.log((await p.getByRole("img", { name: /A smile/ }).count()) === 1 ? "PASS finish shows the earned smile" : "FAIL finish shows the earned smile");
+  await p.waitForTimeout(1900);
+  await p.screenshot({ path: OUT + "/smile.png" });
+  await p.getByRole("button", { name: "Done", exact: true }).click();
   await p.getByText("How did that feel?").waitFor();
   ok("finish shows time taken", (await p.getByText(/^Time:/).count()) === 1);
   await p.screenshot({ path: OUT + "/routine-feeling.png" });

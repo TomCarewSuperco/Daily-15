@@ -86,7 +86,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
           aria-label="Return to workout"
         >
           <span className="min-w-0">
-            <span className="block text-[11px] uppercase tracking-widest opacity-70">{active.kind === "routine" ? "Daily 15 in progress" : active.session.name}</span>
+            <span className="block text-[11px] uppercase tracking-widest opacity-70">{active.kind === "routine" ? "Your 15 in progress" : active.session.name}</span>
             <span className="block truncate text-sm font-medium tabular-nums">{status || "Tap to return"}</span>
           </span>
           <ChevronUp className="h-5 w-5 shrink-0" />

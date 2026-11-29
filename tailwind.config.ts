@@ -9,8 +9,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        serif: ["Instrument Serif", "Georgia", "serif"],
+        sans: ["Instrument Sans", "system-ui", "sans-serif"],
+        display: ["Schibsted Grotesk", "system-ui", "sans-serif"],
       },
       colors: {
         border: c("border"),
@@ -26,6 +26,9 @@ export default {
         popover: { DEFAULT: c("popover"), foreground: c("popover-foreground") },
         card: { DEFAULT: c("card"), foreground: c("card-foreground") },
         copper: { DEFAULT: c("copper"), foreground: c("copper-foreground") },
+        signal: c("signal"),
+        electric: c("electric"),
+        note: { DEFAULT: c("note"), foreground: c("note-foreground") },
       },
       borderRadius: {
         lg: "var(--radius)",

@@ -317,9 +317,9 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
                         setRecipeStart(homemade.key);
                         setMode("recipe");
                       }}
-                      className="flex w-full items-center gap-3 rounded-xl border border-copper/40 bg-copper/5 p-3 text-left text-sm"
+                      className="flex w-full items-center gap-3 rounded-xl border border-note bg-note/25 p-3 text-left text-sm"
                     >
-                      <ChefHat className="h-5 w-5 shrink-0 text-copper" />
+                      <ChefHat className="h-5 w-5 shrink-0 text-primary" />
                       <span>
                         <span className="font-medium">{homemade.prompt ?? `Made ${homemade.title.toLowerCase()} yourself?`}</span>
                         <span className="block text-xs text-muted-foreground">{homemade.kind === "bowl" ? "Choose the broth, tick what went in and say how much." : homemade.kind === "plate" ? "Tick the cheeses, crackers and extras, and count what you had." : `Tick what went in and choose the ${homemade.piece} size.`}</span>
@@ -327,8 +327,8 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
                     </button>
                   )}
                   {q.length >= 3 && MEALS_OUT.some((m) => matchesAll(m.name, q)) && (
-                    <button onClick={() => setMode("out")} className="flex w-full items-center gap-3 rounded-xl border border-copper/40 bg-copper/5 p-3 text-left text-sm">
-                      <UtensilsCrossed className="h-5 w-5 shrink-0 text-copper" />
+                    <button onClick={() => setMode("out")} className="flex w-full items-center gap-3 rounded-xl border border-note bg-note/25 p-3 text-left text-sm">
+                      <UtensilsCrossed className="h-5 w-5 shrink-0 text-primary" />
                       <span>
                         <span className="font-medium">Had this at a restaurant or takeaway?</span>
                         <span className="block text-xs text-muted-foreground">Estimate a typical portion with sides, no weighing needed.</span>
@@ -758,7 +758,7 @@ function AmountStep({ pending, setPending, onAdd, onBack }: { pending: Pending; 
       )}
       <NutrientGrid n={sumNutrients([...plate, entry, ...(extra ? [extra] : [])])} />
       {flags.map((f) => (
-        <p key={f.text} role="note" className={`rounded-xl p-3 text-sm ${f.level === "avoid" ? "bg-destructive/10 text-destructive" : "bg-copper/10"}`}>
+        <p key={f.text} role="note" className={`rounded-xl p-3 text-sm ${f.level === "avoid" ? "bg-note font-medium text-note-foreground" : "bg-note/40 text-note-foreground"}`}>
           {f.text}
         </p>
       ))}

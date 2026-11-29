@@ -2,14 +2,15 @@ import type { ReactNode } from "react";
 
 /*
  * One meaning per colour, everywhere:
- *   dark grey = in progress   green = target met   copper = over a budget or limit
- * A target (steps, protein, water) turns green when reached and stays green.
- * A budget (calories, carbs, fat) turns green from 90% of it and copper once over.
- * A limit (saturated fat, salt, sugars, caffeine) stays grey and turns copper once over.
+ *   light blue = in progress   Electric blue = target met   Sun yellow = over a budget or limit
+ * Red is never used here: red is for you, not against you. Over-limit numbers can be red text.
+ * A target (steps, protein, water) turns Electric blue when reached and stays that way.
+ * A budget (calories, carbs, fat) turns Electric blue from 90% of it and yellow once over.
+ * A limit (saturated fat, salt, sugars, caffeine) stays muted and turns yellow once over.
  */
-const IN_PROGRESS = "hsl(var(--foreground) / 0.72)";
+const IN_PROGRESS = "hsl(var(--primary) / 0.45)";
 const MET = "hsl(var(--d15-done))";
-const OVER = "hsl(var(--copper))";
+const OVER = "hsl(var(--note))";
 
 export function progressColour(value: number, max: number, kind: "target" | "budget" | "limit" = "target"): string {
   const r = max > 0 ? value / max : 0;

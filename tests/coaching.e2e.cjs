@@ -36,7 +36,7 @@ const BASE = process.env.BASE_URL || "http://127.0.0.1:8092/";
   ok("review leads with a win", /Active every day this week/.test(text), text.slice(0, 200));
   ok("settling-in weight note", /Weight is up .* since you started/.test(text) && /week four/.test(text), text.slice(0, 400));
   ok("what went well", /What went well/.test(text));
-  ok("one thing to try", /One thing to try this week/.test(text) || /Premium/.test(text), text);
+  ok("one thing to try", /Your one thing this week/.test(text) || /Premium/.test(text), text);
   ok("no government framing", !/UK guideline/.test(text));
   await p.screenshot({ path: OUT + "/coaching-review.png", fullPage: true });
   await p.getByRole("button", { name: /Weigh in/ }).first().click();

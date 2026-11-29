@@ -1,7 +1,7 @@
 import type { AppState } from "../types";
 
 /*
- * Three-way merge of DAILY 15 data, used when two devices change the same
+ * Three-way merge of Quarter data, used when two devices change the same
  * account between syncs. `base` is the last version both sides agreed on.
  *
  * - Lists of items with an id (workouts, foods, weigh-ins...) merge item by item.

@@ -3,7 +3,7 @@ import { fromKey, todayKey } from "./calc";
 import type { Feeling, RoutineExercise, RoutineLog, RoutineMode, RoutineSettings } from "./types";
 
 /*
- * Builds the day's DAILY 15: a warm-up, the main exercises for one or more
+ * Builds the day's Quarter: a warm-up, the main exercises for one or more
  * rounds, then a stretch. Difficulty scales the main exercises up or down,
  * and variety rotates similar movements day to day.
  */

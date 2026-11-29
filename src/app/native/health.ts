@@ -7,7 +7,7 @@ import { platform } from "./platform";
  * Apple Health (and Android Health Connect) through @capgo/capacitor-health.
  * Reads steps, walking distance, active energy, exercise minutes, weight and
  * workouts. Writes weigh-ins back. Data stays on the phone apart from the
- * daily totals and workouts copied into the user's DAILY 15 data.
+ * daily totals and workouts copied into the user's Quarter data.
  */
 
 const READ: HealthDataType[] = ["steps", "distance", "calories", "exerciseTime", "weight", "workouts"];
@@ -112,8 +112,8 @@ export async function pullHealth(days = 14): Promise<HealthSyncResult> {
   try {
     const { workouts } = await Health.queryWorkouts({ startDate: start, endDate: end, limit: 100 });
     healthWorkouts = workouts
-      // Skip workouts DAILY 15 itself wrote, if any.
-      .filter((w) => !(w.sourceName ?? "").toLowerCase().includes("daily 15"))
+      // Skip workouts Quarter itself wrote, if any.
+      .filter((w) => !/daily 15|quarter/.test((w.sourceName ?? "").toLowerCase()))
       .map((w) => {
         const durationMin = Math.max(1, Math.round(w.duration / 60));
         return {

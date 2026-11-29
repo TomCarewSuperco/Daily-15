@@ -166,7 +166,7 @@ export function NutritionTab({ intent, clearIntent }: { intent: Intent; clearInt
               return (
                 <div key={label}>
                   <div className="mb-1 flex justify-between">
-                    <span className={focus.has(goal) ? "font-medium" : ""}>{label}{focus.has(goal) && <span className="ml-1.5 rounded bg-copper/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-copper">Focus</span>}</span>
+                    <span className={focus.has(goal) ? "font-medium" : ""}>{label}{focus.has(goal) && <span className="ml-1.5 rounded bg-note px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-note-foreground">Focus</span>}</span>
                     <span className="tabular-nums text-muted-foreground">{(v ?? 0).toFixed(field === "salt" ? 1 : 0)} / {max} g limit</span>
                   </div>
                   <Bar value={v ?? 0} max={max} limit />
@@ -255,7 +255,7 @@ export function NutritionTab({ intent, clearIntent }: { intent: Intent; clearInt
                         {highIn(f, state.profile!.focus).length > 0 && (
                           <div className="mt-0.5 flex flex-wrap gap-1">
                             {highIn(f, state.profile!.focus).map((n) => (
-                              <span key={n} className="rounded-full bg-copper/10 px-1.5 py-px text-[10px] font-medium text-copper">{HIGH_LABEL[n]}</span>
+                              <span key={n} className="rounded-full bg-note/70 px-1.5 py-px text-[10px] font-medium text-note-foreground">{HIGH_LABEL[n]}</span>
                             ))}
                           </div>
                         )}

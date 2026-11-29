@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>DAILY 15</string>
+        <string>Quarter</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -23,13 +23,13 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>DAILY 15 reads your steps, walking distance, active energy, exercise minutes, weight and workouts to show your daily progress and weekly report.</string>
+	<string>Quarter reads your steps, walking distance, active energy, exercise minutes, weight and workouts to show your daily progress and weekly report.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>DAILY 15 saves the weigh-ins you record in the app to Apple Health.</string>
+	<string>Quarter saves the weigh-ins you record in the app to Apple Health.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>DAILY 15 uses the camera to scan food barcodes and take progress photos.</string>
+	<string>Quarter uses the camera to scan food barcodes and take progress photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>DAILY 15 lets you choose a progress photo from your library.</string>
+	<string>Quarter lets you choose a progress photo from your library.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

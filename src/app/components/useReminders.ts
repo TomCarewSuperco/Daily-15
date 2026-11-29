@@ -41,7 +41,7 @@ export function useReminders(state: AppState) {
         const body = reminderBody(s, r);
         if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.visibilityState !== "visible") {
           try {
-            new Notification("DAILY 15", { body });
+            new Notification("Quarter", { body });
           } catch {
             toast(body);
           }

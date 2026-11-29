@@ -118,7 +118,7 @@ export function ProfileTab() {
       replace({ ...emptyState(), ...Object.fromEntries(Object.entries(data).filter(([, v]) => v != null)), profile: data.profile } as AppState);
       toast.success("Data restored");
     } catch {
-      toast.error("That file isn't a DAILY 15 export");
+      toast.error("That file isn't a Quarter export");
     }
   };
 
@@ -304,7 +304,7 @@ export function ProfileTab() {
         {notifPerm === "default" && (
           <Button variant="outline" size="sm" className="mt-2 w-full" onClick={askNotifications}>Allow notifications</Button>
         )}
-        {notifPerm === "denied" && isNative && <p className="mt-2 text-xs text-muted-foreground">Notifications are off for DAILY 15. Turn them on in the iPhone's Settings app.</p>}
+        {notifPerm === "denied" && isNative && <p className="mt-2 text-xs text-muted-foreground">Notifications are off for Quarter. Turn them on in the iPhone's Settings app.</p>}
         <p className="mt-2 text-xs text-muted-foreground">
           {isNative ? "Reminders arrive even when the app is closed." : "The web version reminds you while it's open. The iPhone app sends reminders when it's closed."}
         </p>
@@ -328,7 +328,7 @@ export function ProfileTab() {
                   <Button variant="outline" disabled={health.syncing} onClick={health.sync}>{health.syncing ? "Syncing" : "Sync now"}</Button>
                   <Button variant="ghost" onClick={health.disconnect}>Disconnect</Button>
                 </div>
-                <p className="text-xs text-muted-foreground">To change what DAILY 15 can read, open the Health app, then your profile, then Apps.</p>
+                <p className="text-xs text-muted-foreground">To change what Quarter can read, open the Health app, then your profile, then Apps.</p>
               </>
             ) : (
               <>
@@ -397,7 +397,7 @@ export function ProfileTab() {
       </p>
       <p className="px-1 text-[11px] text-muted-foreground">Version {__APP_BUILD__}</p>
       <p className="px-1 pb-2 text-[11px] leading-relaxed text-muted-foreground">
-        DAILY 15 offers general fitness information, not medical advice. Calorie, nutrition and exercise figures are estimates. Speak to a GP before starting a new exercise or diet plan if you have a health condition, are pregnant or are returning from injury.
+        Quarter offers general fitness information, not medical advice. Calorie, nutrition and exercise figures are estimates. Speak to a GP before starting a new exercise or diet plan if you have a health condition, are pregnant or are returning from injury.
       </p>
     </div>
   );

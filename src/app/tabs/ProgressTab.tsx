@@ -171,10 +171,10 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
                 <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
                 <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} minTickGap={24} />
                 <YAxis domain={[yMin, yMax]} tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
-                {!stage && <ReferenceLine y={p.targetWeightKg} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" label={{ value: "Target", position: "insideTopRight", fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />}
+                {!stage && <ReferenceLine y={p.targetWeightKg} stroke="hsl(var(--signal))" strokeDasharray="2 4" strokeWidth={1.5} label={{ value: "Target", position: "insideTopRight", fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />}
                 <Tooltip contentStyle={tooltipStyle} formatter={(v: number, n: string) => [`${v.toFixed(1)} kg`, n === "trend" ? "7-day trend" : "Weigh-in"]} />
-                <Line dataKey="kg" stroke="none" isAnimationActive={false} dot={{ r: 4, fill: "hsl(var(--muted-foreground) / 0.5)", stroke: "hsl(var(--card))", strokeWidth: 2 }} activeDot={{ r: 5 }} />
-                <Line dataKey="trend" type="monotone" stroke="hsl(var(--foreground))" strokeWidth={2} dot={false} />
+                <Line dataKey="kg" stroke="none" isAnimationActive={false} dot={{ r: 4, fill: "hsl(var(--card))", stroke: "hsl(var(--muted-foreground))", strokeWidth: 1.5 }} activeDot={{ r: 5 }} />
+                <Line dataKey="trend" type="monotone" stroke="hsl(var(--electric))" strokeWidth={3.5} dot={false} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -220,7 +220,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
           Strength on {words(goal.strengthDays)} of {words(STRENGTH_DAYS)} days{goal.strengthDays >= STRENGTH_DAYS ? ": done." : "."}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          {goal.vigorous} vigorous minutes count double, plus {goal.moderate} moderate.{goal.light ? ` ${goal.light} light minutes help too, but don't count towards the goal.` : ""} The daily 15 counts as vigorous and as strength; light and recovery modes count as moderate.
+          {goal.vigorous} vigorous minutes count double, plus {goal.moderate} moderate.{goal.light ? ` ${goal.light} light minutes help too, but don't count towards the goal.` : ""} Your 15 counts as vigorous and as strength; light and recovery modes count as moderate.
         </p>
         <div className="mt-3 h-44" aria-hidden>
           <ResponsiveContainer width="100%" height="100%">
@@ -258,10 +258,10 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
               <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
               <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} />
               <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(v) => (v >= 1000 ? `${v / 1000}k` : v)} />
-              <ReferenceLine y={p.targets.steps} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" />
+              <ReferenceLine y={p.targets.steps} stroke="hsl(var(--signal))" strokeDasharray="2 4" strokeWidth={1.5} />
               <Tooltip cursor={{ fill: "hsl(var(--muted))" }} contentStyle={tooltipStyle} formatter={(v: number) => [v.toLocaleString("en-GB"), "Steps"]} />
               <RBar dataKey="steps" radius={[4, 4, 0, 0]} maxBarSize={28}>
-                {stepsData.map((d) => <Cell key={d.date} fill={d.steps >= p.targets.steps ? "hsl(var(--d15-done))" : "hsl(var(--foreground) / 0.72)"} />)}
+                {stepsData.map((d) => <Cell key={d.date} fill={d.steps >= p.targets.steps ? "hsl(var(--electric))" : "hsl(var(--primary) / 0.45)"} />)}
               </RBar>
             </BarChart>
           </ResponsiveContainer>
@@ -318,15 +318,19 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
           <div className="mt-4">
           <PremiumGate title="Your plan for next week" why="Premium shows what to eat more and less of, and whether to change your calorie target based on your weight trend.">
           {review.adjustment && (
-            <div className="mt-4 rounded-xl border border-copper/40 bg-copper/5 p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-copper">Suggested change</p>
+            <div className="mt-4 rounded-xl border border-note bg-note/25 p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-note-foreground">Suggested change</p>
               <p className="mt-1 font-medium">{review.adjustment.text}</p>
               <p className="mt-1 text-sm text-muted-foreground">{review.adjustment.reason}</p>
               <Button size="sm" className="mt-3" onClick={applyAdjustment}>Apply</Button>
             </div>
           )}
 
-          {review.tryThis && <ReviewList title="One thing to try this week" items={[review.tryThis]} commit />}
+          {review.tryThis && (
+            <div className="mt-4 rounded-xl bg-note/35 p-3 [&>div]:mt-0">
+              <ReviewList title="Your one thing this week" items={[review.tryThis]} commit />
+            </div>
+          )}
           {review.moreIdeas.length > 0 && (
             <details className="group mt-4">
               <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -621,7 +625,7 @@ function ReviewList({ title, items, commit }: { title?: string; items: ReviewPoi
         {items.map((it) => (
           <li key={it.id} className="text-sm">
             <span className="font-medium">{it.text}</span>
-            {it.focus && <span className="ml-1.5 rounded bg-copper/15 px-1.5 py-0.5 align-middle text-[10px] uppercase tracking-wide text-copper">Focus</span>}
+            {it.focus && <span className="ml-1.5 rounded bg-note px-1.5 py-0.5 align-middle text-[10px] uppercase tracking-wide text-note-foreground">Focus</span>}
             {it.detail && <p className="mt-0.5 text-muted-foreground">{it.detail}</p>}
             {commit && it.action && <p className="mt-1 text-sm">Try: {it.action}.</p>}
             {commit && (active.some((c) => c.text === (it.action ?? it.text)) ? (

@@ -24,7 +24,7 @@ import type { RoutineExercise, RoutineMode, RoutineSettings } from "../types";
 
 const INTENSITY_STYLE = {
   light: "bg-muted text-muted-foreground",
-  moderate: "bg-copper/15 text-copper",
+  moderate: "bg-note/60 text-note-foreground",
   intense: "bg-foreground text-background",
 } as const;
 
@@ -122,7 +122,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
             log?.finished ? <span className="text-xs font-medium text-[hsl(var(--d15-done))]">Done today</span> : <span className="text-xs text-muted-foreground">{done.size} of {list.length}</span>
           }
         >
-          Daily 15
+          Your 15
         </CardHeading>
         <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 text-sm">
           {(Object.keys(MODE_INFO) as RoutineMode[]).map((m) => (
@@ -355,7 +355,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
             {routineHistory.slice(0, 3).map((r) => (
               <li key={r.date} className="flex items-center justify-between py-2 text-sm">
                 <div>
-                  <div className="font-medium">DAILY 15 · {MODE_INFO[r.mode].label}</div>
+                  <div className="font-medium">Your 15 · {MODE_INFO[r.mode].label}</div>
                   <div className="text-xs text-muted-foreground">{formatDay(r.date)}</div>
                 </div>
                 <span className="text-xs text-[hsl(var(--d15-done))]">Complete</span>

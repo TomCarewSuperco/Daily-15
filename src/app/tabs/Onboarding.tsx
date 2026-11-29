@@ -8,6 +8,7 @@ import { useDaily15 } from "../store";
 import type { ActivityLevel, Experience, Goal, Profile, Sex } from "../types";
 import { PREGNANCY_MODE_ENABLED } from "../pregnancy";
 import { cloudEnabled } from "../cloud/client";
+import { QuarterLogo } from "../components/Brand";
 
 type Draft = {
   name: string;
@@ -84,7 +85,7 @@ export function Onboarding() {
   const steps = [
     <div key="welcome" className="space-y-6">
       <div>
-        <p className="text-sm font-semibold uppercase tracking-widest text-copper">DAILY 15</p>
+        <QuarterLogo size={26} />
         <h1 className="mt-3 text-5xl leading-none">Show up every day.</h1>
         <p className="mt-4 text-muted-foreground">
           Fifteen minutes of movement, honest food logging, steps and weight trends in one place. It takes about a minute to set up.
@@ -109,7 +110,7 @@ export function Onboarding() {
         <Choice value={d.sex} onChange={(v) => setD((p) => ({ ...p, sex: v, lifeStage: v === "male" ? "none" : p.lifeStage }))} options={[{ value: "female", label: "Female" }, { value: "male", label: "Male" }]} />
       </Field>
       {PREGNANCY_MODE_ENABLED && d.sex === "female" && (
-        <Field label="Are you pregnant or breastfeeding?" hint="If so, DAILY 15 won't set calorie targets or give weight-loss advice.">
+        <Field label="Are you pregnant or breastfeeding?" hint="If so, Quarter won't set calorie targets or give weight-loss advice.">
           <Choice columns={3} value={d.lifeStage} onChange={(v) => set("lifeStage", v)} options={[{ value: "none", label: "No" }, { value: "pregnant", label: "Pregnant" }, { value: "breastfeeding", label: "Breastfeeding" }]} />
         </Field>
       )}
@@ -148,7 +149,7 @@ export function Onboarding() {
         </>
       ) : (
         <p className="text-muted-foreground">
-          While you're {d.lifeStage === "pregnant" ? "pregnant" : "breastfeeding"}, DAILY 15 focuses on staying active and eating well, with NHS guidance, supplement reminders and caffeine tracking. There are no calorie targets or weight-loss goals. You can change this in Profile at any time.
+          While you're {d.lifeStage === "pregnant" ? "pregnant" : "breastfeeding"}, Quarter focuses on staying active and eating well, with NHS guidance, supplement reminders and caffeine tracking. There are no calorie targets or weight-loss goals. You can change this in Profile at any time.
         </p>
       )}
       <div className="flex gap-2 pt-2">
@@ -174,7 +175,7 @@ export function Onboarding() {
       )}
       <div className="flex gap-2 pt-2">
         <Button variant="outline" onClick={() => setStep(3)}>Back</Button>
-        <Button className="flex-1" disabled={d.anchorId === "custom" && !d.customText.trim()} onClick={finish}>Start DAILY 15</Button>
+        <Button className="flex-1" disabled={d.anchorId === "custom" && !d.customText.trim()} onClick={finish}>Start Quarter</Button>
       </div>
     </div>,
   ];

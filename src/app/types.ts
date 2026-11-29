@@ -87,6 +87,8 @@ export interface RoutineLog {
   feeling?: Feeling;
   /** Time spent in the player today, in seconds, across sessions. */
   seconds?: number;
+  /** When the first session of the day started (ISO), so the day's quarter sits where the minute hand was. */
+  startedAt?: string;
   /** The difficulty, rounds and per-exercise bias the day was done with, so changes made afterwards start tomorrow. */
   settings?: Pick<RoutineSettings, "level" | "rounds" | "bias">;
 }

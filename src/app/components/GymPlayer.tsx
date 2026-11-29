@@ -243,7 +243,7 @@ export function GymPlayer({ session, onClose, minimised = false, onMinimise }: {
   if (finished) {
     return (
       <div className="fixed inset-0 z-50 mx-auto flex h-[100dvh] max-w-md flex-col overflow-y-auto bg-background px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
-        <p className="text-sm font-semibold uppercase tracking-widest text-copper">Done</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-primary">Done</p>
         <h2 className="mt-2 text-4xl leading-tight">{session.name}</h2>
         <p className="mt-2 text-muted-foreground">{doneSets} {doneSets === 1 ? "set" : "sets"} in {Math.max(1, Math.round((Date.now() - started.current) / 60000))} minutes.</p>
         <ul className="mt-6 space-y-1 text-sm">
@@ -299,7 +299,7 @@ export function GymPlayer({ session, onClose, minimised = false, onMinimise }: {
     const ramps = firstHeavy ? warmUpSets(firstHeavy.name, firstHeavy.sets[0].weightKg) : [];
     return (
       <div className="fixed inset-0 z-50 mx-auto flex h-[100dvh] max-w-md flex-col overflow-y-auto bg-background px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
-        <p className="text-sm font-semibold uppercase tracking-widest text-copper">Warm up first</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-primary">Warm up first</p>
         <h2 className="mt-2 text-4xl leading-tight">{session.name}</h2>
         <ol className="mt-6 space-y-4 text-sm">
           <li>

@@ -10,6 +10,7 @@ import type { Feeling, RoutineSettings } from "../types";
 import { addDays, todayKey } from "../calc";
 import { useDaily15 } from "../store";
 import { ExerciseDemo } from "../demos/ExerciseDemo";
+import { DayDial, QuarterMark, Smile } from "./Brand";
 import { cue, primeCue } from "../cue";
 import { useWakeLock } from "../wakeLock";
 import { useSessionStatus } from "../session";
@@ -129,7 +130,8 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
     const seconds = priorSeconds.current + Math.floor((Date.now() - started.current) / 1000);
     // Record what today was done with, so a round or level added afterwards starts tomorrow.
     const snapshot = prev?.mode === mode && prev.settings ? prev.settings : { level: settings.level, rounds: settings.rounds, bias: settings.bias };
-    const entry = { ...(prev?.mode === mode ? prev : {}), date: today, mode, completedIds: [...ids], finished: finished || !!prev?.finished, seconds, ...(finished ? { settings: snapshot } : {}) };
+    const startedAt = prev?.startedAt ?? new Date(started.current - priorSeconds.current * 1000).toISOString();
+    const entry = { ...(prev?.mode === mode ? prev : {}), date: today, mode, completedIds: [...ids], finished: finished || !!prev?.finished, seconds, startedAt, ...(finished ? { settings: snapshot } : {}) };
     update((s) => ({ ...s, routineLogs: { ...s.routineLogs, [today]: entry } }));
     if (finishedNow) {
       setFinishedScreen(true);
@@ -155,6 +157,8 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
     }
   }
 
+  // The quarter fills live from where the minute hand was when the day's 15 began.
+  const startMinute = new Date(state.routineLogs[today]?.startedAt ?? started.current - priorSeconds.current * 1000).getMinutes();
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, "0");
 
@@ -168,6 +172,7 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
           {MODE_INFO[mode].label} · {idx + 1} of {list.length}
           {ex.round ? ` · round ${ex.round}` : ""}
           {" · "}
+          <DayDial size={16} startMinute={startMinute} minutes={total / 60} />{" "}
           <span className="tabular-nums" aria-label="Time so far">{fmtClock(total)}</span>
         </span>
         <Button variant="ghost" size="icon" onClick={onMinimise} aria-label="Minimise" disabled={!onMinimise}>
@@ -275,6 +280,8 @@ function FinishScreen({ mode, onClose }: { mode: RoutineMode; onClose: () => voi
   const today = todayKey();
   const settings = settingsOf(state);
   const [feeling, setFeeling] = useState<Feeling | null>(null);
+  // The earned moment: the session screen turns full red and the quarter becomes a smile.
+  const [celebrating, setCelebrating] = useState(true);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [choice, setChoice] = useState(0);
   // Per-exercise tweaks on top of the proposal, e.g. push-ups up faster than the rest.
@@ -319,10 +326,24 @@ function FinishScreen({ mode, onClose }: { mode: RoutineMode; onClose: () => voi
     });
   const current = mainOnce(buildRoutine(state.routine, "standard", settings, tomorrow));
 
+  const log = state.routineLogs[today];
+  if (celebrating) {
+    const startMinute = log?.startedAt ? new Date(log.startedAt).getMinutes() : new Date().getMinutes();
+    return (
+      <div className="fixed inset-0 z-50 mx-auto flex max-w-md flex-col items-center justify-center bg-signal px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))] text-center text-white">
+        <Smile size={190} startMinute={startMinute} minutes={(log?.seconds ?? 900) / 60} />
+        <h2 className="mt-8 text-5xl">That's your 15.</h2>
+        <p className="mt-3 text-xl font-medium">The rest of the day is yours.</p>
+        <Button className="mt-10 h-12 w-full max-w-xs rounded-full bg-electric text-base text-white hover:bg-electric/90" onClick={() => setCelebrating(false)}>
+          Done
+        </Button>
+      </div>
+    );
+  }
   return (
     <div className="fixed inset-0 z-50 mx-auto flex max-w-md flex-col bg-background px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
-      <p className="text-sm font-semibold uppercase tracking-widest text-copper">Done</p>
-      <h2 className="mt-2 text-4xl leading-tight">That's another day banked.</h2>
+      <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-primary"><QuarterMark size={18} />Done</p>
+      <h2 className="mt-2 text-4xl">Another day done.</h2>
       {state.routineLogs[today]?.seconds != null ? (
         <p className="mt-2 text-muted-foreground">
           Time: <span className="tabular-nums text-foreground">{fmtDuration(state.routineLogs[today].seconds!)}</span>

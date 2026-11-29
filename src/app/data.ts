@@ -129,7 +129,7 @@ export const MOBILITY_ROUTINE: Omit<RoutineExercise, "id">[] = [
 
 /** Scales the default routine. Light halves volume. Recovery swaps to mobility. */
 export const MODE_INFO = {
-  standard: { label: "Standard", note: "The full DAILY 15." },
+  standard: { label: "Standard", note: "The full 15." },
   light: { label: "Light", note: "Half the reps and time. Use it on busy or low-energy days." },
   recovery: { label: "Recovery", note: "Five minutes of mobility. Use it when sore or after a hard session." },
 } as const;
@@ -176,7 +176,7 @@ export const REMINDER_LABELS: Record<Reminder["type"], string> = {
 };
 
 export const REMINDER_MESSAGES: Record<Reminder["type"], string> = {
-  workout: "Your DAILY 15 is ready when you are.",
+  workout: "Your 15 is ready when you are.",
   food: "Take a minute to log today's food.",
   steps: "A short walk now will move you towards today's step target.",
   water: "Time for a glass of water.",

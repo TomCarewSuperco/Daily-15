@@ -13,7 +13,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("DAILY 15 crashed", error, info.componentStack);
+    console.error("Quarter crashed", error, info.componentStack);
   }
 
   componentDidUpdate(prev: { resetKey?: string }) {
