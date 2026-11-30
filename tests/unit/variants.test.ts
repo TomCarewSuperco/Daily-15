@@ -179,3 +179,15 @@ test("cookies: one search row, kinds by size, and the UK database cookies join t
   assert.equal(p.qty, 1);
   assert.equal(p.units[p.unitIdx].g, 60);
 });
+
+test("smoked mackerel and salmon: skin on or removed, and the UK database flesh-only entries join", async () => {
+  const { variantsFor, collapse } = await import("../../src/app/variants");
+  const { FOOD_DB } = await import("../../src/app/foods");
+  const { searchFoods } = await import("../../src/app/cofid");
+  const v = variantsFor("Mackerel, flesh only, smoked")!;
+  assert.equal(v.skin?.on, false);
+  assert.equal(v.skin?.other.name, "Smoked mackerel, skin on");
+  assert.ok(v.skin!.other.kcal > 301);
+  assert.deepEqual(collapse(searchFoods(FOOD_DB, "mackerel", 20), "mackerel", []).map((r) => r.title ?? r.food.name), ["Mackerel"]);
+  assert.equal(variantsFor("Salmon fillet, cooked")?.skin?.other.name, "Salmon fillet, cooked, skin on");
+});

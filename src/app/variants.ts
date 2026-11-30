@@ -107,6 +107,36 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    key: "salmon", title: "Salmon", question: KIND, usual: 0,
+    options: [
+      ["Baked or grilled", "Salmon fillet, cooked, skin on"],
+      ["Hot-smoked", "Hot-smoked salmon"],
+      ["Smoked slices", "Smoked salmon"],
+    ],
+  },
+  {
+    key: "mackerel", title: "Mackerel", question: KIND, usual: 0,
+    options: [
+      ["Smoked", "Smoked mackerel, skin on"],
+      ["Grilled or baked", "Mackerel, grilled, skin on"],
+    ],
+  },
+  {
+    key: "salmon-no-skin", title: "Salmon, skin removed", question: KIND, usual: 0,
+    options: [
+      ["Baked or grilled", "Salmon fillet, cooked, skin removed"],
+      ["Hot-smoked", "Hot-smoked salmon"],
+      ["Smoked slices", "Smoked salmon"],
+    ],
+  },
+  {
+    key: "mackerel-no-skin", title: "Mackerel, skin removed", question: KIND, usual: 0,
+    options: [
+      ["Smoked", "Smoked mackerel, skin removed"],
+      ["Grilled or baked", "Mackerel, grilled, skin removed"],
+    ],
+  },
+  {
     key: "cookie", title: "Cookie", question: KIND, usual: 1,
     options: [
       ["Packet, chocolate chip", "Chocolate chip cookies, packet"],
@@ -224,6 +254,9 @@ const SKIN: [on: string, off: string][] = [
   ["Chicken drumstick, roast, skin on", "Chicken drumstick, roast, skin removed"],
   ["Chicken leg, roast, skin on", "Chicken leg, roast, skin removed"],
   ["Chicken wing, roast, skin on", "Chicken wing, roast, skin removed"],
+  ["Salmon fillet, cooked, skin on", "Salmon fillet, cooked, skin removed"],
+  ["Smoked mackerel, skin on", "Smoked mackerel, skin removed"],
+  ["Mackerel, grilled, skin on", "Mackerel, grilled, skin removed"],
 ];
 
 const MILKS: [string, string][] = [["Whole", "whole"], ["Semi-skimmed", "semi-skimmed"], ["Skimmed", "skimmed"], ["Oat", "oat"], ["Soya", "soya"], ["Almond", "almond"]];
@@ -232,6 +265,12 @@ const MILK_RE = /^(.+?)(, | with )(whole|semi-skimmed|skimmed|oat|soya|almond) m
 const byName = new Map(FOOD_DB.map((f) => [f.name, f]));
 
 const ALIASES: [RegExp, string][] = [
+  [/^Salmon fillet, cooked$/, "Salmon fillet, cooked, skin removed"],
+  [/^Salmon, (farmed|wild), flesh only, (baked|grilled|steamed)/, "Salmon fillet, cooked, skin removed"],
+  [/^Salmon, smoked \(hot-smoked\)/, "Hot-smoked salmon"],
+  [/^Salmon, smoked \(cold-smoked\)/, "Smoked salmon"],
+  [/^Mackerel, flesh only, smoked/, "Smoked mackerel, skin removed"],
+  [/^Mackerel, flesh only, grilled/, "Mackerel, grilled, skin removed"],
   [/^Biscuits, cookies, chocolate chip, standard/, "Chocolate chip cookies, packet"],
   [/^Biscuits, cookies, chocolate chip, American style/, "Chocolate chip cookie, bakery"],
   [/^Potatoes, old, roasted in (corn|sunflower|rapeseed) oil/, "Roast potatoes"],
@@ -355,7 +394,12 @@ export function collapse(results: FoodItem[], query: string, history: readonly {
   const seen = new Set<string>();
   const rows: Row[] = [];
   for (const f of results) {
-    const g = groupOf(f.name);
+    let g = groupOf(f.name);
+    // 'Skin removed' groups fold into the main row ('Salmon'); the skin choice is on the portion screen.
+    if (g?.key.endsWith("-no-skin")) {
+      const base = GROUPS.find((x) => x.key === g!.key.replace(/-no-skin$/, ""));
+      if (base && matchesAll(base.title, query)) g = base;
+    }
     // A search naming a fat % ('0% yoghurt') is after one particular version, so it isn't folded into one row.
     const general = g && matchesAll(g.title, query) && !/\d/.test(query);
     if (!g || !general) {
@@ -364,7 +408,7 @@ export function collapse(results: FoodItem[], query: string, history: readonly {
     }
     if (seen.has(g.key)) continue;
     seen.add(g.key);
-    const pick = preferred(f.name, history)!;
+    const pick = preferred(g.options[0][1], history)!;
     const label = resolve(g).find((o) => o.food.name === pick.name)?.label ?? "";
     const chosen = history.some((h) => canonical(h.name) === pick.name || (g.key.startsWith("milk:") && MILK_RE.exec(h.name)?.[3] && pick.name.endsWith(`${MILK_RE.exec(h.name)![3]} milk`)));
     const row = { food: pick, title: g.title, detail: `${g.options.length} kinds · ${chosen ? "last time" : "usually"}: ${label.toLowerCase()}` };
