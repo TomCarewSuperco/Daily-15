@@ -164,3 +164,18 @@ test("chicken broth by how it's made, measured in mugs and bowls", async () => {
   assert.equal(v.options.length, 5);
   assert.equal(item("Chicken bone broth, shop-bought").units[0].name, "mug");
 });
+
+test("cookies: one search row, kinds by size, and the UK database cookies join the group", async () => {
+  const { FOOD_DB } = await import("../../src/app/foods");
+  const { searchFoods } = await import("../../src/app/cofid");
+  const { collapse, variantsFor, switchTo } = await import("../../src/app/variants");
+  const rows = collapse(searchFoods(FOOD_DB, "cookies", 20), "cookies", []);
+  assert.equal(rows[0].title, "Cookie");
+  assert.ok(variantsFor("Biscuits, cookies, chocolate chip, American style"));
+  // Switching kind keeps the count: one packet cookie becomes one bakery cookie.
+  const packet = FOOD_DB.find((f) => f.name === "Chocolate chip cookies, packet")!;
+  const bakery = FOOD_DB.find((f) => f.name === "Chocolate chip cookie, bakery")!;
+  const p = switchTo({ name: packet.name, units: packet.units, unitIdx: 0, qty: 1 } as never, bakery) as unknown as { unitIdx: number; qty: number; units: { g: number }[] };
+  assert.equal(p.qty, 1);
+  assert.equal(p.units[p.unitIdx].g, 60);
+});

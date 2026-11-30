@@ -107,6 +107,18 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    key: "cookie", title: "Cookie", question: KIND, usual: 1,
+    options: [
+      ["Packet, chocolate chip", "Chocolate chip cookies, packet"],
+      ["Bakery, chocolate chip", "Chocolate chip cookie, bakery"],
+      ["Double chocolate", "Double chocolate cookie, bakery"],
+      ["White choc and macadamia", "White chocolate and macadamia cookie"],
+      ["Oat and raisin", "Oat and raisin cookie"],
+      ["Soft-baked", "Soft-baked cookie"],
+      ["Homemade", "Cookie, homemade"],
+    ],
+  },
+  {
     key: "broth", title: "Chicken broth", question: MADE, usual: 0,
     options: [
       ["Stock cube or pot", "Chicken broth, stock cube or pot"],
@@ -220,6 +232,8 @@ const MILK_RE = /^(.+?)(, | with )(whole|semi-skimmed|skimmed|oat|soya|almond) m
 const byName = new Map(FOOD_DB.map((f) => [f.name, f]));
 
 const ALIASES: [RegExp, string][] = [
+  [/^Biscuits, cookies, chocolate chip, standard/, "Chocolate chip cookies, packet"],
+  [/^Biscuits, cookies, chocolate chip, American style/, "Chocolate chip cookie, bakery"],
   [/^Potatoes, old, roasted in (corn|sunflower|rapeseed) oil/, "Roast potatoes"],
   [/^Potatoes, old, roasted in lard/, "Roast potatoes, in goose fat or lard"],
   [/^Potatoes, new, frozen, .roast/, "Roast potatoes, frozen, oven-cooked"],
