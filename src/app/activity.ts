@@ -1,4 +1,4 @@
-import { activeMinutesBreakdown, lastNDays, stepsActiveEstimate, workoutsOn } from "./calc";
+import { activeMinutesBreakdown, lastNDays, routineMinutes, stepsActiveEstimate, workoutsOn } from "./calc";
 import type { AppState } from "./types";
 
 /*
@@ -21,7 +21,7 @@ const STRENGTH = /weight training|circuit|home workout|pilates|yoga/i;
 
 export function activityOn(state: AppState, date: string): ActivityDay {
   const r = state.routineLogs[date];
-  const daily15 = r?.seconds ? Math.round(r.seconds / 60) : r?.finished ? 15 : 0;
+  const daily15 = routineMinutes(r);
   let strength = 0;
   let cardio = 0;
   let walks = 0;

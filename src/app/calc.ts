@@ -260,12 +260,22 @@ export function stepsActiveEstimate(steps: number): number {
   return Math.max(0, Math.round(((steps - 5000) / 100) * 0.5));
 }
 
+/**
+ * Minutes for a day's 15: the time recorded, else 15 if finished. Capped at 30, so a session left
+ * open by mistake (recorded before the player stopped counting idle time) doesn't count as an hour.
+ */
+export const ROUTINE_MINUTES_CAP = 30;
+export function routineMinutes(r: { seconds?: number; finished?: boolean } | undefined): number {
+  if (!r) return 0;
+  return r.seconds ? Math.min(ROUTINE_MINUTES_CAP, Math.round(r.seconds / 60)) : r.finished ? 15 : 0;
+}
+
 export function activeMinutesBreakdown(state: AppState, date: string): { total: number; fromSteps: number } {
   const a = state.activity[date];
   const fromSteps = !state.health?.connected && !a?.activeMinutes ? stepsActiveEstimate(a?.steps ?? 0) : 0;
   const extra = (a?.activeMinutes ?? 0) + fromSteps;
   const r = state.routineLogs[date];
-  const routine = r?.seconds ? Math.round(r.seconds / 60) : r?.finished ? 15 : 0;
+  const routine = routineMinutes(r);
   const sessions = routine + workoutsOn(state, date).reduce((s, w) => s + (w.durationMin || 0), 0);
   return { total: state.health?.connected ? Math.max(extra, sessions) : extra + sessions, fromSteps };
 }

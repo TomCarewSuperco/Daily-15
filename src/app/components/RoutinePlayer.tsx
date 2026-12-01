@@ -69,6 +69,11 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
     return () => window.clearInterval(id);
   }, []);
   const priorSeconds = useRef(log?.mode === mode ? log.seconds ?? 0 : 0);
+  // Only time spent on the exercises counts: each one is credited at most its own length plus a
+  // minute and a half, so leaving the player open (or forgetting to finish) doesn't add up to an hour.
+  const credited = useRef(0);
+  const lastMark = useRef(Date.now());
+  const capFor = (e: RoutineExercise) => (e.kind === "time" ? e.amount : e.amount * 4) + 90;
   useWakeLock();
 
   // Stop the page behind from scrolling while the workout is open, so it can't show through on iPhone.
@@ -127,7 +132,10 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
     ids.add(ex.id);
     const finished = list.every((e) => ids.has(e.id));
     const finishedNow = finished && !prev?.finished;
-    const seconds = priorSeconds.current + Math.floor((Date.now() - started.current) / 1000);
+    const now = Date.now();
+    credited.current += Math.min((now - lastMark.current) / 1000, capFor(ex));
+    lastMark.current = now;
+    const seconds = priorSeconds.current + Math.floor(credited.current);
     // Record what today was done with, so a round or level added afterwards starts tomorrow.
     const snapshot = prev?.mode === mode && prev.settings ? prev.settings : { level: settings.level, rounds: settings.rounds, bias: settings.bias };
     const startedAt = prev?.startedAt ?? new Date(started.current - priorSeconds.current * 1000).toISOString();
@@ -143,7 +151,8 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
   }
 
   if (finishedScreen) return <FinishScreen mode={mode} onClose={onClose} />;
-  const total = priorSeconds.current + elapsed;
+  // 'elapsed' ticks every second to keep this current.
+  const total = elapsed >= 0 ? priorSeconds.current + Math.floor(credited.current + Math.min((Date.now() - lastMark.current) / 1000, capFor(ex))) : 0;
 
   // Multi-move exercises (the stretches): split the time equally and show the current move.
   const steps = stepsFor(ex.name);

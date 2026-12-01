@@ -36,3 +36,13 @@ test("workouts by intensity, light not counted; a week of daily 15s meets 150", 
   assert.ok(w.counted >= w.target);
   assert.equal(w.strengthDays, 7);
 });
+
+test("a 15 left running doesn't count as an hour", async () => {
+  const { routineMinutes } = await import("../../src/app/calc");
+  assert.equal(routineMinutes({ seconds: 85 * 60, finished: true }), 30);
+  assert.equal(routineMinutes({ seconds: 16 * 60, finished: true }), 16);
+  assert.equal(routineMinutes({ finished: true }), 15);
+  const s = emptyStateForTests();
+  s.routineLogs[day(0)] = { date: day(0), mode: "standard", completedIds: [], finished: true, seconds: 85 * 60 };
+  assert.equal(countedOn(s, day(0)).vigorous, 30);
+});
