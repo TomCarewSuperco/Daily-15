@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Flame, Footprints, Ruler, Scale, Trash2, Trophy } from "lucide-react";
 import { toast } from "../notify";
-import { Bar as RBar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar as RBar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -37,6 +37,7 @@ import { activeCommitments, addCommitment, finishedCommitments, MAX_COMMITMENTS 
 import type { MeasurementEntry } from "../types";
 import { weeklyReview, type ReviewPoint } from "../review";
 import { bodyFat } from "../bodyfat";
+import { FitChart } from "../components/FitChart";
 import { lifeStageOf, pregnancyReview } from "../pregnancy";
 import { PreviewBadge } from "../components/PregnancyCard";
 
@@ -166,7 +167,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
         </div>
         {series.length >= 2 ? (
           <div className="mt-2 h-48">
-            <ResponsiveContainer width="100%" height="100%">
+            <FitChart>
               <ComposedChart data={series} margin={{ top: 8, right: 4, left: -24, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
                 <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} minTickGap={24} />
@@ -176,7 +177,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
                 <Line dataKey="kg" stroke="none" isAnimationActive={false} dot={{ r: 4, fill: "hsl(var(--card))", stroke: "hsl(var(--muted-foreground))", strokeWidth: 1.5 }} activeDot={{ r: 5 }} />
                 <Line dataKey="trend" type="monotone" stroke="hsl(var(--electric))" strokeWidth={3.5} dot={false} />
               </ComposedChart>
-            </ResponsiveContainer>
+            </FitChart>
           </div>
         ) : (
           <Empty>Two or more weigh-ins will draw your trend line.</Empty>
@@ -223,7 +224,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
           {goal.vigorous} vigorous minutes count double, plus {goal.moderate} moderate.{goal.light ? ` ${goal.light} light minutes help too, but don't count towards the goal.` : ""} Your 15 counts as vigorous and as strength; light and recovery modes count as moderate.
         </p>
         <div className="mt-3 h-44" aria-hidden>
-          <ResponsiveContainer width="100%" height="100%">
+          <FitChart>
             <BarChart data={actData} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
               <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} />
@@ -233,7 +234,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
                 <RBar key={k.key} dataKey={k.key} stackId="a" fill={k.colour} stroke="hsl(var(--card))" strokeWidth={2} maxBarSize={28} radius={i === ACTIVITY_KINDS.length - 1 ? [4, 4, 0, 0] : 0} />
               ))}
             </BarChart>
-          </ResponsiveContainer>
+          </FitChart>
         </div>
         {/* Legend and the numbers behind the chart, so colour isn't the only way to read it. */}
         <table className="mt-3 w-full text-sm tabular-nums">
@@ -253,7 +254,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
       <Card>
         <CardHeading action={<Button size="sm" variant="outline" className="h-8" onClick={() => setStepsOpen(true)}><Footprints className="mr-1 h-3.5 w-3.5" />Update</Button>}>Steps this week</CardHeading>
         <div className="h-40">
-          <ResponsiveContainer width="100%" height="100%">
+          <FitChart>
             <BarChart data={stepsData} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
               <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} />
@@ -264,7 +265,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
                 {stepsData.map((d) => <Cell key={d.date} fill={d.steps >= p.targets.steps ? "hsl(var(--electric))" : "hsl(var(--primary) / 0.45)"} />)}
               </RBar>
             </BarChart>
-          </ResponsiveContainer>
+          </FitChart>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 text-sm tabular-nums">
           <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">Weekly total</div><div className="font-semibold">{weekSteps.toLocaleString("en-GB")}</div></div>
