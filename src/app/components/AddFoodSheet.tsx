@@ -590,10 +590,10 @@ function VegPicker({ pending, setPending }: { pending: Pending; setPending: (p: 
   const options = pending.baseUnit === "g" ? vegCookingFor(plainName, plain.fat) : null;
   const apply = (how: VegCook) =>
     setPending({ ...pending, name: `${plainName}${VEG_COOK[how].suffix}`, base: how === "plain" ? plain : cooked(plain, pending.per, how), veg: how === "plain" ? undefined : { how, plain, name: plainName } });
-  // Start on last time's way of cooking vegetables.
+  // Start on how this vegetable was cooked last time, or how it's usually served (greens with butter).
   useEffect(() => {
     if (!options || pending.veg) return;
-    const last = lastVegCook();
+    const last = lastVegCook(plainName);
     if (last !== "plain" && options.includes(last)) apply(last);
   }, [plainName]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!options) return null;
@@ -612,7 +612,7 @@ function VegPicker({ pending, setPending }: { pending: Pending; setPending: (p: 
               role="radio"
               aria-checked={on}
               onClick={() => {
-                rememberVegCook(how);
+                rememberVegCook(plainName, how);
                 if (!on) apply(how);
               }}
               className={`rounded-xl border px-2.5 py-2 text-left text-sm ${on ? "border-foreground bg-foreground text-background" : "bg-card"}`}

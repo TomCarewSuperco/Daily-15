@@ -53,20 +53,27 @@ export function cooked(plain: Nutrients, per: number, how: VegCook): Nutrients {
   };
 }
 
-const KEY = "daily15:veg-cook";
+const KEY = "daily15:veg-cook-by-food";
+/** Greens are rarely served plain: they start on butter until the person says otherwise. */
+const USUALLY_BUTTERED = /cabbage|savoy|greens|kale|cavolo|sprouts|leeks?|spinach|chard/i;
 
-export function lastVegCook(): VegCook {
+const base = (name: string) => name.replace(/, (with butter|roasted or fried in oil|with bacon)$/, "");
+
+/** How this vegetable was cooked last time, else how it's usually served. */
+export function lastVegCook(name: string): VegCook {
   try {
-    const v = localStorage.getItem(KEY) as VegCook | null;
-    return v && v in VEG_COOK ? v : "plain";
+    const v = (JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, VegCook>)[base(name)];
+    if (v && v in VEG_COOK) return v;
   } catch {
-    return "plain";
+    /* storage unavailable */
   }
+  return USUALLY_BUTTERED.test(name) ? "butter" : "plain";
 }
 
-export function rememberVegCook(v: VegCook) {
+export function rememberVegCook(name: string, v: VegCook) {
   try {
-    localStorage.setItem(KEY, v);
+    const all = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, VegCook>;
+    localStorage.setItem(KEY, JSON.stringify({ ...all, [base(name)]: v }));
   } catch {
     /* storage unavailable */
   }

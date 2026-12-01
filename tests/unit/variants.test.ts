@@ -206,3 +206,10 @@ test("gravy is one row with six kinds; cooked vegetables offer butter, oil or ba
   // An 80 g portion: about 14 kcal plain, about 50 with a knob of butter.
   assert.ok(Math.abs((cooked(cabbage, cabbage.per, "butter").kcal * 80) / 100 - 50) <= 3);
 });
+
+test("greens start on butter; others start plain", async () => {
+  const { lastVegCook } = await import("../../src/app/vegCooking");
+  assert.equal(lastVegCook("Cabbage"), "butter");
+  assert.equal(lastVegCook("Leeks"), "butter");
+  assert.equal(lastVegCook("Carrots"), "plain");
+});
