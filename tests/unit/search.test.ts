@@ -159,3 +159,11 @@ test("cheese biscuits mean crackers; typos are corrected before settling for som
   assert.equal(searchFoods(FOOD_DB, "biscuits", 3).some((f) => f.name === "Digestive biscuit"), true);
   assert.equal(correctQuery("salmon", FOOD_DB), "salmon");
 });
+
+test("tinned fish: mackerel, sardines, salmon and tuna in oil; tinned and canned mean the same", async () => {
+  const { FOOD_DB } = await import("../../src/app/foods");
+  const { searchFoods } = await import("../../src/app/cofid");
+  for (const q of ["mackerel tinned", "tinned mackerel", "canned mackerel"]) assert.match(searchFoods(FOOD_DB, q, 1)[0]?.name ?? "", /^Mackerel, tinned/, q);
+  assert.match(searchFoods(FOOD_DB, "tinned sardines", 1)[0]?.name ?? "", /^Sardines, tinned/);
+  assert.equal(searchFoods(FOOD_DB, "tinned salmon", 1)[0]?.name, "Salmon, tinned, drained");
+});

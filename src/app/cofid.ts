@@ -380,6 +380,8 @@ const SYNONYMS: Record<string, string[]> = {
   butty: ["sandwich"],
   spuds: ["potatoes"],
   potatoe: ["potato"],
+  tinned: ["tinned", "canned"],
+  canned: ["canned", "tinned"],
   potatos: ["potatoes"],
   pies: ["pie"],
   tatties: ["potatoes"],

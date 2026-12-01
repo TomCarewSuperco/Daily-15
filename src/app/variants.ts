@@ -119,6 +119,10 @@ const GROUPS: Group[] = [
     options: [
       ["Smoked", "Smoked mackerel, skin on"],
       ["Grilled or baked", "Mackerel, grilled, skin on"],
+      ["Tinned in olive oil", "Mackerel, tinned in olive oil, drained"],
+      ["Tinned in sunflower oil", "Mackerel, tinned in sunflower oil, drained"],
+      ["Tinned in tomato sauce", "Mackerel, tinned in tomato sauce"],
+      ["Tinned in brine", "Mackerel, tinned in brine, drained"],
     ],
   },
   {
