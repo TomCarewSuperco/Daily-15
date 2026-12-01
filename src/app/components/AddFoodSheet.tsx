@@ -17,6 +17,7 @@ import { cameraAvailable, lookupBarcode, scanWithCamera, searchProducts, type Of
 import { Choice, Field, NumField } from "./Field";
 import { Estimate } from "./Section";
 import { unitsFromOff } from "../offUnits";
+import { cooked, lastVegCook, rememberVegCook, VEG_COOK, vegCookingFor, type VegCook } from "../vegCooking";
 import { COCKTAIL_SPIRIT, MEASURES, MIXER_AMOUNTS, MIXERS, parseSpirit, rememberedSpirit, rememberSpirit, spiritDrink, spiritName, SPIRITS, withShots, type SpiritChoice } from "../drinks";
 import { batchOf, bowlParts, BUILDS, buildFor, INGREDIENTS, partsOf, piecesFrom, remember, startingPoint, toCustomFood, type Amounts, type Build, type Part } from "../homemade";
 import { amountsFor, companionFor, companionFood, lastChoice, rememberChoice, switchOption, type CompanionChoice } from "../companions";
@@ -49,6 +50,8 @@ export interface Pending {
   style?: { level: Style; typical: Nutrients; name: string };
   /** A spirit and mixer built from the measure and mixer. */
   drink?: SpiritChoice;
+  /** A vegetable cooked with butter, oil or bacon; keeps the plain version to switch back. */
+  veg?: { how: VegCook; plain: Nutrients; name: string };
   /** A cocktail with extra shots; keeps the listed drink to switch back. */
   shots?: { extra: number; base: Nutrients; per: number; units: FoodUnit[]; abv: number; name: string };
 }
@@ -431,6 +434,7 @@ export function PortionPicker({ pending, setPending }: { pending: Pending; setPe
     <div className="space-y-4">
       <SpiritPicker pending={pending} setPending={setPending} />
       <ShotsPicker pending={pending} setPending={setPending} />
+      <VegPicker pending={pending} setPending={setPending} />
       <VariantPicker pending={pending} setPending={setPending} />
       <StylePicker pending={pending} setPending={setPending} />
       {(pending.units.length > 1 || pending.baseUnit !== "serving") && (
@@ -576,6 +580,50 @@ function ShotsPicker({ pending, setPending }: { pending: Pending; setPending: (p
       ]}
       onChange={set}
     />
+  );
+}
+
+/** Cooked vegetables: steamed, with butter, in oil or with bacon, each at the amount it would log. */
+function VegPicker({ pending, setPending }: { pending: Pending; setPending: (p: Pending) => void }) {
+  const plain = pending.veg?.plain ?? pending.base;
+  const plainName = pending.veg?.name ?? pending.name;
+  const options = pending.baseUnit === "g" ? vegCookingFor(plainName, plain.fat) : null;
+  const apply = (how: VegCook) =>
+    setPending({ ...pending, name: `${plainName}${VEG_COOK[how].suffix}`, base: how === "plain" ? plain : cooked(plain, pending.per, how), veg: how === "plain" ? undefined : { how, plain, name: plainName } });
+  // Start on last time's way of cooking vegetables.
+  useEffect(() => {
+    if (!options || pending.veg) return;
+    const last = lastVegCook();
+    if (last !== "plain" && options.includes(last)) apply(last);
+  }, [plainName]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!options) return null;
+  const current = pending.veg?.how ?? "plain";
+  const amount = amountOf(pending);
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium">How was it cooked?</p>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="How was it cooked?">
+        {options.map((how) => {
+          const on = how === current;
+          const n = how === "plain" ? plain : cooked(plain, pending.per, how);
+          return (
+            <button
+              key={how}
+              role="radio"
+              aria-checked={on}
+              onClick={() => {
+                rememberVegCook(how);
+                if (!on) apply(how);
+              }}
+              className={`rounded-xl border px-2.5 py-2 text-left text-sm ${on ? "border-foreground bg-foreground text-background" : "bg-card"}`}
+            >
+              <span className="block font-medium">{VEG_COOK[how].label}</span>
+              <span className={`block tabular-nums ${on ? "" : "text-muted-foreground"}`}>{Math.round((n.kcal * amount) / pending.per)} kcal · {VEG_COOK[how].hint}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

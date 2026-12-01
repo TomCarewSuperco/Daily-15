@@ -141,6 +141,17 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    key: "gravy", title: "Gravy", question: MADE, usual: 0,
+    options: [
+      ["From granules", "Gravy, from granules"],
+      ["Homemade, meat juices", "Gravy, homemade from meat juices"],
+      ["Homemade, fat skimmed", "Gravy, homemade, fat skimmed"],
+      ["Onion gravy", "Onion gravy"],
+      ["Red wine jus", "Red wine jus"],
+      ["Restaurant or pub", "Gravy, restaurant or pub"],
+    ],
+  },
+  {
     key: "cookie", title: "Cookie", question: KIND, usual: 1,
     options: [
       ["Packet, chocolate chip", "Chocolate chip cookies, packet"],
@@ -269,6 +280,7 @@ const MILK_RE = /^(.+?)(, | with )(whole|semi-skimmed|skimmed|oat|soya|almond) m
 const byName = new Map(FOOD_DB.map((f) => [f.name, f]));
 
 const ALIASES: [RegExp, string][] = [
+  [/^Gravy instant granules, made up with water/, "Gravy, from granules"],
   [/^Salmon fillet, cooked$/, "Salmon fillet, cooked, skin removed"],
   [/^Salmon, (farmed|wild), flesh only, (baked|grilled|steamed)/, "Salmon fillet, cooked, skin removed"],
   [/^Salmon, smoked \(hot-smoked\)/, "Hot-smoked salmon"],

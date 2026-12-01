@@ -381,6 +381,8 @@ const SYNONYMS: Record<string, string[]> = {
   spuds: ["potatoes"],
   potatoe: ["potato"],
   tinned: ["tinned", "canned"],
+  calves: ["calf"],
+  offal: ["liver", "kidney", "heart"],
   canned: ["canned", "tinned"],
   potatos: ["potatoes"],
   pies: ["pie"],

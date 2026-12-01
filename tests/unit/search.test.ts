@@ -167,3 +167,15 @@ test("tinned fish: mackerel, sardines, salmon and tuna in oil; tinned and canned
   assert.match(searchFoods(FOOD_DB, "tinned sardines", 1)[0]?.name ?? "", /^Sardines, tinned/);
   assert.equal(searchFoods(FOOD_DB, "tinned salmon", 1)[0]?.name, "Salmon, tinned, drained");
 });
+
+test("offal and game: lamb's and calf's liver, kidneys, black pudding, duck, venison, gravy", async () => {
+  const { FOOD_DB } = await import("../../src/app/foods");
+  const { searchFoods } = await import("../../src/app/cofid");
+  const first = (q: string) => searchFoods(FOOD_DB, q, 1)[0]?.name;
+  assert.equal(first("lambs liver"), "Lamb's liver, fried");
+  assert.equal(first("calves liver"), "Calf's liver, fried");
+  assert.equal(first("calfs liver"), "Calf's liver, fried");
+  assert.equal(first("black pudding"), "Black pudding");
+  assert.equal(first("gravy"), "Gravy, from granules");
+  assert.match(first("venison") ?? "", /^Venison/);
+});
