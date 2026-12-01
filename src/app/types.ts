@@ -102,6 +102,8 @@ export interface RoutineSettings {
   variety: boolean;
   /** Extra difficulty steps for individual exercises, by slot id (e.g. push-ups harder than the rest). */
   bias?: Record<string, number>;
+  /** Exercises kept every day instead of rotating, by slot id: the exercise's name. */
+  keep?: Record<string, string>;
 }
 
 export type Intensity = "light" | "moderate" | "intense";

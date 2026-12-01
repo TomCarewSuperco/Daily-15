@@ -158,3 +158,30 @@ test("a round added after finishing applies from tomorrow, not to today's finish
   // Finished before settings were recorded: keeps the rounds actually done.
   assert.equal(settingsForDay(s, "2026-11-23", "standard").rounds, 2);
 });
+
+test("warm-up builds with the level; light mode keeps the march; a kept exercise stays every day", async () => {
+  const { buildRoutine, DEFAULT_SETTINGS } = await import("../../src/app/routine");
+  const { DEFAULT_ROUTINE, stepsFor } = await import("../../src/app/data");
+  const warm = (level: number, mode: "standard" | "light" = "standard") => buildRoutine(DEFAULT_ROUTINE, mode, { ...DEFAULT_SETTINGS, level }, "2026-12-01")[0];
+  assert.equal(warm(0).name, "March or brisk walk");
+  assert.equal(warm(1).name, "Warm-up: march to star jumps");
+  assert.equal(warm(3).name, "Warm-up: march, star jumps and skaters");
+  assert.equal(warm(2, "light").name, "March or brisk walk");
+  assert.deepEqual(stepsFor(warm(1).name)!.map((s) => s.name), ["March or brisk walk", "Arm circles", "Jumping jacks"]);
+  // Kept: the same exercise in its slot whatever the day.
+  const days = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"];
+  const plank = (d: string) => buildRoutine(DEFAULT_ROUTINE, "standard", { ...DEFAULT_SETTINGS, keep: { plank: "Lying leg raises" } }, d).find((e) => e.id === "plank")!.name;
+  assert.deepEqual(days.map(plank), days.map(() => "Lying leg raises"));
+  const knees = days.map((d) => buildRoutine(DEFAULT_ROUTINE, "standard", DEFAULT_SETTINGS, d).find((e) => e.id === "knees")!.name);
+  assert.ok(new Set(knees).size > 1);
+});
+
+test("a stepped warm-up isn't repeated in the cardio slot", async () => {
+  const { buildRoutine, DEFAULT_SETTINGS } = await import("../../src/app/routine");
+  const { DEFAULT_ROUTINE, stepsFor } = await import("../../src/app/data");
+  for (let d = 1; d <= 6; d++) {
+    const r = buildRoutine(DEFAULT_ROUTINE, "standard", { ...DEFAULT_SETTINGS, level: 3 }, `2026-12-0${d}`);
+    const warmMoves = stepsFor(r[0].name)!.map((s) => s.name);
+    assert.ok(!r.filter((e) => e.id.startsWith("knees")).some((e) => warmMoves.includes(e.name)));
+  }
+});

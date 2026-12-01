@@ -1,4 +1,4 @@
-import { DEFAULT_ROUTINE, MOBILITY_ROUTINE, SUBSTITUTES } from "./data";
+import { DEFAULT_ROUTINE, MOBILITY_ROUTINE, stepsFor, SUBSTITUTES } from "./data";
 import { fromKey, todayKey } from "./calc";
 import type { Feeling, RoutineExercise, RoutineLog, RoutineMode, RoutineSettings } from "./types";
 
@@ -44,8 +44,8 @@ const sub = (name: string): Omit<RoutineExercise, "id"> => {
 const VARIANTS: Record<string, Omit<RoutineExercise, "id">[]> = {
   squat: [DEFAULT_ROUTINE.find((e) => e.id === "squat")!, sub("Reverse lunges"), sub("Step-ups")],
   bridge: [DEFAULT_ROUTINE.find((e) => e.id === "bridge")!, sub("Single-leg glute bridges"), sub("Glute bridge march"), sub("Donkey kicks")],
-  plank: [DEFAULT_ROUTINE.find((e) => e.id === "plank")!, sub("Dead bug"), sub("Reverse crunches"), sub("Bird dog"), sub("Hollow hold"), sub("Side plank"), sub("Bicycle crunches")],
-  // The warm-up is already marching with high knees, so the cardio slot uses different moves.
+  plank: [DEFAULT_ROUTINE.find((e) => e.id === "plank")!, sub("Dead bug"), sub("Lying leg raises"), sub("Reverse crunches"), sub("Bird dog"), sub("Hollow hold"), sub("Side plank"), sub("Bicycle crunches")],
+  // The warm-up is already marching with high knees, so the cardio slot rotates different moves.
   knees: [sub("Jumping jacks"), sub("Skater steps"), sub("Shadow boxing")],
 };
 
@@ -66,10 +66,13 @@ function dayNumber(date: string): number {
 }
 
 /** Today's version of a slot, unless the user has swapped it themselves. */
-function vary(e: RoutineExercise, date: string): RoutineExercise {
+function vary(e: RoutineExercise, date: string, keep?: Record<string, string>): RoutineExercise {
   const options = VARIANTS[e.id];
   const original = DEFAULT_ROUTINE.find((d) => d.id === e.id);
   if (!options || !original || e.name !== original.name || e.amount !== original.amount) return e;
+  // An exercise the person asked to keep stays every day.
+  const kept = keep?.[e.id] && (options.find((o) => o.name === keep[e.id]) ?? (original.name === keep[e.id] ? original : undefined));
+  if (kept) return { ...kept, id: e.id };
   const pick = options[(dayNumber(date) + e.id.length) % options.length];
   return { ...pick, id: e.id };
 }
@@ -98,12 +101,26 @@ function scale(e: RoutineExercise, level: number): RoutineExercise {
   return { ...e, amount };
 }
 
+/** The warm-up builds with the level: marching to start, then star jumps, then skaters. Light mode keeps the march. */
+function warmUpFor(e: RoutineExercise, mode: RoutineMode, level: number): RoutineExercise {
+  const original = DEFAULT_ROUTINE.find((d) => d.id === WARM_UP)!;
+  if (mode !== "standard" || e.name !== original.name || level < 1) return e;
+  const name = level >= 3 ? "Warm-up: march, star jumps and skaters" : "Warm-up: march to star jumps";
+  return { ...e, name, instructions: "Three minutes to warm up, a minute on each move, building gently. Your 15 is easier, and safer, with your heart rate already up." };
+}
+
+/** Whether a slot rotates day to day, so it can be kept. */
+export const rotates = (id: string) => !!VARIANTS[id.split("~")[0]];
+
 export function buildRoutine(base: RoutineExercise[], mode: RoutineMode, settings: RoutineSettings, date = todayKey()): RoutineExercise[] {
   if (mode === "recovery") return MOBILITY_ROUTINE.map((e, i) => ({ ...e, id: `mob-${i}` }));
-  const warm = base.filter((e) => e.id === WARM_UP);
+  const warm = base.filter((e) => e.id === WARM_UP).map((e) => warmUpFor(e, mode, settings.level));
   const cool = base.filter((e) => e.id === COOL_DOWN);
   let main = base.filter((e) => e.id !== WARM_UP && e.id !== COOL_DOWN);
-  if (settings.variety) main = main.map((e) => vary(e, date));
+  if (settings.variety) main = main.map((e) => vary(e, date, settings.keep));
+  // Don't repeat a warm-up move in the main set: star jumps or skaters in the warm-up mean shadow boxing in the cardio slot.
+  const warmMoves = new Set((stepsFor(warm[0]?.name ?? "") ?? []).map((st) => st.name));
+  main = main.map((e) => (e.id === "knees" && warmMoves.has(e.name) && !settings.keep?.knees ? { ...sub("Shadow boxing"), id: e.id } : e));
   main = main.map((e) => scale(e, levelFor(settings, e.id)));
   let rounds = settings.rounds;
   if (mode === "light") {

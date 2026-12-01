@@ -79,6 +79,7 @@ export const SUBSTITUTES: Omit<RoutineExercise, "id">[] = [
   // Core
   { name: "Hollow hold", kind: "time", amount: 20, instructions: "Lie on your back, press your lower back into the floor, then lift your shoulders and legs slightly with arms reaching past your head. Bend your knees to make it easier." },
   { name: "Reverse crunches", kind: "reps", amount: 12, instructions: "Lie on your back, knees bent over your hips. Use your lower abs to curl your hips off the floor towards your chest, then lower with control. No swinging." },
+  { name: "Lying leg raises", kind: "reps", amount: 12, instructions: "Lie on your back, hands under your hips. Keep your legs straight and lower them slowly towards the floor, stopping before your lower back lifts, then raise them again. Bend your knees to make it easier." },
   { name: "Bicycle crunches", kind: "reps", amount: 20, instructions: "Lie on your back, hands lightly behind your head. Bring one knee in as you turn the opposite elbow towards it, straightening the other leg. Alternate sides slowly." },
 ];
 
@@ -111,7 +112,25 @@ const STRETCH_SLOTS: (keyof typeof STRETCH)[][] = [
 ];
 
 /** The moves inside a combined exercise, such as today's stretches. `date` is YYYY-MM-DD. */
+/*
+ * Warm-ups that build with fitness: the same three minutes, raising the heart rate a little more as the
+ * level goes up. For review by a PT.
+ */
+export const WARM_UP_STEPS: Record<string, ExerciseStep[]> = {
+  "Warm-up: march to star jumps": [
+    { name: "March or brisk walk", instructions: "March on the spot, knees to hip height, arms swinging." },
+    { name: "Arm circles", instructions: "Keep marching gently and circle your arms forwards, then backwards." },
+    { name: "Jumping jacks", instructions: "Star jumps: jump your feet out while raising your arms, then back. Step side to side for a low-impact version." },
+  ],
+  "Warm-up: march, star jumps and skaters": [
+    { name: "March or brisk walk", instructions: "March on the spot, knees to hip height, arms swinging." },
+    { name: "Jumping jacks", instructions: "Star jumps at a steady pace. Step side to side for a low-impact version." },
+    { name: "Skater steps", instructions: "Step or hop side to side, swinging your arms across. Build up the pace." },
+  ],
+};
+
 export function stepsFor(exerciseName: string, date?: string): ExerciseStep[] | null {
+  if (WARM_UP_STEPS[exerciseName]) return WARM_UP_STEPS[exerciseName];
   if (exerciseName.trim().toLowerCase() !== "gentle stretching") return null;
   const d = date ? new Date(`${date}T12:00:00`) : new Date();
   const day = Math.floor(d.getTime() / 86_400_000);

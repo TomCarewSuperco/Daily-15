@@ -398,6 +398,7 @@ const BY_NAME: Record<string, string> = {
   "hollow hold": "hollowHold",
   "reverse crunches": "reverseCrunch",
   "bicycle crunches": "bicycleCrunch",
+  "lying leg raises": "reverseCrunch",
   "cat-cow": "catCow",
   "hip circles": "hipCircles",
   "thoracic rotations": "thoracic",

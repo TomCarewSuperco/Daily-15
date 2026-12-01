@@ -1,11 +1,11 @@
 import { usePremium } from "../premium/PremiumProvider";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
+import { ArrowLeftRight, Check, Heart, ChevronDown, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import { toast } from "../notify";
 import { Button } from "@/components/ui/button";
 import { MODE_INFO, stepsFor } from "../data";
 import { suggestedIntentions } from "../intentions";
-import { MAX_ROUNDS, TARGET_MINUTES, buildRoutine, mainOnce, proposeAfter, settingsForDay, settingsOf, shownAmount, swapOptions, type Proposal } from "../routine";
+import { MAX_ROUNDS, TARGET_MINUTES, buildRoutine, mainOnce, proposeAfter, settingsForDay, settingsOf, shownAmount, swapOptions, rotates, type Proposal } from "../routine";
 import type { Feeling, RoutineSettings } from "../types";
 import { addDays, todayKey } from "../calc";
 import { useDaily15 } from "../store";
@@ -157,6 +157,7 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
     }
   }
 
+  const kept = settings.keep?.[ex.id.split("~")[0]] === ex.name;
   // The quarter fills live from where the minute hand was when the day's 15 began.
   const startMinute = new Date(state.routineLogs[today]?.startedAt ?? started.current - priorSeconds.current * 1000).getMinutes();
   const mm = Math.floor(left / 60);
@@ -190,6 +191,23 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
         <p className="text-sm text-muted-foreground">{step ? `${ex.name} · ${stepIdx + 1} of ${steps!.length} · ${stepSeconds} s each` : fmtAmount(ex)}</p>
         <h2 className="mt-1 text-4xl leading-tight">{step ? step.name : ex.name}</h2>
         <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{step ? step.instructions : ex.instructions}</p>
+        {settings.variety && rotates(ex.id) && !running && (
+          <button
+            className="mt-3 flex items-center gap-1.5 text-sm underline underline-offset-2"
+            onClick={() => {
+              const slot = ex.id.split("~")[0];
+              const keep = { ...(settings.keep ?? {}) };
+              if (kept) delete keep[slot];
+              else keep[slot] = ex.name;
+              update((s) => ({ ...s, routineSettings: { ...settingsOf(s), keep } }));
+              toast.success(kept ? "Back to rotating from tomorrow" : `${ex.name} every day from tomorrow`);
+            }}
+            aria-pressed={kept}
+          >
+            <Heart className={`h-3.5 w-3.5 ${kept ? "fill-current" : ""}`} />
+            {kept ? "Kept every day. Tap to rotate again" : "Keep this one every day"}
+          </button>
+        )}
         {swapOptions(ex).length > 0 && !running && (
           <div className="mt-3">
             <button className="flex items-center gap-1.5 text-sm underline underline-offset-2" onClick={() => setSwapOpen((o) => !o)} aria-expanded={swapOpen}>
