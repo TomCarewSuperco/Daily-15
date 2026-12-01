@@ -191,3 +191,18 @@ test("smoked mackerel and salmon: skin on or removed, and the UK database flesh-
   assert.deepEqual(collapse(searchFoods(FOOD_DB, "mackerel", 20), "mackerel", []).map((r) => r.title ?? r.food.name), ["Mackerel"]);
   assert.equal(variantsFor("Salmon fillet, cooked")?.skin?.other.name, "Salmon fillet, cooked, skin on");
 });
+
+test("gravy is one row with six kinds; cooked vegetables offer butter, oil or bacon", async () => {
+  const { FOOD_DB } = await import("../../src/app/foods");
+  const { searchFoods } = await import("../../src/app/cofid");
+  const { collapse } = await import("../../src/app/variants");
+  const { vegCookingFor, cooked } = await import("../../src/app/vegCooking");
+  assert.equal(collapse(searchFoods(FOOD_DB, "gravy", 20), "gravy", [])[0].title, "Gravy");
+  assert.deepEqual(vegCookingFor("Cabbage", 0.2), ["plain", "butter", "oil", "bacon"]);
+  assert.deepEqual(vegCookingFor("Broccoli", 0.6), ["plain", "butter", "oil"]);
+  assert.equal(vegCookingFor("Mixed salad leaves", 0.2), null);
+  assert.equal(vegCookingFor("Mushy peas", 0.7), null);
+  const cabbage = FOOD_DB.find((f) => f.name === "Cabbage")!;
+  // An 80 g portion: about 14 kcal plain, about 50 with a knob of butter.
+  assert.ok(Math.abs((cooked(cabbage, cabbage.per, "butter").kcal * 80) / 100 - 50) <= 3);
+});

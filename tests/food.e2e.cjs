@@ -284,6 +284,23 @@ const product = (code, name, brand, kcal) => ({ code, product_name: name, brands
   const okBoard = board && /1 plate/.test(board.portion) && board.kcal > 400 && /This plate is about/.test(plateText);
   console.log(okBoard ? "PASS cheese board logged as one plate" : `FAIL cheese board logged as one plate (${plateText}, ${JSON.stringify(board)})`);
   if (!okBoard) process.exitCode = 1;
+  // Cooked vegetables: how they were cooked (one 40 g spoon of cabbage with butter, about 25 kcal), and gravy by kind.
+  await p.getByRole("button", { name: "Add to lunch" }).click();
+  await p.getByPlaceholder(/Search foods/).fill("cabbage");
+  await p.getByRole("button", { name: /^Cabbage/ }).first().click();
+  await p.getByRole("radio", { name: /^With butter/ }).click();
+  await p.getByRole("button", { name: /^Add/ }).last().click();
+  await p.waitForTimeout(300);
+  await p.getByRole("button", { name: "Add to lunch" }).click();
+  await p.getByPlaceholder(/Search foods/).fill("gravy");
+  await p.getByRole("button", { name: /^Gravy/ }).first().click();
+  await p.getByRole("radio", { name: /^Red wine jus/ }).click();
+  await p.getByRole("button", { name: /^Add/ }).last().click();
+  await p.waitForTimeout(300);
+  const veg = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).foods.filter((x) => /^Cabbage|jus/.test(x.name)).map((x) => `${x.name}: ${x.kcal}`));
+  const okVeg = veg.some((v) => /^Cabbage, with butter: 2\d$/.test(v)) && veg.some((v) => /^Red wine jus/.test(v));
+  console.log(okVeg ? "PASS cabbage with butter and red wine jus" : `FAIL cabbage with butter and red wine jus (${JSON.stringify(veg)})`);
+  if (!okVeg) process.exitCode = 1;
   // Mark the day complete: it locks, then unlocks.
   await p.waitForTimeout(5500);
   await p.getByRole("button", { name: "That's everything for today" }).click();
