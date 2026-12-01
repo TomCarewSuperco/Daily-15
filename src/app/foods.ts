@@ -42,12 +42,13 @@ function food(name: string, unit: "g" | "ml", kcal: number, protein: number, car
 const BASE: FoodItem[] = [
   // Breakfast and bakery
   food("Porridge oats, dry", "g", 375, 11, 60, 8, 9, [u("bowl", 50), u("sachet", 27)]),
-  // Made-up porridge. Oat milk is the app's estimate: water porridge plus a standard oat drink.
-  food("Porridge, made with water", "g", 47, 1.4, 8.8, 1, 1, [u("bowl", 200), u("small bowl", 150)]),
-  food("Porridge, made with milk and water", "g", 72, 3.1, 11.2, 1.9, 1, [u("bowl", 200), u("small bowl", 150)]),
-  food("Porridge, made with semi-skimmed milk", "g", 84, 4.6, 12.1, 2.3, 1, [u("bowl", 200), u("small bowl", 150)]),
-  food("Porridge, made with whole milk", "g", 112, 4.9, 13.3, 4.7, 0.9, [u("bowl", 200), u("small bowl", 150)]),
-  food("Porridge, made with oat milk", "g", 87, 2.3, 14.7, 2.3, 1.7, [u("bowl", 200), u("small bowl", 150)]),
+  // Made-up porridge (CoFID 2021, except oat milk: the app's estimate from water porridge plus a standard
+  // oat drink). A bowl is 40 g of oats cooked with about 250 ml of liquid, about 250 g in the bowl.
+  food("Porridge, made with water", "g", 47, 1.4, 8.8, 1, 1, [u("bowl (about 40 g oats)", 250, "bowls (about 40 g oats)"), u("small bowl (about 30 g oats)", 190, "small bowls (about 30 g oats)"), u("large bowl (about 55 g oats)", 340, "large bowls (about 55 g oats)")]),
+  food("Porridge, made with milk and water", "g", 72, 3.1, 11.2, 1.9, 1, [u("bowl (about 40 g oats)", 250, "bowls (about 40 g oats)"), u("small bowl (about 30 g oats)", 190, "small bowls (about 30 g oats)"), u("large bowl (about 55 g oats)", 340, "large bowls (about 55 g oats)")]),
+  food("Porridge, made with semi-skimmed milk", "g", 84, 4.6, 12.1, 2.3, 1, [u("bowl (about 40 g oats)", 250, "bowls (about 40 g oats)"), u("small bowl (about 30 g oats)", 190, "small bowls (about 30 g oats)"), u("large bowl (about 55 g oats)", 340, "large bowls (about 55 g oats)")]),
+  food("Porridge, made with whole milk", "g", 112, 4.9, 13.3, 4.7, 0.9, [u("bowl (about 40 g oats)", 250, "bowls (about 40 g oats)"), u("small bowl (about 30 g oats)", 190, "small bowls (about 30 g oats)"), u("large bowl (about 55 g oats)", 340, "large bowls (about 55 g oats)")]),
+  food("Porridge, made with oat milk", "g", 87, 2.3, 14.7, 2.3, 1.7, [u("bowl (about 40 g oats)", 250, "bowls (about 40 g oats)"), u("small bowl (about 30 g oats)", 190, "small bowls (about 30 g oats)"), u("large bowl (about 55 g oats)", 340, "large bowls (about 55 g oats)")]),
   food("Granola", "g", 450, 10, 60, 18, 7, [u("bowl", 45)]),
   // Branded: values from the pack label (per 100 g).
   food("Bio&Me Super Nutty Granola", "g", 402, 11, 55, 12, 15, [u("serving", 50), u("tablespoon", 10)]),
