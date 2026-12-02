@@ -48,7 +48,29 @@ async function search(q) {
   ]);
   const attempts = results.map((r) => r.note);
   const best = results.find((r) => r.products?.length) ?? results.find((r) => r.products);
-  return { products: best ? best.products : null, source: best?.name, attempts };
+  if (!best) return { products: null, source: undefined, attempts };
+  // The newer search can return products without their nutrition. Fill those in from the product
+  // endpoint, which is reliable, for the first few.
+  const hasKcal = (p) => p && p.nutriments && (p.nutriments["energy-kcal_100g"] != null || p.nutriments["energy_100g"] != null);
+  let products = best.products ?? [];
+  if (products.length && !products.slice(0, 5).some(hasKcal)) {
+    const codes = products.map((p) => String(p.code ?? p._id ?? "")).filter((c) => /^\d{8,14}$/.test(c)).slice(0, 8);
+    const filled = await Promise.all(
+      codes.map(async (c) => {
+        try {
+          const r = await get(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=${FIELDS}`, 6000);
+          return r.status === 200 ? JSON.parse(r.text).product ?? null : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    const got = filled.filter(Boolean);
+    attempts.push(`filled ${got.length} of ${codes.length} from product pages`);
+    if (got.length) products = got;
+  }
+  if (products.length) attempts.push(`first keys: ${Object.keys(products[0]).slice(0, 12).join(",")}`);
+  return { products, source: best.name, attempts };
 }
 
 export async function OPTIONS() {

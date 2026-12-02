@@ -106,3 +106,18 @@ test("as in the logs: old search 503, filtered new search 400; the plain new sea
     globalThis.fetch = realFetch;
   }
 });
+
+test("new search hits without nutrition are filled in from the product pages", async () => {
+  globalThis.fetch = (async (url: string) => {
+    if (url.includes("search.pl")) return new Response("busy", { status: 503 });
+    if (url.includes("search.openfoodfacts.org")) return new Response(JSON.stringify({ hits: [{ code: "8008440003403", product_name: "Peroni Nastro Azzurro" }] }), { status: 200 });
+    if (url.includes("/api/v2/product/8008440003403")) return new Response(JSON.stringify({ status: 1, product: { code: "8008440003403", product_name: "Peroni Nastro Azzurro", nutriments: { "energy-kcal_100g": 43 } } }), { status: 200 });
+    return new Response("{}", { status: 404 });
+  }) as typeof fetch;
+  try {
+    const json = await (await GET(new Request("https://x.test/api/food-lookup?q=peroni"))).json();
+    assert.equal(json.products[0].nutriments["energy-kcal_100g"], 43);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

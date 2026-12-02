@@ -179,3 +179,23 @@ test("offal and game: lamb's and calf's liver, kidneys, black pudding, duck, ven
   assert.equal(first("gravy"), "Gravy, from granules");
   assert.match(first("venison") ?? "", /^Venison/);
 });
+
+test("beers by brand, with their strength", async () => {
+  const { FOOD_DB } = await import("../../src/app/foods");
+  const { searchFoods } = await import("../../src/app/cofid");
+  const peroni = searchFoods(FOOD_DB, "peroni", 1)[0];
+  assert.equal(peroni?.name, "Peroni Nastro Azzurro lager");
+  assert.equal(peroni?.abv, 5.1);
+  assert.equal(searchFoods(FOOD_DB, "peroni beer", 1)[0]?.name, "Peroni Nastro Azzurro lager");
+  assert.equal(searchFoods(FOOD_DB, "guinness", 1)[0]?.name, "Guinness Draught stout");
+});
+
+test("drinks in the UK database are measured in millilitres, powders in grams", async () => {
+  const { liquidUnit } = await import("../../src/app/cofid");
+  assert.equal(liquidUnit("Lager, alcohol-free", "QA", "g"), "ml");
+  assert.equal(liquidUnit("Cola", "PCA", "g"), "ml");
+  assert.equal(liquidUnit("Milk, semi-skimmed, pasteurised", "BAE", "g"), "ml");
+  assert.equal(liquidUnit("Cocoa powder", "BH", "g"), "g");
+  assert.equal(liquidUnit("Instant drinks powder, chocolate", "PAA", "g"), "g");
+  assert.equal(liquidUnit("Gravy instant granules, made up with water", "WY", "g"), "ml");
+});

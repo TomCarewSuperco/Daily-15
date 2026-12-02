@@ -68,6 +68,9 @@ export function unitsFor(name: string, unit: "g" | "ml", fiveADay: FiveADayKind 
   const n = name.toLowerCase();
   if (unit === "ml") {
     if (/^(beer|lager|cider|stout|ale)/.test(n)) return [u("pint", 568), u("bottle", 330)];
+    if (/gravy|sauce/.test(n)) return [u("ladle", 75), u("drizzle", 30)];
+    if (/^milk\b|^milk,/.test(n)) return [u("glass", 200), u("splash", 30, "splashes"), u("mug", 250)];
+    if (/cola|lemonade|carbonated|energy drink/.test(n)) return [u("can", 330), u("glass", 250)];
     if (/vermouth|sherry|^port\b|martini/.test(n)) return [u("measure", 50)];
     if (/^wine/.test(n)) return [u("medium glass", 175), u("large glass", 250)];
     if (/^spirits|^gin|^vodka|^whisky|^rum|^brandy/.test(n)) return [u("single", 25), u("double", 50)];
@@ -336,6 +339,21 @@ export function sumComponents(rows: Map<string, Row>, parts: [string, number][],
   return out;
 }
 
+/**
+ * Drinks are measured in millilitres. The UK database marks some drinks by weight (alcohol-free lager,
+ * soft drinks, milks, juices), so anything drinkable is treated as millilitres: 100 g and 100 ml are
+ * near enough the same for these.
+ */
+export function liquidUnit(name: string, group: string, unit: "g" | "ml"): "g" | "ml" {
+  if (unit === "ml") return "ml";
+  const n = name.toLowerCase();
+  if (/made up with/.test(n)) return "ml";
+  if (/powder|granules|\bdry\b|concentrate|cordial, undiluted|tablets?/.test(n)) return "g";
+  if (group.startsWith("Q") || group.startsWith("P")) return "ml";
+  if (/^milk\b|^milk,|^(soya|oat|almond|rice|coconut) drink|juice\b|smoothie|kefir|milkshake|buttermilk|lassi/.test(n)) return "ml";
+  return "g";
+}
+
 let cache: Promise<FoodItem[]> | null = null;
 
 export function loadCofid(): Promise<FoodItem[]> {
@@ -343,7 +361,8 @@ export function loadCofid(): Promise<FoodItem[]> {
     const used = new Set(FOOD_DB.map((f) => f.cofid).filter(Boolean));
     return (m.default.foods as Row[])
       .filter((r) => !used.has(r[0]))
-      .map(([code, name, group, kcal, protein, carbs, fat, fibre, satFat, sugars, salt, fiveADay, abv, unit]) => ({
+      .map(([code, name, group, kcal, protein, carbs, fat, fibre, satFat, sugars, salt, fiveADay, abv, rawUnit]) => ({ code, name, group, kcal, protein, carbs, fat, fibre, satFat, sugars, salt, fiveADay, abv, unit: liquidUnit(name, group, rawUnit) }))
+      .map(({ code, name, group, kcal, protein, carbs, fat, fibre, satFat, sugars, salt, fiveADay, abv, unit }) => ({
         name,
         per: 100,
         unit,
