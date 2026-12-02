@@ -89,6 +89,8 @@ export interface RoutineLog {
   seconds?: number;
   /** When the first session of the day started (ISO), so the day's quarter sits where the minute hand was. */
   startedAt?: string;
+  /** Weights used that day, in kg, by exercise name. */
+  weights?: Record<string, number>;
   /** The difficulty, rounds and per-exercise bias the day was done with, so changes made afterwards start tomorrow. */
   settings?: Pick<RoutineSettings, "level" | "rounds" | "bias">;
 }
@@ -104,6 +106,8 @@ export interface RoutineSettings {
   bias?: Record<string, number>;
   /** Exercises kept every day instead of rotating, by slot id: the exercise's name. */
   keep?: Record<string, string>;
+  /** Weight held for an exercise, in kg, by exercise name (dumbbells for lunges, a kettlebell for squats). */
+  weights?: Record<string, number>;
 }
 
 export type Intensity = "light" | "moderate" | "intense";

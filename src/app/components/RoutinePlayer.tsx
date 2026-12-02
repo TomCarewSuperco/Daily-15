@@ -1,6 +1,6 @@
 import { usePremium } from "../premium/PremiumProvider";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, Check, Heart, ChevronDown, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
+import { ArrowLeftRight, Check, Dumbbell, Heart, Minus, Plus, ChevronDown, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import { toast } from "../notify";
 import { Button } from "@/components/ui/button";
 import { MODE_INFO, stepsFor } from "../data";
@@ -41,6 +41,7 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
   // Swaps made during this session, by slot, so every round of that slot changes together.
   const [swaps, setSwaps] = useState<Record<string, Omit<RoutineExercise, "id">>>({});
   const [swapOpen, setSwapOpen] = useState(false);
+  const [addingWeight, setAddingWeight] = useState(false);
   const list = useMemo(
     () =>
       baseList.map((e) => {
@@ -139,7 +140,9 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
     // Record what today was done with, so a round or level added afterwards starts tomorrow.
     const snapshot = prev?.mode === mode && prev.settings ? prev.settings : { level: settings.level, rounds: settings.rounds, bias: settings.bias };
     const startedAt = prev?.startedAt ?? new Date(started.current - priorSeconds.current * 1000).toISOString();
-    const entry = { ...(prev?.mode === mode ? prev : {}), date: today, mode, completedIds: [...ids], finished: finished || !!prev?.finished, seconds, startedAt, ...(finished ? { settings: snapshot } : {}) };
+    const kg = settings.weights?.[ex.name];
+    const weights = kg ? { ...(prev?.mode === mode ? prev?.weights : undefined), [ex.name]: kg } : prev?.mode === mode ? prev?.weights : undefined;
+    const entry = { ...(prev?.mode === mode ? prev : {}), date: today, mode, completedIds: [...ids], finished: finished || !!prev?.finished, seconds, startedAt, ...(weights ? { weights } : {}), ...(finished ? { settings: snapshot } : {}) };
     update((s) => ({ ...s, routineLogs: { ...s.routineLogs, [today]: entry } }));
     if (finishedNow) {
       setFinishedScreen(true);
@@ -167,6 +170,15 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
   }
 
   const kept = settings.keep?.[ex.id.split("~")[0]] === ex.name;
+  // Weights: for strength moves done by reps, not the warm-up, cardio or stretches.
+  const canWeight = ex.kind === "reps" && !steps && !/jacks|skater|boxing|march|walk/i.test(ex.name);
+  const weightKg = settings.weights?.[ex.name] ?? 0;
+  const setWeight = (kg: number) => {
+    const weights = { ...(settings.weights ?? {}) };
+    if (kg > 0) weights[ex.name] = Math.round(kg * 10) / 10;
+    else delete weights[ex.name];
+    update((s) => ({ ...s, routineSettings: { ...settingsOf(s), weights } }));
+  };
   // The quarter fills live from where the minute hand was when the day's 15 began.
   const startMinute = new Date(state.routineLogs[today]?.startedAt ?? started.current - priorSeconds.current * 1000).getMinutes();
   const mm = Math.floor(left / 60);
@@ -197,9 +209,31 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
 
       <div className="flex flex-1 flex-col justify-center overflow-y-auto py-4">
         <ExerciseDemo key={step ? step.name : ex.id} name={step ? step.name : ex.name} className="mx-auto mb-2 h-36 w-auto max-w-full" />
-        <p className="text-sm text-muted-foreground">{step ? `${ex.name} · ${stepIdx + 1} of ${steps!.length} · ${stepSeconds} s each` : fmtAmount(ex)}</p>
+        <p className="text-sm text-muted-foreground">{step ? `${ex.name} · ${stepIdx + 1} of ${steps!.length} · ${stepSeconds} s each` : `${fmtAmount(ex)}${weightKg ? ` · holding ${weightKg} kg` : ""}`}</p>
         <h2 className="mt-1 text-4xl leading-tight">{step ? step.name : ex.name}</h2>
         <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{step ? step.instructions : ex.instructions}</p>
+        {canWeight && !running && (
+          <div className="mt-3">
+            {weightKg || addingWeight ? (
+              <div className="flex items-center gap-2 text-sm">
+                <span>Weight</span>
+                <Button variant="outline" size="icon" className="h-8 w-8" aria-label="Less weight" onClick={() => setWeight(Math.max(0, (weightKg || 0) - (weightKg > 10 ? 2 : 1)))}>
+                  <Minus className="h-3.5 w-3.5" />
+                </Button>
+                <span className="w-14 text-center font-medium tabular-nums">{weightKg || 0} kg</span>
+                <Button variant="outline" size="icon" className="h-8 w-8" aria-label="More weight" onClick={() => setWeight((weightKg || 0) + (weightKg >= 10 ? 2 : 1))}>
+                  <Plus className="h-3.5 w-3.5" />
+                </Button>
+                <button className="ml-1 text-xs underline underline-offset-2" onClick={() => { setWeight(0); setAddingWeight(false); }}>No weight</button>
+              </div>
+            ) : (
+              <button className="flex items-center gap-1.5 text-sm underline underline-offset-2" onClick={() => { setAddingWeight(true); setWeight(4); }}>
+                <Dumbbell className="h-3.5 w-3.5" />Add weight
+              </button>
+            )}
+            {(weightKg > 0) && <p className="mt-1 text-xs text-muted-foreground">Total weight held: two 4 kg dumbbells is 8 kg. Remembered for next time.</p>}
+          </div>
+        )}
         {settings.variety && rotates(ex.id) && !running && (
           <button
             className="mt-3 flex items-center gap-1.5 text-sm underline underline-offset-2"

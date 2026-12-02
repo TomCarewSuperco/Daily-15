@@ -65,3 +65,10 @@ test("weigh-in message: context for a higher reading, early and later", () => {
   s.foods.push(food(day(60), 100));
   assert.match(weighInMessage(s, 90.8, TODAY), /Watch the trend line/);
 });
+
+test("weights held in the daily 15 count as a best lift", () => {
+  const s = base();
+  s.routineLogs[day(9)] = { date: day(9), mode: "standard", completedIds: [], finished: true, weights: { "Reverse lunges": 8 } };
+  s.routineLogs[day(1)] = { date: day(1), mode: "standard", completedIds: [], finished: true, weights: { "Reverse lunges": 12 } };
+  assert.equal(yesterdayBrief(s, TODAY)!.wins[0], "New best: Reverse lunges at 12 kg.");
+});

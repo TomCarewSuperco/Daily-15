@@ -129,12 +129,17 @@ export function programmeStart(state: AppState): string | null {
 /** Heaviest weight lifted for each exercise on each date. */
 export function bestLifts(state: AppState): Map<string, { date: string; kg: number }[]> {
   const out = new Map<string, { date: string; kg: number }[]>();
+  // Weights held in the daily 15 count too.
+  for (const log of Object.values(state.routineLogs).sort((x, y) => x.date.localeCompare(y.date))) {
+    for (const [name, kg] of Object.entries(log.weights ?? {})) if (kg > 0) out.set(name, [...(out.get(name) ?? []), { date: log.date, kg }]);
+  }
   for (const w of [...state.workouts].sort((a, b) => a.date.localeCompare(b.date))) {
     for (const e of w.exercises) {
       const top = Math.max(0, ...e.sets.map((x) => (x.reps > 0 ? x.weightKg : 0)));
       if (top > 0) out.set(e.name, [...(out.get(e.name) ?? []), { date: w.date, kg: top }]);
     }
   }
+  for (const xs of out.values()) xs.sort((x, y) => x.date.localeCompare(y.date));
   return out;
 }
 
