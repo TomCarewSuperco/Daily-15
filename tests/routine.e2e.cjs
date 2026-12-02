@@ -84,6 +84,15 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   await w.getByRole("button", { name: "Start", exact: true }).click();
   await w.getByRole("button", { name: "Next exercise" }).click();
   const first = (await w.getByRole("heading", { level: 2 }).first().textContent()).trim();
+  await w.waitForTimeout(1200);
+  await w.getByRole("button", { name: "Pause workout" }).click();
+  const t1 = await w.getByLabel("Time so far").textContent();
+  await w.waitForTimeout(2500);
+  ok("pause stops the session clock", (await w.getByRole("dialog", { name: "Paused" }).count()) === 1 && (await w.getByLabel("Time so far").textContent()) === t1);
+  await w.screenshot({ path: OUT + "/routine-paused.png" });
+  await w.getByRole("button", { name: "Resume" }).click();
+  await w.waitForTimeout(1500);
+  ok("resume carries on from the paused time", (await w.getByRole("dialog", { name: "Paused" }).count()) === 0 && (await w.getByLabel("Time so far").textContent()) !== t1);
   await w.getByRole("button", { name: "Swap this exercise" }).click();
   await w.getByRole("button", { name: /^\d+ more$/ }).click();
   await w.getByRole("button", { name: "Remove some" }).click();

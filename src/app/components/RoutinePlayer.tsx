@@ -77,6 +77,22 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
   const credited = useRef(0);
   const lastMark = useRef(Date.now());
   const capFor = (e: RoutineExercise) => (e.kind === "time" ? e.amount : e.amount * 4) + 90;
+  // Pausing stops the session clock and any countdown. Time paused never counts.
+  const [paused, setPaused] = useState(false);
+  const pausedAt = useRef(0);
+  const wasRunning = useRef(false);
+  function pause() {
+    if (paused) return;
+    pausedAt.current = Date.now();
+    wasRunning.current = running;
+    setRunning(false);
+    setPaused(true);
+  }
+  function resume() {
+    lastMark.current += Date.now() - pausedAt.current;
+    setPaused(false);
+    if (wasRunning.current) setRunning(true);
+  }
   useWakeLock();
 
   // Stop the page behind from scrolling while the workout is open, so it can't show through on iPhone.
@@ -157,7 +173,8 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
 
   if (finishedScreen) return <FinishScreen mode={mode} onClose={onClose} />;
   // 'elapsed' ticks every second to keep this current.
-  const total = elapsed >= 0 ? priorSeconds.current + Math.floor(credited.current + Math.min((Date.now() - lastMark.current) / 1000, capFor(ex))) : 0;
+  const clockNow = paused ? pausedAt.current : Date.now();
+  const total = elapsed >= 0 ? priorSeconds.current + Math.floor(credited.current + Math.min(Math.max(0, clockNow - lastMark.current) / 1000, capFor(ex))) : 0;
 
   // Multi-move exercises (the stretches): split the time equally and show the current move.
   const steps = stepsFor(ex.name);
@@ -188,17 +205,34 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
 
   return (
     <div className="fixed inset-0 z-50 mx-auto flex h-[100dvh] max-w-md flex-col bg-background px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
+      {paused && (
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background px-8 text-center" role="dialog" aria-label="Paused">
+          <p className="text-sm text-muted-foreground">Paused at {fmtClock(total)}. The clock has stopped.</p>
+          <h2 className="mt-2 text-5xl">Paused</h2>
+          <p className="mt-3 text-muted-foreground">Next up: {ex.name}, {fmtAmount(ex)}.</p>
+          <Button size="lg" className="mt-8 w-full max-w-xs" onClick={resume}>
+            <Play className="mr-2 h-4 w-4" />Resume
+          </Button>
+          <button className="mt-4 text-sm underline underline-offset-2" onClick={() => { setPaused(false); onClose(); }}>Finish later</button>
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
           <X className="h-5 w-5" />
         </Button>
-        <span className="text-sm text-muted-foreground">
-          {MODE_INFO[mode].label} · {idx + 1} of {list.length}
-          {ex.round ? ` · round ${ex.round}` : ""}
-          {" · "}
-          <DayDial size={16} startMinute={startMinute} minutes={total / 60} />{" "}
-          <span className="tabular-nums" aria-label="Time so far">{fmtClock(total)}</span>
-        </span>
+        <div className="flex min-w-0 flex-col items-center text-sm text-muted-foreground">
+          <span className="truncate">
+            {MODE_INFO[mode].label} · {idx + 1} of {list.length}
+            {ex.round ? ` · round ${ex.round}` : ""}
+          </span>
+          <span className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap">
+            <DayDial size={16} startMinute={startMinute} minutes={total / 60} />
+            <span className="tabular-nums" aria-label="Time so far">{fmtClock(total)}</span>
+            <button className="-my-2 flex h-9 w-9 items-center justify-center rounded-full text-foreground" onClick={pause} aria-label="Pause workout">
+              <Pause className="h-4 w-4" />
+            </button>
+          </span>
+        </div>
         <Button variant="ghost" size="icon" onClick={onMinimise} aria-label="Minimise" disabled={!onMinimise}>
           <ChevronDown className="h-5 w-5" />
         </Button>
