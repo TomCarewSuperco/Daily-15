@@ -75,6 +75,29 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   ok("then the fourth", (await q.getByRole("heading", { name: chips[3] }).count()) === 1);
   await ctx2.close();
 
+  // Swaps are remembered, and an exercise can be hidden for good.
+  const ctx3 = await b.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx3.addInitScript((s) => { if (!localStorage.getItem("daily15:v1")) localStorage.setItem("daily15:v1", JSON.stringify(s)); }, seed);
+  const w = await ctx3.newPage();
+  w.on("pageerror", (e) => errs.push(e.message));
+  await w.goto(BASE);
+  await w.getByRole("button", { name: "Start", exact: true }).click();
+  await w.getByRole("button", { name: "Next exercise" }).click();
+  const first = (await w.getByRole("heading", { level: 2 }).first().textContent()).trim();
+  await w.getByRole("button", { name: "Swap this exercise" }).click();
+  await w.getByRole("button", { name: /^\d+ more$/ }).click();
+  await w.getByRole("button", { name: "Remove some" }).click();
+  await w.getByRole("list", { name: "Tap to remove" }).getByRole("listitem").filter({ hasText: "Wall push-ups" }).click();
+  ok("removed exercise leaves the swap list", (await w.getByRole("listitem").filter({ hasText: "Wall push-ups" }).count()) === 0 && (await w.getByRole("button", { name: "Bring back Wall push-ups" }).count()) === 1);
+  await w.getByRole("button", { name: "Done", exact: true }).click();
+  await w.getByRole("list", { name: "Swap for" }).getByRole("listitem").filter({ hasText: "Lying leg raises" }).click();
+  ok("swap applies", (await w.getByRole("heading", { name: "Lying leg raises" }).count()) === 1);
+  await w.getByRole("button", { name: "Not for me" }).click();
+  ok("not for me swaps it straight away", (await w.getByRole("heading", { name: "Lying leg raises" }).count()) === 0);
+  const ws = await w.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).routineSettings);
+  ok("hidden and swap history saved", ws.hidden.includes("Wall push-ups") && ws.hidden.includes("Lying leg raises") && ws.swapScore.squat["Lying leg raises"] === 1 && ws.swapScore.squat[first] === -1);
+  await ctx3.close();
+
   console.log(R.join("\n")); console.log("errors:", errs);
   if (R.some((r) => r.startsWith("FAIL")) || errs.length) process.exitCode = 1;
   await b.close();

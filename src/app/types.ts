@@ -108,6 +108,10 @@ export interface RoutineSettings {
   keep?: Record<string, string>;
   /** Weight held for an exercise, in kg, by exercise name (dumbbells for lunges, a kettlebell for squats). */
   weights?: Record<string, number>;
+  /** Exercises the person doesn't want: left out of the rotation and the swap list. */
+  hidden?: string[];
+  /** Swap history by slot id: each exercise's score goes up when swapped in and down when swapped out. */
+  swapScore?: Record<string, Record<string, number>>;
 }
 
 export type Intensity = "light" | "moderate" | "intense";

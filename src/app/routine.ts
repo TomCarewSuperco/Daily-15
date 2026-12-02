@@ -46,35 +46,114 @@ const VARIANTS: Record<string, Omit<RoutineExercise, "id">[]> = {
   bridge: [DEFAULT_ROUTINE.find((e) => e.id === "bridge")!, sub("Single-leg glute bridges"), sub("Glute bridge march"), sub("Donkey kicks")],
   plank: [DEFAULT_ROUTINE.find((e) => e.id === "plank")!, sub("Dead bug"), sub("Lying leg raises"), sub("Reverse crunches"), sub("Bird dog"), sub("Hollow hold"), sub("Side plank"), sub("Bicycle crunches")],
   // The warm-up is already marching with high knees, so the cardio slot rotates different moves.
-  knees: [sub("Jumping jacks"), sub("Skater steps"), sub("Shadow boxing")],
+  knees: [sub("Jumping jacks"), sub("Skater steps"), sub("Shadow boxing"), sub("Mountain climbers"), sub("Burpees")],
 };
+
+/** Exercises that only join the rotation from this level up. Below it they're still there to swap in. */
+const ROTATE_FROM_LEVEL: Record<string, number> = { Burpees: 1 };
+
+const SCORE_LIMIT = 3;
+
+/** An exercise's swap score in a slot: positive if swapped in more than out. */
+const scoreOf = (settings: RoutineSettings | undefined, slot: string, name: string) => settings?.swapScore?.[slot]?.[name] ?? 0;
+
+/** How often an exercise comes up in rotation: more for one you swap in, less for one you swap out. */
+const weightOf = (score: number) => Math.min(3, Math.max(0.25, 1 + 0.75 * score));
+
+/**
+ * Remembers a swap: the exercise swapped in comes up more often in that slot, and the one
+ * swapped out less often. An exercise swapped in that isn't in the slot's rotation joins it.
+ */
+export function recordSwap(settings: RoutineSettings, slotId: string, from: string, to: string): RoutineSettings {
+  const slot = slotId.split("~")[0];
+  const scores = { ...(settings.swapScore?.[slot] ?? {}) };
+  const clamp = (n: number) => Math.max(-SCORE_LIMIT, Math.min(SCORE_LIMIT, n));
+  scores[to] = clamp((scores[to] ?? 0) + 1);
+  if (from !== to) scores[from] = clamp((scores[from] ?? 0) - 1);
+  return { ...settings, swapScore: { ...settings.swapScore, [slot]: scores } };
+}
+
+/** Hide an exercise for good, or bring it back. */
+export function toggleHidden(settings: RoutineSettings, name: string): RoutineSettings {
+  const hidden = new Set(settings.hidden ?? []);
+  if (hidden.has(name)) hidden.delete(name);
+  else hidden.add(name);
+  return { ...settings, hidden: [...hidden] };
+}
+
+const isHidden = (settings: RoutineSettings | undefined, name: string) => !!settings?.hidden?.includes(name);
+
+/** The exercises a slot rotates through, with how often each comes up. */
+function rotationPool(slot: string, settings?: RoutineSettings): { ex: Omit<RoutineExercise, "id">; weight: number }[] {
+  const own = VARIANTS[slot] ?? [];
+  const extra = SUBSTITUTES.filter((x) => scoreOf(settings, slot, x.name) > 0 && !own.some((o) => o.name === x.name));
+  const level = settings?.level ?? 0;
+  return [...own, ...extra]
+    .filter((x) => !isHidden(settings, x.name))
+    .filter((x) => level >= (ROTATE_FROM_LEVEL[x.name] ?? -Infinity) || scoreOf(settings, slot, x.name) > 0)
+    .map((ex) => ({ ex, weight: weightOf(scoreOf(settings, slot, ex.name)) }));
+}
 
 /**
  * Other exercises for the same slot, for swapping during a session: the slot's other
  * versions first, then any of the general swaps. Never the warm-up or cool-down.
  */
-export function swapOptions(e: RoutineExercise): Omit<RoutineExercise, "id">[] {
+export function swapOptions(e: RoutineExercise, settings?: RoutineSettings): Omit<RoutineExercise, "id">[] {
   const slot = e.id.split("~")[0];
   if (slot === WARM_UP || slot === COOL_DOWN) return [];
   const own = (VARIANTS[slot] ?? []).filter((x) => x.name !== e.name);
   const rest = SUBSTITUTES.filter((x) => x.name !== e.name && !own.some((o) => o.name === x.name));
-  return [...own, ...rest];
+  // Ones you've swapped in before come first, ones you swapped out go last. Hidden ones are left out.
+  const ranked = [...own, ...rest].map((x, i) => ({ x, i, score: scoreOf(settings, slot, x.name) }));
+  ranked.sort((a, b) => Math.sign(b.score) - Math.sign(a.score) || b.score - a.score || a.i - b.i);
+  return ranked.map((r) => r.x).filter((x) => !isHidden(settings, x.name));
+}
+
+/** Hidden exercises that would otherwise be swap options here, so they can be brought back. */
+export function hiddenOptions(e: RoutineExercise, settings: RoutineSettings): string[] {
+  return swapOptions(e).map((x) => x.name).filter((n) => isHidden(settings, n));
 }
 
 function dayNumber(date: string): number {
   return Math.floor(fromKey(date).getTime() / 86_400_000);
 }
 
+/** A steady number from 0 to 1 for a day and slot, so the same day always picks the same exercise. */
+function dayFraction(day: number, id: string): number {
+  let h = day * 2654435761;
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 2246822519);
+  h ^= h >>> 15;
+  return ((h >>> 0) % 10_000) / 10_000;
+}
+
 /** Today's version of a slot, unless the user has swapped it themselves. */
-function vary(e: RoutineExercise, date: string, keep?: Record<string, string>): RoutineExercise {
-  const options = VARIANTS[e.id];
+function vary(e: RoutineExercise, date: string, settings?: RoutineSettings): RoutineExercise {
+  const keep = settings?.keep;
   const original = DEFAULT_ROUTINE.find((d) => d.id === e.id);
-  if (!options || !original || e.name !== original.name || e.amount !== original.amount) return e;
+  if (!original || e.name !== original.name || e.amount !== original.amount) return e;
+  const pool = rotationPool(e.id, settings);
   // An exercise the person asked to keep stays every day.
-  const kept = keep?.[e.id] && (options.find((o) => o.name === keep[e.id]) ?? (original.name === keep[e.id] ? original : undefined));
-  if (kept) return { ...kept, id: e.id };
-  const pick = options[(dayNumber(date) + e.id.length) % options.length];
-  return { ...pick, id: e.id };
+  if (keep?.[e.id]) {
+    const kept = [...(VARIANTS[e.id] ?? []), ...SUBSTITUTES, original].find((o) => o.name === keep[e.id]);
+    if (kept) return { ...kept, id: e.id };
+  }
+  if (!VARIANTS[e.id]) {
+    // A slot that doesn't rotate: if its exercise is hidden, use the favourite swap, else the first one.
+    if (!isHidden(settings, e.name)) return e;
+    const alt = swapOptions(e, settings)[0];
+    return alt ? { ...alt, id: e.id } : e;
+  }
+  if (!pool.length) return e;
+  const day = dayNumber(date);
+  // With no swap history, a plain cycle so every exercise gets its turn.
+  if (pool.every((p) => p.weight === 1)) return { ...pool[(day + e.id.length) % pool.length].ex, id: e.id };
+  const total = pool.reduce((s, p) => s + p.weight, 0);
+  let r = dayFraction(day, e.id) * total;
+  for (const p of pool) {
+    r -= p.weight;
+    if (r < 0) return { ...p.ex, id: e.id };
+  }
+  return { ...pool[pool.length - 1].ex, id: e.id };
 }
 
 /** Difficulty steps applied to one exercise: the overall level plus its own bias, within the limits. */
@@ -117,7 +196,8 @@ export function buildRoutine(base: RoutineExercise[], mode: RoutineMode, setting
   const warm = base.filter((e) => e.id === WARM_UP).map((e) => warmUpFor(e, mode, settings.level));
   const cool = base.filter((e) => e.id === COOL_DOWN);
   let main = base.filter((e) => e.id !== WARM_UP && e.id !== COOL_DOWN);
-  if (settings.variety) main = main.map((e) => vary(e, date, settings.keep));
+  if (settings.variety) main = main.map((e) => vary(e, date, settings));
+  else main = main.map((e) => (isHidden(settings, e.name) && swapOptions(e, settings)[0] ? { ...swapOptions(e, settings)[0], id: e.id } : e));
   // Don't repeat a warm-up move in the main set: star jumps or skaters in the warm-up mean shadow boxing in the cardio slot.
   const warmMoves = new Set((stepsFor(warm[0]?.name ?? "") ?? []).map((st) => st.name));
   main = main.map((e) => (e.id === "knees" && warmMoves.has(e.name) && !settings.keep?.knees ? { ...sub("Shadow boxing"), id: e.id } : e));

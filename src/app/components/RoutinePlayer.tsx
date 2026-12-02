@@ -1,11 +1,11 @@
 import { usePremium } from "../premium/PremiumProvider";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, Check, Dumbbell, Heart, Minus, Plus, ChevronDown, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
+import { ArrowLeftRight, Check, Dumbbell, EyeOff, Heart, Minus, Plus, ChevronDown, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import { toast } from "../notify";
 import { Button } from "@/components/ui/button";
 import { MODE_INFO, stepsFor } from "../data";
 import { suggestedIntentions } from "../intentions";
-import { MAX_ROUNDS, TARGET_MINUTES, buildRoutine, mainOnce, proposeAfter, settingsForDay, settingsOf, shownAmount, swapOptions, rotates, type Proposal } from "../routine";
+import { MAX_ROUNDS, TARGET_MINUTES, buildRoutine, mainOnce, proposeAfter, settingsForDay, settingsOf, shownAmount, swapOptions, rotates, recordSwap, toggleHidden, hiddenOptions, type Proposal } from "../routine";
 import type { Feeling, RoutineSettings } from "../types";
 import { addDays, todayKey } from "../calc";
 import { useDaily15 } from "../store";
@@ -37,10 +37,12 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
   const today = todayKey();
   const settings = settingsOf(state);
   const daySettings = settingsForDay(state, today, mode);
-  const baseList = useMemo(() => routineFor(state.routine, mode, daySettings, today), [state.routine, mode, daySettings.level, daySettings.rounds, settings.variety, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const baseList = useMemo(() => routineFor(state.routine, mode, daySettings, today), [state.routine, mode, daySettings.level, daySettings.rounds, settings.variety, today, (settings.hidden ?? []).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   // Swaps made during this session, by slot, so every round of that slot changes together.
   const [swaps, setSwaps] = useState<Record<string, Omit<RoutineExercise, "id">>>({});
   const [swapOpen, setSwapOpen] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [allSwaps, setAllSwaps] = useState(false);
   const [addingWeight, setAddingWeight] = useState(false);
   const list = useMemo(
     () =>
@@ -251,19 +253,70 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
             {kept ? "Kept every day. Tap to rotate again" : "Keep this one every day"}
           </button>
         )}
-        {swapOptions(ex).length > 0 && !running && (
+        {swapOptions(ex, settings).length > 0 && !running && (
           <div className="mt-3">
-            <button className="flex items-center gap-1.5 text-sm underline underline-offset-2" onClick={() => setSwapOpen((o) => !o)} aria-expanded={swapOpen}>
-              <ArrowLeftRight className="h-3.5 w-3.5" />Swap this exercise
-            </button>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <button className="flex items-center gap-1.5 text-sm underline underline-offset-2" onClick={() => { setSwapOpen((o) => !o); setRemoving(false); setAllSwaps(false); }} aria-expanded={swapOpen}>
+                <ArrowLeftRight className="h-3.5 w-3.5" />Swap this exercise
+              </button>
+              <button
+                className="flex items-center gap-1.5 text-sm text-muted-foreground underline underline-offset-2"
+                onClick={() => {
+                  const slot = ex.id.split("~")[0];
+                  const name = ex.name;
+                  const alt = swapOptions(ex, toggleHidden(settings, name))[0];
+                  update((s) => ({ ...s, routineSettings: toggleHidden(settingsOf(s), name) }));
+                  if (alt) setSwaps((x) => ({ ...x, [slot]: alt }));
+                  toast.success(alt ? `${name} won't come up again. Swapped for ${alt.name}.` : `${name} won't come up again`);
+                }}
+              >
+                <EyeOff className="h-3.5 w-3.5" />Not for me
+              </button>
+            </div>
             {swapOpen && (
-              <div className="mt-2 flex flex-wrap gap-1.5" role="list" aria-label="Swap for">
-                {swapOptions(ex).slice(0, 8).map((o) => (
-                  <button key={o.name} role="listitem" className="rounded-full border bg-card px-3 py-1.5 text-sm" onClick={() => { setSwaps((x) => ({ ...x, [ex.id.split("~")[0]]: o })); setSwapOpen(false); }}>
+              <div className="mt-2 flex flex-wrap gap-1.5" role="list" aria-label={removing ? "Tap to remove" : "Swap for"}>
+                {swapOptions(ex, settings).slice(0, allSwaps ? undefined : 8).map((o) => (
+                  <button
+                    key={o.name}
+                    role="listitem"
+                    className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm ${removing ? "border-dashed text-muted-foreground" : "bg-card"}`}
+                    onClick={() => {
+                      if (removing) {
+                        update((s) => ({ ...s, routineSettings: toggleHidden(settingsOf(s), o.name) }));
+                        return;
+                      }
+                      const slot = ex.id.split("~")[0];
+                      const from = ex.name;
+                      setSwaps((x) => ({ ...x, [slot]: o }));
+                      update((s) => ({ ...s, routineSettings: recordSwap(settingsOf(s), slot, from, o.name) }));
+                      setSwapOpen(false);
+                    }}
+                  >
+                    {removing && <X className="h-3 w-3" />}
                     {o.name}
                   </button>
                 ))}
-                <p className="w-full text-xs text-muted-foreground">For today only. To change it for good, use Substitute on the Workouts tab.</p>
+                {!allSwaps && swapOptions(ex, settings).length > 8 && (
+                  <button className="rounded-full px-3 py-1.5 text-sm underline underline-offset-2" onClick={() => setAllSwaps(true)}>
+                    {swapOptions(ex, settings).length - 8} more
+                  </button>
+                )}
+                <p className="w-full text-xs text-muted-foreground">
+                  {removing
+                    ? "Tap any you never want to see. They won't be offered or rotated in."
+                    : "Remembered: what you swap in comes up more often, what you swap out less."}{" "}
+                  <button className="underline underline-offset-2" onClick={() => setRemoving((r) => !r)}>{removing ? "Done" : "Remove some"}</button>
+                </p>
+                {hiddenOptions(ex, settings).length > 0 && (
+                  <div className="flex w-full flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    <span>Hidden:</span>
+                    {hiddenOptions(ex, settings).map((n) => (
+                      <button key={n} className="rounded-full border border-dashed px-2 py-0.5" onClick={() => update((s) => ({ ...s, routineSettings: toggleHidden(settingsOf(s), n) }))} aria-label={`Bring back ${n}`}>
+                        {n} <span aria-hidden>+</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

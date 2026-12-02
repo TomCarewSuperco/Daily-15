@@ -185,3 +185,39 @@ test("a stepped warm-up isn't repeated in the cardio slot", async () => {
     assert.ok(!r.filter((e) => e.id.startsWith("knees")).some((e) => warmMoves.includes(e.name)));
   }
 });
+
+test("mountain climbers and burpees are in the cardio rotation; burpees from level 1", () => {
+  const names = (level: number) => new Set(Array.from({ length: 20 }, (_, n) => buildRoutine(DEFAULT_ROUTINE, "standard", { ...DEFAULT_SETTINGS, level }, addDays(DAY, n)).find((e) => e.id === "knees")!.name));
+  assert.ok(names(0).has("Mountain climbers"));
+  assert.ok(!names(0).has("Burpees"));
+  assert.ok(names(1).has("Burpees"));
+});
+
+test("hidden exercises never come up or get offered", async () => {
+  const { swapOptions, toggleHidden } = await import("../../src/app/routine");
+  const settings = toggleHidden(toggleHidden(DEFAULT_SETTINGS, "Wall push-ups"), "Dead bug");
+  for (let n = 0; n < 30; n++) assert.notEqual(buildRoutine(DEFAULT_ROUTINE, "standard", settings, addDays(DAY, n)).find((e) => e.id === "plank")!.name, "Dead bug");
+  const bridge = buildRoutine(DEFAULT_ROUTINE, "standard", settings, DAY).find((e) => e.id === "bridge")!;
+  assert.ok(!swapOptions(bridge, settings).some((o) => o.name === "Wall push-ups"));
+  // Hiding the push-ups themselves swaps the slot for something else.
+  const noPush = toggleHidden(DEFAULT_SETTINGS, "Push-ups");
+  assert.notEqual(buildRoutine(DEFAULT_ROUTINE, "standard", noPush, DAY).find((e) => e.id === "pushup")!.name, "Push-ups");
+  assert.ok(!toggleHidden(settings, "Dead bug").hidden!.includes("Dead bug"), "tapping again brings it back");
+});
+
+test("swaps are remembered: swapped in comes up more, swapped out less, and leads the swap list", async () => {
+  const { recordSwap, swapOptions } = await import("../../src/app/routine");
+  let settings = DEFAULT_SETTINGS;
+  for (let i = 0; i < 3; i++) settings = recordSwap(settings, "plank", "Dead bug", "Lying leg raises");
+  const count = (s: typeof settings, name: string) => Array.from({ length: 120 }, (_, n) => buildRoutine(DEFAULT_ROUTINE, "standard", s, addDays(DAY, n)).find((e) => e.id === "plank")!.name).filter((x) => x === name).length;
+  assert.ok(count(settings, "Lying leg raises") > count(DEFAULT_SETTINGS, "Lying leg raises") * 1.8, `${count(settings, "Lying leg raises")} vs ${count(DEFAULT_SETTINGS, "Lying leg raises")}`);
+  assert.ok(count(settings, "Dead bug") < count(DEFAULT_SETTINGS, "Dead bug"));
+  const plank = buildRoutine(DEFAULT_ROUTINE, "standard", { ...DEFAULT_SETTINGS, variety: false }, DAY).find((e) => e.id === "plank")!;
+  assert.equal(swapOptions(plank, settings)[0].name, "Lying leg raises");
+  assert.equal(swapOptions(plank, settings).at(-1)!.name, "Dead bug");
+  // Swapping in something from outside the slot adds it to that slot's rotation.
+  let s2 = DEFAULT_SETTINGS;
+  s2 = recordSwap(s2, "bridge~r2", "Glute bridges", "Lying leg raises");
+  const bridgeNames = new Set(Array.from({ length: 40 }, (_, n) => buildRoutine(DEFAULT_ROUTINE, "standard", s2, addDays(DAY, n)).find((e) => e.id === "bridge")!.name));
+  assert.ok(bridgeNames.has("Lying leg raises"), [...bridgeNames].join(", "));
+});
