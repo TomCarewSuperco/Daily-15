@@ -49,11 +49,11 @@ const BASE: FoodItem[] = [
   food("Porridge, made with semi-skimmed milk", "g", 84, 4.6, 12.1, 2.3, 1, [u("bowl (about 40 g oats)", 250, "bowls (about 40 g oats)"), u("small bowl (about 30 g oats)", 190, "small bowls (about 30 g oats)"), u("large bowl (about 55 g oats)", 340, "large bowls (about 55 g oats)")]),
   food("Porridge, made with whole milk", "g", 112, 4.9, 13.3, 4.7, 0.9, [u("bowl (about 40 g oats)", 250, "bowls (about 40 g oats)"), u("small bowl (about 30 g oats)", 190, "small bowls (about 30 g oats)"), u("large bowl (about 55 g oats)", 340, "large bowls (about 55 g oats)")]),
   food("Porridge, made with oat milk", "g", 87, 2.3, 14.7, 2.3, 1.7, [u("bowl (about 40 g oats)", 250, "bowls (about 40 g oats)"), u("small bowl (about 30 g oats)", 190, "small bowls (about 30 g oats)"), u("large bowl (about 55 g oats)", 340, "large bowls (about 55 g oats)")]),
-  food("Granola", "g", 450, 10, 60, 18, 7, [u("bowl", 45)]),
+  food("Granola", "g", 450, 10, 60, 18, 7, [u("bowl", 55), u("small bowl", 40), u("large bowl", 75), u("sprinkle on yoghurt", 20, "sprinkles")]),
   // Branded: values from the pack label (per 100 g).
   food("Bio&Me Super Nutty Granola", "g", 402, 11, 55, 12, 15, [u("serving", 50), u("tablespoon", 10)]),
-  food("Muesli", "g", 360, 10, 66, 6, 7, [u("bowl", 45)]),
-  food("Cornflakes", "g", 378, 7, 84, 0.9, 3, [u("bowl", 30)]),
+  food("Muesli", "g", 360, 10, 66, 6, 7, [u("bowl", 55), u("small bowl", 40), u("large bowl", 75)]),
+  food("Cornflakes", "g", 378, 7, 84, 0.9, 3, [u("bowl", 40), u("small bowl", 30), u("large bowl", 55)]),
   food("Wholewheat biscuit cereal", "g", 362, 12, 69, 2, 10, [u("biscuit", 19)]),
   food("Wholemeal bread", "g", 240, 10, 41, 2.5, 7, [u("slice", 40), u("thick slice", 50)]),
   food("White bread", "g", 250, 9, 47, 2, 2.7, [u("slice", 40), u("thick slice", 50)]),
@@ -80,11 +80,11 @@ const BASE: FoodItem[] = [
   food("Egg", "g", 143, 12.6, 0.7, 9.5, 0, [u("large egg", 60), u("medium egg", 50)]),
   food("Egg, fried", "g", 196, 13.6, 0.8, 15, 0, [u("egg", 60)]),
   food("Egg, poached", "g", 149, 13.3, 0, 10.6, 0, [u("egg", 60)]),
-  food("Scrambled eggs, with butter and milk", "g", 160, 10, 1.5, 12, 0, [u("2-egg portion", 120)]),
-  food("Scrambled eggs, no butter or milk", "g", 152, 14.6, 0, 10.4, 0, [u("2-egg portion", 105)]),
+  food("Scrambled eggs, with butter and milk", "g", 160, 10, 1.5, 12, 0, [u("2-egg portion", 120), u("3-egg portion", 180)]),
+  food("Scrambled eggs, no butter or milk", "g", 152, 14.6, 0, 10.4, 0, [u("2-egg portion", 105), u("3-egg portion", 158)]),
   food("Butter", "g", 717, 0.9, 0.1, 81, 0, [u("thin spread", 5), u("spread", 10), u("thick spread", 15), u("knob", 10)]),
-  food("Jam", "g", 250, 0.4, 61, 0, 0.8, [u("teaspoon", 10)]),
-  food("Honey", "g", 304, 0.3, 82, 0, 0, [u("teaspoon", 7)]),
+  food("Jam", "g", 250, 0.4, 61, 0, 0.8, [u("on a slice of toast", 15, "slices of toast"), u("teaspoon", 10)]),
+  food("Honey", "g", 304, 0.3, 82, 0, 0, [u("teaspoon", 7), u("tablespoon", 20), u("drizzle", 10)]),
   food("Peanut butter", "g", 588, 25, 20, 50, 6, [u("tablespoon", 15), u("teaspoon", 5)]),
 
   // Dairy
@@ -103,9 +103,9 @@ const BASE: FoodItem[] = [
   food("Fruit yoghurt, low fat", "g", 78, 4.2, 13.7, 1.1, 0.3, [u("heaped tablespoon", 30), u("small bowl", 150), u("pot", 125)]),
   food("Greek-style yoghurt, fruit", "g", 137, 4.8, 11.2, 8.4, 0, [u("heaped tablespoon", 30), u("small bowl", 150), u("pot", 125)]),
   food("Soya yoghurt, fruit", "g", 72, 3.3, 11, 2, 1, [u("heaped tablespoon", 30), u("small bowl", 150), u("pot", 125)]),
-  food("Cheddar cheese", "g", 416, 25, 0.1, 35, 0, [u("slice", 20), u("matchbox-size piece", 30, "matchbox-size pieces")]),
+  food("Cheddar cheese", "g", 416, 25, 0.1, 35, 0, [u("slice", 20), u("matchbox-size piece", 30, "matchbox-size pieces"), u("handful, grated", 40, "handfuls, grated")]),
   food("Cottage cheese", "g", 98, 11, 3.4, 4.3, 0, [u("tablespoon", 30), u("half pot", 150, "half pots")]),
-  food("Single cream", "g", 193, 2.6, 3.9, 19, 0, [u("tablespoon", 15)]),
+  food("Single cream", "g", 193, 2.6, 3.9, 19, 0, [u("tablespoon", 15), u("pour", 45)]),
   food("Vanilla ice cream", "g", 200, 3.5, 24, 10, 0.5, [u("scoop", 50)]),
 
   // Meat, fish and alternatives
@@ -215,11 +215,11 @@ const BASE: FoodItem[] = [
   food("Hummus", "g", 280, 7, 13, 22, 6, [u("tablespoon", 30)]),
 
   // Carbohydrates
-  food("White rice, cooked", "g", 130, 2.7, 28, 0.3, 0.4, [u("heaped tablespoon", 30), u("portion", 180), u("takeaway portion", 300)]),
-  food("Brown rice, cooked", "g", 123, 2.7, 26, 1, 1.6, [u("heaped tablespoon", 30), u("portion", 180), u("takeaway portion", 300)]),
-  food("Microwave rice, pouch", "g", 161, 4.1, 33.9, 1.9, 1.1, [u("heaped tablespoon", 30), u("portion", 180), u("pouch", 250, "pouches"), u("half pouch", 125, "half pouches")]),
-  food("Pilau rice", "g", 134, 2.5, 24.3, 3.7, 0.6, [u("heaped tablespoon", 30), u("portion", 180), u("takeaway portion", 300)]),
-  food("Egg fried rice, takeaway", "g", 186, 4.3, 33.3, 4.9, 1.1, [u("heaped tablespoon", 30), u("portion", 180), u("takeaway portion", 300)]),
+  food("White rice, cooked", "g", 130, 2.7, 28, 0.3, 0.4, [u("portion", 180), u("takeaway portion", 300), u("heaped tablespoon", 30)]),
+  food("Brown rice, cooked", "g", 123, 2.7, 26, 1, 1.6, [u("portion", 180), u("takeaway portion", 300), u("heaped tablespoon", 30)]),
+  food("Microwave rice, pouch", "g", 161, 4.1, 33.9, 1.9, 1.1, [u("half pouch", 125, "half pouches"), u("pouch", 250, "pouches"), u("portion", 180), u("heaped tablespoon", 30)]),
+  food("Pilau rice", "g", 134, 2.5, 24.3, 3.7, 0.6, [u("portion", 180), u("takeaway portion", 300), u("heaped tablespoon", 30)]),
+  food("Egg fried rice, takeaway", "g", 186, 4.3, 33.3, 4.9, 1.1, [u("portion", 180), u("takeaway portion", 300), u("heaped tablespoon", 30)]),
   food("Pasta, cooked", "g", 158, 5.8, 31, 0.9, 1.8, [u("portion", 180), u("bowl", 230), u("side portion", 120)]),
   food("Wholewheat pasta, cooked", "g", 134, 5.2, 27.5, 1.1, 4.2, [u("portion", 180), u("bowl", 230), u("side portion", 120)]),
   food("Fresh egg pasta, cooked", "g", 152, 5.8, 30.6, 1.6, 2, [u("portion", 180), u("bowl", 230), u("side portion", 120)]),
@@ -252,12 +252,12 @@ const BASE: FoodItem[] = [
   food("Cornish pasty", "g", 278, 7, 24, 17.8, 2.9, [u("pasty", 200, "pasties"), u("large pasty", 280, "large pasties")]),
   food("New potatoes, boiled", "g", 68, 1.8, 14.9, 0.1, 1.8, [u("new potato", 40, "new potatoes"), u("portion", 175)]),
   food("Potato wedges, homemade", "g", 145, 2.9, 26.5, 3.8, 3, [u("wedge", 25), u("portion", 150)]),
-  food("Mashed potato", "g", 100, 1.8, 15, 4, 1.2, [u("heaped tablespoon", 45), u("serving spoon", 90), u("portion", 180)]),
+  food("Mashed potato", "g", 100, 1.8, 15, 4, 1.2, [u("portion", 180), u("serving spoon", 90), u("heaped tablespoon", 45)]),
   // Other ways of making mash, worked out from boiled potato (CoFID 13-490) plus what goes in.
-  food("Mashed potato, plain", "g", 74, 1.8, 17.5, 0.1, 1.6, [u("heaped tablespoon", 45), u("serving spoon", 90), u("portion", 180)]),
-  food("Mashed potato, with milk", "g", 71, 2, 16, 0.3, 1.4, [u("heaped tablespoon", 45), u("serving spoon", 90), u("portion", 180)]),
-  food("Mashed potato, with olive oil", "g", 124, 1.7, 16.5, 6.1, 1.5, [u("heaped tablespoon", 45), u("serving spoon", 90), u("portion", 180)]),
-  food("Mashed potato, with butter and cream", "g", 192, 1.7, 14, 14.7, 1.3, [u("heaped tablespoon", 45), u("serving spoon", 90), u("portion", 180)]),
+  food("Mashed potato, plain", "g", 74, 1.8, 17.5, 0.1, 1.6, [u("portion", 180), u("serving spoon", 90), u("heaped tablespoon", 45)]),
+  food("Mashed potato, with milk", "g", 71, 2, 16, 0.3, 1.4, [u("portion", 180), u("serving spoon", 90), u("heaped tablespoon", 45)]),
+  food("Mashed potato, with olive oil", "g", 124, 1.7, 16.5, 6.1, 1.5, [u("portion", 180), u("serving spoon", 90), u("heaped tablespoon", 45)]),
+  food("Mashed potato, with butter and cream", "g", 192, 1.7, 14, 14.7, 1.3, [u("portion", 180), u("serving spoon", 90), u("heaped tablespoon", 45)]),
   food("Oven chips", "g", 200, 3.2, 30, 7, 2.5, [u("side portion", 100), u("portion", 150), u("large portion", 250)]),
   // Ways of cooking chips and roast potatoes. Air-fried values are the app's estimates:
   // boiled potato (CoFID 13-490) losing about a fifth of its water, plus about 2 g of oil per 100 g.
@@ -270,7 +270,7 @@ const BASE: FoodItem[] = [
   food("Roast potatoes, in goose fat or lard", "g", 161, 2.6, 26.4, 5.7, 2.7, [u("roast potato", 50, "roast potatoes"), u("portion of 4", 200, "portions of 4")]),
   food("Roast potatoes, frozen, oven-cooked", "g", 157, 2.5, 23.4, 6.6, 3, [u("roast potato", 50, "roast potatoes"), u("portion of 4", 200, "portions of 4")]),
   food("Sweet potato, baked", "g", 90, 2, 21, 0.2, 3.3, [u("medium sweet potato", 150, "medium sweet potatoes")]),
-  food("Pizza, margherita", "g", 250, 11, 32, 9, 2, [u("slice", 80), u("whole pizza", 400, "whole pizzas")]),
+  food("Pizza, margherita", "g", 250, 11, 32, 9, 2, [u("slice", 80), u("whole supermarket pizza", 400, "whole supermarket pizzas"), u("whole takeaway pizza (12 inch)", 650, "whole takeaway pizzas")]),
 
   // Vegetables
   food("Broccoli", "g", 34, 2.8, 7, 0.4, 2.6, [u("floret", 15), u("5-a-day portion (about 6 florets)", 80, "5-a-day portions")]),
@@ -316,7 +316,7 @@ const BASE: FoodItem[] = [
   // Snacks and treats
   food("Almonds", "g", 579, 21, 22, 50, 12.5, [u("handful", 30)]),
   food("Mixed nuts", "g", 607, 20, 13, 53, 7, [u("handful", 30)]),
-  food("Crisps, ready salted", "g", 530, 6, 53, 32, 4, [u("bag", 25), u("sharing bag", 150)]),
+  food("Crisps, ready salted", "g", 530, 6, 53, 32, 4, [u("bag", 35), u("multipack bag", 25), u("sharing bag", 150)]),
   food("Digestive biscuit", "g", 480, 7, 63, 21, 3.5, [u("biscuit", 15)]),
   // Cookies by kind: they differ more in size than in recipe. Packet and bakery chocolate chip are
   // CoFID 2021; the rest are averages of typical labels.
@@ -943,6 +943,24 @@ const GENERATED: FoodItem[] = Object.entries(COFID)
 /** Foods whose CoFID values don't match what's sold (see the note on lager), so the app's own values are used. */
 const APP_VALUES = new Set(["Lager", "Lager, premium"]);
 
+/*
+ * Sizes for single-size portions. Most foods come in different sizes, and one fixed size makes it
+ * easy to log too little or too much without noticing. A food with one countable measure (a portion,
+ * a fillet, a pie, a medium apple) also gets a small (about three quarters) and a large (about a third
+ * more). Spoons, slices, drinks and named packs are left alone.
+ */
+const SIZEABLE = /^(medium |)(portion|bowl|plate|fillet|fillet or portion|steak|chop|burger|pie|pasty|wrap|burrito|piece|cookie|bun|bagel|crumpet|thigh|drumstick|bar|pot|kiev|fish cake|hash brown|taco|crepe|bird|breast|leg|bao|pretzel|swirl|pastry|teacake|quesadilla|serving|banana|apple|orange|pear|onion|potato|sweet potato|carrot|tomato|parsnip|sausage|burger patty|chicken breast|pork chop|lamb chop)s?$/;
+export function withSizes(units: FoodUnit[], unit: "g" | "ml" | "serving"): FoodUnit[] {
+  if (unit !== "g" || units.length === 0) return units;
+  if (units.some((x) => /\b(small|large|mini|giant|half|thick|regular|big)\b/.test(x.name))) return units;
+  const main = units.find((x) => SIZEABLE.test(x.name));
+  if (!main) return units;
+  const base = main.name.replace(/^medium /, "");
+  const basePlural = main.plural.replace(/^medium /, "");
+  const r5 = (g: number) => Math.max(5, Math.round(g / 5) * 5);
+  return [...units, { name: `small ${base}`, plural: `small ${basePlural}`, g: r5(main.g * 0.75) }, { name: `large ${base}`, plural: `large ${basePlural}`, g: r5(main.g * 1.35) }];
+}
+
 export const FOOD_DB: FoodItem[] = [...BASE, ...GENERATED].map((f) => {
   const x = EXTRA[f.name];
   const caffeine = CAFFEINE[f.name] ?? f.caffeine;
@@ -970,7 +988,7 @@ export const FOOD_DB: FoodItem[] = [...BASE, ...GENERATED].map((f) => {
       ...(c.abv ? { abv: c.abv } : {}),
     };
   }
-  return item;
+  return { ...item, units: withSizes(item.units, item.unit) };
 });
 
 /** 5 a day portions, alcohol units and caffeine for an amount in grams or millilitres. */

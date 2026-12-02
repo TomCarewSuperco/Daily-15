@@ -111,7 +111,7 @@ const product = (code, name, brand, kcal) => ({ code, product_name: name, brands
   await p.getByRole("button", { name: /^Add$/ }).click();
   await p.waitForTimeout(300);
   const mash = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).foods.find((f) => f.name.startsWith("Mashed potato")));
-  const mashOk = mash && mash.name === "Mashed potato, with butter and cream" && /heaped tablespoon \(45 g\)/.test(mash.portion) && Math.round(mash.kcal) === 86;
+  const mashOk = mash && mash.name === "Mashed potato, with butter and cream" && /1 portion \(180 g\)/.test(mash.portion) && Math.round(mash.kcal) === 346;
   console.log(mashOk ? "PASS mash version changes calories, not the amount" : `FAIL mash version changes calories, not the amount (${mash && mash.name} ${mash && mash.portion} ${mash && mash.kcal})`);
   if (!mashOk) process.exitCode = 1;
   // Searching again shows one mash row that opens on last time's choice.

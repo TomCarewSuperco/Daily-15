@@ -46,7 +46,7 @@ test("rice and pasta offer kinds, including CoFID rows", () => {
   assert.equal(variantsFor("Pasta, cooked")!.options.length, 4);
   const v = variantsFor("Rice, white, long grain, boiled in unsalted water")!;
   assert.equal(v.options[v.current].label, "Boiled white");
-  const pouch = switchTo(pendingOf("White rice, cooked", 1, 1), item("Microwave rice, pouch"));
+  const pouch = switchTo(pendingOf("White rice, cooked", 0, 1), item("Microwave rice, pouch"));
   assert.equal(amountOf(pouch), 180);
 });
 
