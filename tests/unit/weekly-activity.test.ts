@@ -7,7 +7,7 @@ import { emptyStateForTests } from "./fixtures";
 const END = addDays(todayKey(), -1);
 const day = (n: number) => addDays(END, -n);
 
-test("the daily 15 counts double and as strength; light and recovery count once", () => {
+test("the daily 15 counts double and as strength; short counts once; recovery is light", () => {
   const s = emptyStateForTests();
   s.routineLogs[day(0)] = { date: day(0), mode: "standard", completedIds: [], finished: true, seconds: 19 * 60 };
   s.routineLogs[day(1)] = { date: day(1), mode: "light", completedIds: [], finished: true, seconds: 12 * 60 };
@@ -17,7 +17,19 @@ test("the daily 15 counts double and as strength; light and recovery count once"
   assert.equal(countedOn(s, day(1)).counted, 12);
   assert.equal(countedOn(s, day(1)).strength, true);
   assert.equal(countedOn(s, day(2)).strength, false);
+  assert.equal(countedOn(s, day(2)).counted, 0);
+  assert.equal(countedOn(s, day(2)).light, 10);
   assert.equal(countedOn(s, day(3)).counted, 15);
+});
+
+test("Pilates counts as moderate and strength; yoga as light and strength; breathwork as neither", () => {
+  const s = emptyStateForTests();
+  s.routineLogs[day(0)] = { date: day(0), mode: "pilates", completedIds: [], finished: true, seconds: 14 * 60 };
+  s.routineLogs[day(1)] = { date: day(1), mode: "yoga", completedIds: [], finished: true, seconds: 16 * 60 };
+  s.routineLogs[day(2)] = { date: day(2), mode: "breathe", completedIds: [], finished: true, seconds: 3 * 60 };
+  assert.deepEqual(countedOn(s, day(0)), { moderate: 14, vigorous: 0, light: 0, counted: 14, strength: true });
+  assert.deepEqual(countedOn(s, day(1)), { moderate: 0, vigorous: 0, light: 16, counted: 0, strength: true });
+  assert.deepEqual(countedOn(s, day(2)), { moderate: 0, vigorous: 0, light: 3, counted: 0, strength: false });
 });
 
 test("workouts by intensity, light not counted; a week of daily 15s meets 150", () => {

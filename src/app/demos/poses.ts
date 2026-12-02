@@ -373,6 +373,181 @@ export const WEIGHTED: Record<string, Demo> = {
 };
 Object.assign(DEMOS, WEIGHTED);
 
+/* ---------- Cardio, Pilates, yoga and breathing ---------- */
+
+const highPlank: Pose = pushUp;
+const curled = { h: [27, 76] as Pt, s: [35, 82] as Pt, p: [58, 88] as Pt };
+const prone: Pose = {
+  h: [91, 83], s: [80, 87], p: [54, 88],
+  fe: [92, 86], fh: [104, 86], be: [91, 87], bh: [103, 87],
+  fk: [34, 89], ff: [14, 90], bk: [34, 90], bf: [14, 91],
+};
+const seated: Pose = {
+  h: [54, 51], s: [52, 62], p: [50, 88],
+  fe: [56, 75], fh: [60, 87], be: [55, 75], bh: [59, 87],
+  fk: [70, 89], ff: [90, 90], bk: [70, 90], bf: [90, 91],
+};
+const lyingFlat: Pose = {
+  h: [19, 84], s: [30, 87], p: [56, 88],
+  fe: [42, 90], fh: [54, 91], be: [41, 90], bh: [53, 91],
+  fk: [76, 89], ff: [96, 90], bk: [76, 90], bf: [96, 91],
+};
+
+export const FLOW: Record<string, Demo> = {
+  mountainClimber: {
+    period: 1,
+    a: pose(highPlank, { fk: [66, 84], ff: [48, 90] }),
+    b: pose(highPlank, { bk: [66, 84], bf: [48, 90], fk: [32, 85], ff: [15, 92] }),
+  },
+  burpee: {
+    // Crouch with hands on the floor, then jump up reaching overhead.
+    period: 1.8,
+    a: { h: [72, 58], s: [66, 62], p: [50, 72], fe: [70, 77], fh: [72, 92], be: [69, 77], bh: [71, 92], fk: [66, 78], ff: [56, 92], bk: [65, 78], bf: [55, 92] },
+    b: { h: [60, 9], s: [60, 20], p: [60, 48], fe: [67, 10], fh: [73, -2], be: [54, 10], bh: [48, -2], fk: [61, 68], ff: [62, 87], bk: [60, 68], bf: [61, 87] },
+  },
+  pilatesBreathing: {
+    period: 5,
+    prop: "mat",
+    a: lyingBack,
+    b: pose(lyingBack, { s: [30, 86], fe: [31, 75], fh: [32, 63], be: [30, 75], bh: [31, 63] }),
+  },
+  hundred: {
+    // Head and shoulders curled up, legs raised, arms pumping by the sides.
+    period: 0.9,
+    prop: "mat",
+    a: { ...curled, fe: [46, 78], fh: [58, 76], be: [45, 79], bh: [57, 77], fk: [75, 78], ff: [93, 69], bk: [74, 79], bf: [92, 70] },
+    b: { ...curled, fe: [46, 80], fh: [58, 80], be: [45, 81], bh: [57, 81], fk: [75, 78], ff: [93, 69], bk: [74, 79], bf: [92, 70] },
+  },
+  rollUp: {
+    // Rolling up through a rounded back from lying, arms overhead, to reaching for the toes.
+    period: 4,
+    prop: "mat",
+    a: { h: [27, 66], s: [34, 74], p: [52, 88], c: [38, 84], fe: [46, 74], fh: [58, 75], be: [45, 75], bh: [57, 76], fk: [72, 89], ff: [92, 90], bk: [72, 90], bf: [92, 91] },
+    b: { h: [76, 66], s: [70, 66], p: [52, 88], c: [52, 66], fe: [82, 74], fh: [94, 82], be: [81, 75], bh: [93, 83], fk: [72, 89], ff: [92, 90], bk: [72, 90], bf: [92, 91] },
+  },
+  singleLegStretch: {
+    period: 1.8,
+    prop: "mat",
+    a: { ...curled, fe: [42, 75], fh: [52, 71], be: [41, 76], bh: [51, 72], fk: [50, 69], ff: [68, 65], bk: [76, 83], bf: [95, 78] },
+    b: { ...curled, fe: [42, 75], fh: [52, 71], be: [41, 76], bh: [51, 72], bk: [50, 69], bf: [68, 65], fk: [76, 83], ff: [95, 78] },
+  },
+  doubleLegStretch: {
+    // Hug both knees in, then reach the arms back and the legs away.
+    period: 3,
+    prop: "mat",
+    a: { ...curled, fe: [42, 75], fh: [52, 71], be: [41, 76], bh: [51, 72], fk: [50, 69], ff: [68, 65], bk: [49, 70], bf: [67, 66] },
+    b: { ...curled, fe: [26, 72], fh: [14, 70], be: [27, 73], bh: [15, 71], fk: [75, 78], ff: [93, 69], bk: [74, 79], bf: [92, 70] },
+  },
+  sideLyingLegLift: {
+    // Lying on one side, head on the lower arm; the top leg lifts and lowers.
+    period: 2.6,
+    prop: "mat",
+    front: true,
+    a: { h: [18, 81], s: [28, 86], p: [56, 86], fe: [42, 80], fh: [54, 83], be: [17, 90], bh: [10, 86], fk: [76, 86], ff: [96, 87], bk: [76, 88], bf: [96, 89] },
+    b: { h: [18, 81], s: [28, 86], p: [56, 86], fe: [42, 80], fh: [54, 83], be: [17, 90], bh: [10, 86], fk: [75, 79], ff: [93, 71], bk: [76, 88], bf: [96, 89] },
+  },
+  swimming: {
+    period: 1.2,
+    prop: "mat",
+    a: pose(prone, { h: [91, 80], fe: [92, 80], fh: [103, 72], bk: [34, 86], bf: [15, 78] }),
+    b: pose(prone, { h: [91, 80], be: [92, 80], bh: [103, 72], fk: [34, 86], ff: [15, 78] }),
+  },
+  swan: {
+    period: 3.4,
+    prop: "mat",
+    a: pose(prone, { h: [91, 85], s: [80, 88], fe: [70, 81], fh: [82, 91], be: [69, 82], bh: [81, 91] }),
+    b: pose(prone, { h: [86, 62], s: [78, 71], fe: [80, 81], fh: [82, 91], be: [79, 82], bh: [81, 91] }),
+  },
+  saw: {
+    // Sitting tall with arms wide, then twist and reach past the opposite foot.
+    period: 3.6,
+    prop: "mat",
+    a: pose(seated, { fe: [64, 62], fh: [76, 62], be: [40, 62], bh: [28, 62] }),
+    b: pose(seated, { h: [74, 64], s: [66, 70], c: [54, 74], fe: [78, 77], fh: [90, 84], be: [56, 62], bh: [45, 55] }),
+  },
+  spineStretch: {
+    period: 4,
+    prop: "mat",
+    a: pose(seated, { fe: [64, 63], fh: [76, 63], be: [63, 64], bh: [75, 64] }),
+    b: pose(seated, { h: [72, 70], s: [64, 69], c: [50, 68], fe: [76, 74], fh: [88, 80], be: [75, 75], bh: [87, 81] }),
+  },
+  seatedBreathing: {
+    // Cross-legged, hands on the knees, the chest rising a little with each breath.
+    period: 6,
+    front: true,
+    prop: "mat",
+    a: { h: [60, 45], s: [60, 56], p: [60, 82], fe: [70, 68], fh: [76, 80], be: [50, 68], bh: [44, 80], fk: [78, 85], ff: [53, 90], bk: [42, 85], bf: [67, 90] },
+    b: { h: [60, 43], s: [60, 54], p: [60, 82], fe: [71, 67], fh: [76, 80], be: [49, 67], bh: [44, 80], fk: [78, 85], ff: [53, 90], bk: [42, 85], bf: [67, 90] },
+  },
+  downwardDog: {
+    period: 5,
+    prop: "mat",
+    a: { h: [84, 80], s: [80, 71], p: [56, 56], fe: [86, 81], fh: [92, 92], be: [85, 82], bh: [91, 92], fk: [43, 74], ff: [30, 92], bk: [43, 74], bf: [30, 92] },
+    b: { h: [84, 79], s: [80, 70], p: [57, 54], fe: [86, 81], fh: [92, 92], be: [85, 82], bh: [91, 92], fk: [47, 73], ff: [34, 88], bk: [43, 73], bf: [30, 92] },
+  },
+  sunSalutation: {
+    // Reach up tall, then hinge forward with a long back towards the floor.
+    period: 4,
+    a: pose(stand, { h: [61, 13], s: [60, 24], c: [58, 38], fe: [63, 12], fh: [65, 0], be: [62, 12], bh: [64, 0] }),
+    b: { h: [90, 50], s: [80, 46], p: [58, 52], fe: [80, 59], fh: [79, 72], be: [79, 60], bh: [78, 73], fk: [60, 72], ff: [60, 92], bk: [59, 72], bf: [59, 92] },
+  },
+  warrior1: {
+    period: 5,
+    a: { h: [59, 19], s: [58, 30], p: [56, 58], fe: [60, 17], fh: [62, 5], be: [59, 17], bh: [61, 5], fk: [73, 72], ff: [74, 92], bk: [42, 75], bf: [28, 91] },
+    b: { h: [59, 22], s: [58, 33], p: [56, 61], fe: [60, 20], fh: [62, 8], be: [59, 20], bh: [61, 8], fk: [74, 74], ff: [74, 92], bk: [42, 77], bf: [28, 91] },
+  },
+  warrior2: {
+    period: 5,
+    front: true,
+    a: { h: [62, 17], s: [60, 28], p: [60, 56], fe: [74, 28], fh: [88, 28], be: [46, 28], bh: [32, 28], fk: [76, 72], ff: [82, 92], bk: [47, 74], bf: [34, 92] },
+    b: { h: [62, 20], s: [60, 31], p: [60, 59], fe: [74, 31], fh: [88, 31], be: [46, 31], bh: [32, 31], fk: [77, 74], ff: [82, 92], bk: [47, 76], bf: [34, 92] },
+  },
+  triangle: {
+    period: 5,
+    front: true,
+    a: { h: [93, 48], s: [82, 50], p: [58, 54], fe: [76, 61], fh: [69, 72], be: [82, 37], bh: [82, 25], fk: [69, 73], ff: [80, 92], bk: [47, 73], bf: [36, 92] },
+    b: { h: [93, 46], s: [82, 48], p: [58, 54], fe: [76, 60], fh: [69, 72], be: [82, 35], bh: [83, 23], fk: [69, 73], ff: [80, 92], bk: [47, 73], bf: [36, 92] },
+  },
+  chairPose: {
+    period: 4,
+    a: { h: [61, 29], s: [58, 40], p: [48, 64], fe: [64, 28], fh: [69, 16], be: [63, 29], bh: [68, 17], fk: [66, 72], ff: [62, 92], bk: [65, 72], bf: [61, 92] },
+    b: { h: [62, 32], s: [59, 43], p: [47, 67], fe: [65, 31], fh: [70, 19], be: [64, 32], bh: [69, 20], fk: [66, 74], ff: [62, 92], bk: [65, 74], bf: [61, 92] },
+  },
+  tree: {
+    period: 5,
+    front: true,
+    a: { h: [60, 13], s: [60, 24], p: [60, 52], fe: [70, 36], fh: [61, 31], be: [50, 36], bh: [59, 31], fk: [79, 62], ff: [61, 69], bk: [58, 72], bf: [58, 92] },
+    b: { h: [60, 12], s: [60, 23], p: [60, 52], fe: [70, 35], fh: [61, 30], be: [50, 35], bh: [59, 30], fk: [79, 61], ff: [61, 68], bk: [58, 72], bf: [58, 92] },
+  },
+  lowLunge: {
+    period: 5,
+    prop: "mat",
+    a: { h: [59, 33], s: [58, 44], p: [56, 70], fe: [60, 31], fh: [62, 19], be: [59, 32], bh: [61, 20], fk: [75, 72], ff: [76, 92], bk: [42, 88], bf: [24, 91] },
+    b: { h: [61, 35], s: [60, 46], p: [59, 72], fe: [62, 33], fh: [64, 21], be: [61, 34], bh: [63, 22], fk: [77, 73], ff: [76, 92], bk: [44, 89], bf: [24, 91] },
+  },
+  pigeon: {
+    // Front shin folded under, back leg long behind; sit tall, then fold forward over the front leg.
+    period: 5,
+    prop: "mat",
+    a: { h: [58, 49], s: [57, 60], p: [54, 84], fe: [62, 72], fh: [67, 84], be: [61, 73], bh: [66, 85], fk: [72, 88], ff: [56, 91], bk: [34, 89], bf: [14, 91] },
+    b: { h: [86, 79], s: [76, 76], p: [54, 84], fe: [86, 86], fh: [98, 90], be: [85, 87], bh: [97, 91], fk: [72, 88], ff: [56, 91], bk: [34, 89], bf: [14, 91] },
+  },
+  supineTwist: {
+    // Lying on the back, arms wide; the bent knees lower to one side and the head turns away.
+    period: 5,
+    prop: "mat",
+    a: pose(lyingBack, { fe: [22, 91], fh: [10, 91], be: [22, 90], bh: [10, 90] }),
+    b: pose(lyingBack, { h: [18, 85], fe: [22, 91], fh: [10, 91], be: [22, 90], bh: [10, 90], fk: [70, 84], ff: [82, 90], bk: [69, 85], bf: [81, 91] }),
+  },
+  finalRest: {
+    period: 6,
+    prop: "mat",
+    a: lyingFlat,
+    b: pose(lyingFlat, { s: [30, 86], h: [19, 83] }),
+  },
+};
+Object.assign(DEMOS, FLOW);
+
 const BY_NAME: Record<string, string> = {
   "march or brisk walk": "march",
   "air squats": "squat",
@@ -431,6 +606,37 @@ const BY_NAME: Record<string, string> = {
   "bench press": "benchPress",
   "hip thrust": "hipThrust",
   "romanian deadlift": "dumbbellRdl",
+  "mountain climbers": "mountainClimber",
+  burpees: "burpee",
+  "pilates breathing": "pilatesBreathing",
+  "the hundred": "hundred",
+  "roll-up": "rollUp",
+  "single-leg stretch": "singleLegStretch",
+  "double-leg stretch": "doubleLegStretch",
+  "criss-cross": "bicycleCrunch",
+  "shoulder bridge": "bridge",
+  "side-lying leg lifts": "sideLyingLegLift",
+  swimming: "swimming",
+  swan: "swan",
+  saw: "saw",
+  "spine stretch forward": "spineStretch",
+  "seated breathing": "seatedBreathing",
+  "slow breathing": "seatedBreathing",
+  "box breathing": "seatedBreathing",
+  "4-7-8 breathing": "seatedBreathing",
+  "downward dog": "downwardDog",
+  "sun salutations": "sunSalutation",
+  "warrior i": "warrior1",
+  "warrior ii": "warrior2",
+  "warrior i and ii": "warrior2",
+  "triangle pose": "triangle",
+  "chair pose": "chairPose",
+  "tree pose": "tree",
+  "low lunge": "lowLunge",
+  "pigeon pose": "pigeon",
+  "bridge pose": "bridge",
+  "supine twist": "supineTwist",
+  "final rest": "finalRest",
 };
 
 export function demoFor(exerciseName: string): Demo | null {

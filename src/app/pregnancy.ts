@@ -123,15 +123,26 @@ export function oilyFishPortions(state: AppState, days: string[]): number {
 /* ---------- Exercise ---------- */
 
 /** Exercises done lying on the back. The NHS advises against lying flat on your back for long periods after about 16 weeks. */
-const SUPINE = new Set(["glute bridges", "single-leg glute bridges", "glute bridge march", "dead bug", "hollow hold", "reverse crunches", "bicycle crunches"]);
+const SUPINE = new Set(["glute bridges", "single-leg glute bridges", "glute bridge march", "dead bug", "hollow hold", "reverse crunches", "bicycle crunches", "lying leg raises"]);
+/** Pilates and yoga done lying on the back: same advice, different alternative. */
+const SUPINE_MAT = new Set(["pilates breathing", "the hundred", "roll-up", "single-leg stretch", "double-leg stretch", "criss-cross", "shoulder bridge", "bridge pose", "supine twist", "final rest"]);
+/** Lying on the front: uncomfortable and best avoided as the bump grows. */
+const PRONE = new Set(["swimming", "swan"]);
+/** Breathing patterns with a held breath. */
+const BREATH_HOLDS = new Set(["box breathing", "4-7-8 breathing"]);
 export const SUPINE_FROM_WEEK = 16;
 
 export function exerciseWarning(stage: LifeStage | null, exerciseName: string): string | null {
   if (stage?.kind !== "pregnant") return null;
-  if (!SUPINE.has(exerciseName.trim().toLowerCase())) return null;
+  const name = exerciseName.trim().toLowerCase();
+  if (BREATH_HOLDS.has(name)) return "In pregnancy, skip the breath holds: breathe in for four and out for four or five instead, and stop if you feel light-headed.";
   const week = pregnancyWeek(stage.dueDate);
-  if (week !== null && week < SUPINE_FROM_WEEK) return null;
-  return "From around 16 weeks, avoid exercises lying flat on your back. Swap this for chair sit-to-stand or step-ups.";
+  const later = week === null || week >= SUPINE_FROM_WEEK;
+  if (PRONE.has(name)) return "Avoid lying on your front in pregnancy. Do cat-cow on all fours instead.";
+  if (!later) return null;
+  if (SUPINE.has(name)) return "From around 16 weeks, avoid exercises lying flat on your back. Swap this for chair sit-to-stand or step-ups.";
+  if (SUPINE_MAT.has(name)) return "From around 16 weeks, avoid lying flat on your back. Do this propped up on cushions, sitting, or lying on your side, or skip it.";
+  return null;
 }
 
 /* ---------- Guidance text ---------- */

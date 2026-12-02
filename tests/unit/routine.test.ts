@@ -33,7 +33,8 @@ test("difficulty scales the main exercises, not the warm-up or stretch", () => {
 
 test("light mode is one round at half the amounts", () => {
   const r = buildRoutine(DEFAULT_ROUTINE, "light", DEFAULT_SETTINGS, DAY);
-  assert.equal(r.length, 7);
+  assert.equal(r.length, 8);
+  assert.equal(r.at(-1)!.name, "Slow breathing", "finishes with two minutes of breathing");
   assert.equal(r.find((e) => e.id === "pushup")!.amount, 5);
 });
 

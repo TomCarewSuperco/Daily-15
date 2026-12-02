@@ -72,3 +72,16 @@ test("weights held in the daily 15 count as a best lift", () => {
   s.routineLogs[day(1)] = { date: day(1), mode: "standard", completedIds: [], finished: true, weights: { "Reverse lunges": 12 } };
   assert.equal(yesterdayBrief(s, TODAY)!.wins[0], "New best: Reverse lunges at 12 kg.");
 });
+
+test("the review counts the mix of days and suggests a gentler day after a week of only strength", async () => {
+  const { weeklyReview } = await import("../../src/app/review");
+  const end = "2026-11-29";
+  const s = base();
+  for (let n = 0; n < 6; n++) s.routineLogs[addDays(end, -n)] = { date: addDays(end, -n), mode: "standard", completedIds: [], finished: true };
+  const r = weeklyReview(s, end);
+  assert.ok([r.tryThis, ...(r.moreIdeas ?? [])].some((p) => p?.id === "day-mix"), "suggests a gentler day");
+  s.routineLogs[addDays(end, -1)].mode = "yoga";
+  s.routineLogs[addDays(end, -2)].mode = "pilates";
+  const r2 = weeklyReview(s, end);
+  assert.ok(r2.wins.some((w) => /A mixed week: 4 strength, 1 pilates, 1 yoga/.test(w)), r2.wins.join(" | "));
+});

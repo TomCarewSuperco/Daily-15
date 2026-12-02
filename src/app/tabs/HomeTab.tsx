@@ -29,6 +29,8 @@ import { toast } from "../notify";
 import { activeCommitments, toggleTick } from "../commitments";
 import { lifeStageOf } from "../pregnancy";
 import { buildRoutine, estimateMinutes, settingsOf } from "../routine";
+import { suggestDay } from "../dayplan";
+import { MODE_INFO, modeFor } from "../data";
 import { yesterdayBrief } from "../yesterday";
 import { DayDial, QuarterLogo } from "../components/Brand";
 import { weeklyActivity } from "../activity";
@@ -56,7 +58,11 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
   const weight = latestWeight(state);
   const change = weight !== null ? Math.round((weight - p.startWeightKg) * 10) / 10 : null;
   const stage = lifeStageOf(p);
-  const todayRoutine = buildRoutine(state.routine, "standard", settingsOf(state));
+  // Today's kind of day: the one in progress, else the suggestion.
+  const suggestion = suggestDay(state, today);
+  const todayMode = routine?.mode ?? modeFor(suggestion.kind, false);
+  const todayRoutine = buildRoutine(state.routine, todayMode, settingsOf(state));
+  const kindLabel = todayMode === "standard" ? "" : `${MODE_INFO[todayMode].label}: `;
   const toGo = weight !== null ? Math.round(Math.abs(weight - p.targetWeightKg) * 10) / 10 : null;
   const water = state.water[view] ?? 0;
   const advice = restAdvice(state);
@@ -167,8 +173,8 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
                 : restToday
                   ? "Recovery counts as training. Your run is paused, not broken."
                   : streakNow.missedYesterday && !workoutsOn(state, today).length
-                    ? `No 15 yesterday. Nothing to fix: today's keeps your run going. ${todayRoutine.length} exercises, about ${estimateMinutes(todayRoutine)} minutes.`
-                    : `${p.anchor?.text.trim() ? `${anchorPhrase(p.anchor)}. ` : ""}${todayRoutine.length} exercises, about ${estimateMinutes(todayRoutine)} minutes.`}
+                    ? `No 15 yesterday. Nothing to fix: today's keeps your run going. ${kindLabel}${todayRoutine.length} exercises, about ${estimateMinutes(todayRoutine)} minutes.`
+                    : `${p.anchor?.text.trim() ? `${anchorPhrase(p.anchor)}. ` : ""}${kindLabel}${todayRoutine.length} exercises, about ${estimateMinutes(todayRoutine)} minutes.`}
             </p>
           </div>
           <div className="shrink-0 text-right">

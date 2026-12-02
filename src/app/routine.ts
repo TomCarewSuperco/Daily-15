@@ -1,4 +1,4 @@
-import { DEFAULT_ROUTINE, MOBILITY_ROUTINE, stepsFor, SUBSTITUTES } from "./data";
+import { DEFAULT_ROUTINE, LIGHT_FINISH, PILATES_ROUTINE, RECOVERY_ROUTINE, stepsFor, SUBSTITUTES, YOGA_ROUTINE, BREATHWORK } from "./data";
 import { fromKey, todayKey } from "./calc";
 import type { Feeling, RoutineExercise, RoutineLog, RoutineMode, RoutineSettings } from "./types";
 
@@ -100,7 +100,7 @@ function rotationPool(slot: string, settings?: RoutineSettings): { ex: Omit<Rout
  */
 export function swapOptions(e: RoutineExercise, settings?: RoutineSettings): Omit<RoutineExercise, "id">[] {
   const slot = e.id.split("~")[0];
-  if (slot === WARM_UP || slot === COOL_DOWN) return [];
+  if (slot === WARM_UP || slot === COOL_DOWN || slot === "breathe" || /^(pil|yoga|mob)-/.test(slot)) return [];
   const own = (VARIANTS[slot] ?? []).filter((x) => x.name !== e.name);
   const rest = SUBSTITUTES.filter((x) => x.name !== e.name && !own.some((o) => o.name === x.name));
   // Ones you've swapped in before come first, ones you swapped out go last. Hidden ones are left out.
@@ -192,7 +192,15 @@ function warmUpFor(e: RoutineExercise, mode: RoutineMode, level: number): Routin
 export const rotates = (id: string) => !!VARIANTS[id.split("~")[0]];
 
 export function buildRoutine(base: RoutineExercise[], mode: RoutineMode, settings: RoutineSettings, date = todayKey()): RoutineExercise[] {
-  if (mode === "recovery") return MOBILITY_ROUTINE.map((e, i) => ({ ...e, id: `mob-${i}` }));
+  if (mode === "recovery") return RECOVERY_ROUTINE.map((e, i) => ({ ...e, id: `mob-${i}` }));
+  if (mode === "breathe") return [];
+  if (mode !== "standard" && mode !== "light") {
+    // Pilates and yoga: one round, the same sequence each day. The short version halves the time and reps.
+    const short = mode.endsWith("-short");
+    const seq = mode.startsWith("pilates") ? PILATES_ROUTINE : YOGA_ROUTINE;
+    const prefix = mode.startsWith("pilates") ? "pil" : "yoga";
+    return seq.map((e, i) => ({ ...e, id: `${prefix}-${i}`, amount: short ? Math.max(e.kind === "time" ? 15 : 3, e.kind === "time" ? Math.round(e.amount / 2 / 5) * 5 : Math.round(e.amount / 2)) : e.amount }));
+  }
   const warm = base.filter((e) => e.id === WARM_UP).map((e) => warmUpFor(e, mode, settings.level));
   const cool = base.filter((e) => e.id === COOL_DOWN);
   let main = base.filter((e) => e.id !== WARM_UP && e.id !== COOL_DOWN);
@@ -209,7 +217,14 @@ export function buildRoutine(base: RoutineExercise[], mode: RoutineMode, setting
   }
   const expanded: RoutineExercise[] = [];
   for (let r = 1; r <= rounds; r++) for (const e of main) expanded.push({ ...e, id: r === 1 ? e.id : `${e.id}~r${r}`, round: rounds > 1 ? r : undefined });
-  return [...warm, ...expanded, ...cool];
+  const finish = mode === "light" ? [{ ...LIGHT_FINISH, id: "breathe" }] : [];
+  return [...warm, ...expanded, ...cool, ...finish];
+}
+
+/** A breathwork session on its own: one pattern for its usual length. */
+export function breathworkSession(name: string): RoutineExercise[] {
+  const b = BREATHWORK.find((x) => x.name === name) ?? BREATHWORK[0];
+  return [{ name: b.name, kind: b.kind, amount: b.amount, instructions: b.instructions, id: "breathe" }];
 }
 
 /** Rough duration: timed exercises as set, about 3 seconds a rep, 15 seconds between exercises. */
@@ -220,7 +235,7 @@ export function estimateMinutes(list: RoutineExercise[]): number {
 
 /** The main exercises once each, for showing what the next session looks like. */
 export function mainOnce(list: RoutineExercise[]): RoutineExercise[] {
-  return list.filter((e) => e.id !== WARM_UP && e.id !== COOL_DOWN && (e.round ?? 1) === 1);
+  return list.filter((e) => e.id !== WARM_UP && e.id !== COOL_DOWN && e.id !== "breathe" && (e.round ?? 1) === 1);
 }
 
 export interface Proposal {

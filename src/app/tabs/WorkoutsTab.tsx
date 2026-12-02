@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { addDays, cardioBests, formatDay, formatPace, personalBests, restAdvice, todayKey } from "../calc";
-import { DEFAULT_ROUTINE, MODE_INFO, stepsFor, SUBSTITUTES } from "../data";
+import { BREATHWORK, DAY_KINDS, DEFAULT_ROUTINE, isShort, kindOf, MODE_INFO, modeFor, stepsFor, SUBSTITUTES } from "../data";
+import { suggestDay } from "../dayplan";
 import { NumField } from "../components/Field";
 import { fmtAmount, routineFor } from "../components/RoutinePlayer";
 import { useSession } from "../session";
@@ -20,7 +21,7 @@ import { ExerciseDemo } from "../demos/ExerciseDemo";
 import { exerciseWarning, lifeStageOf } from "../pregnancy";
 import { baseForShown, estimateMinutes, MAX_LEVEL, MAX_ROUNDS, MIN_LEVEL, settingsOf, shownAmount, settingsForDay } from "../routine";
 import { Switch } from "@/components/ui/switch";
-import type { RoutineExercise, RoutineMode, RoutineSettings } from "../types";
+import type { DayKind, RoutineExercise, RoutineMode, RoutineSettings } from "../types";
 
 const INTENSITY_STYLE = {
   light: "bg-muted text-muted-foreground",
@@ -33,7 +34,15 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
   const today = todayKey();
   const log = state.routineLogs[today];
   const restToday = state.restDays.includes(today);
-  const [mode, setMode] = useState<RoutineMode>(log?.mode ?? "standard");
+  // Today's kind of day: what was done, else the suggestion. The person can always pick another.
+  const suggestion = useMemo(() => suggestDay(state, today), [state.routineLogs, state.workouts, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const doneKind = log?.mode ? kindOf(log.mode) : null;
+  const [kind, setKind] = useState<DayKind>(doneKind ?? suggestion.kind);
+  const [short, setShort] = useState(log?.mode ? isShort(log.mode) : false);
+  const mode: RoutineMode = modeFor(kind, short);
+  const setMode = (m: RoutineMode) => { setKind(kindOf(m) ?? "strength"); setShort(isShort(m)); };
+  const [breathOpen, setBreathOpen] = useState(false);
+  const strengthMode = mode === "standard" || mode === "light";
   // Workouts run above the tabs, so they carry on while you log food or check progress.
   const { active, startRoutine, startGym } = useSession();
   const [notToday, setNotToday] = useState(false);
@@ -128,13 +137,26 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
         >
           Your 15
         </CardHeading>
-        <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 text-sm">
-          {(Object.keys(MODE_INFO) as RoutineMode[]).map((m) => (
-            <button key={m} className={`rounded-lg py-1.5 ${mode === m ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`} onClick={() => setMode(m)}>
-              {MODE_INFO[m].label}
+        {!log?.finished && (
+          <p className="mb-3 text-sm">
+            <span className="font-medium">Suggested today: {DAY_KINDS.find((d) => d.kind === suggestion.kind)!.label}.</span>{" "}
+            <span className="text-muted-foreground">{suggestion.reason}</span>
+          </p>
+        )}
+        <div className="mb-3 grid grid-cols-4 gap-1 rounded-xl bg-muted p-1 text-sm" role="tablist" aria-label="Kind of day">
+          {DAY_KINDS.map((d) => (
+            <button key={d.kind} role="tab" aria-selected={kind === d.kind} className={`relative rounded-lg py-1.5 ${kind === d.kind ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`} onClick={() => setKind(d.kind)}>
+              {d.label}
+              {!log?.finished && suggestion.kind === d.kind && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-signal" aria-label="suggested" />}
             </button>
           ))}
         </div>
+        {kind !== "recovery" && (
+          <label className="mb-2 flex items-center justify-between text-sm">
+            <span>Short version</span>
+            <Switch checked={short} onCheckedChange={setShort} aria-label="Short version" />
+          </label>
+        )}
         <p className="mb-3 text-xs text-muted-foreground">{MODE_INFO[mode].note} About {minutes} minutes.</p>
         {mode === "standard" && (
           <div className="mb-3 space-y-2 rounded-xl bg-muted/50 p-3 text-sm">
@@ -203,7 +225,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
                   )}
                   {exerciseWarning(stage, e.name) && <p className="rounded-lg bg-destructive/10 p-2 text-xs text-destructive">{exerciseWarning(stage, e.name)}</p>}
                   <p className="text-sm text-muted-foreground">{e.instructions}</p>
-                  {mode !== "recovery" && (
+                  {strengthMode && (
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setEditing(state.routine.find((r) => r.id === e.id.split("~")[0]) ?? null)}>
                         <Pencil className="mr-1 h-3 w-3" />Adjust
@@ -246,11 +268,31 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
           <Plus className="h-5 w-5" />
           Log workout
         </Button>
-        <Button variant="outline" className="h-auto flex-col gap-1 rounded-2xl py-4" onClick={() => setMode("recovery")}>
+        <Button variant="outline" className="h-auto flex-col gap-1 rounded-2xl py-4" onClick={() => setBreathOpen((o) => !o)} aria-expanded={breathOpen}>
           <Wind className="h-5 w-5" />
-          Mobility routine
+          Breathwork
         </Button>
       </div>
+      {breathOpen && (
+        <Card>
+          <CardHeading>Breathwork</CardHeading>
+          <p className="mb-2 text-xs text-muted-foreground">A few minutes of paced breathing. On its own it counts as today's something purposeful; after your 15, it's added on top.</p>
+          <ul className="divide-y">
+            {BREATHWORK.map((b) => (
+              <li key={b.name} className="flex items-center gap-3 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">{b.name} <span className="text-xs font-normal text-muted-foreground">{fmtAmount(b)}</span></div>
+                  <div className="text-xs text-muted-foreground">{b.use}</div>
+                  {exerciseWarning(stage, b.name) && <div className="mt-1 text-xs text-destructive">{exerciseWarning(stage, b.name)}</div>}
+                </div>
+                <Button size="sm" variant="outline" onClick={() => { setBreathOpen(false); startRoutine("breathe", b.name); }} aria-label={`Start ${b.name}`}>
+                  <Play className="mr-1 h-3.5 w-3.5" />Start
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card>
         <CardHeading action={<Button variant="outline" size="sm" className="h-8" onClick={() => { setSeed({ asTemplate: true }); setFormOpen(true); }}><Plus className="mr-1 h-3.5 w-3.5" />Build</Button>}>Gym and home workouts</CardHeading>

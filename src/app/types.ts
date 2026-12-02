@@ -63,7 +63,10 @@ export interface Profile {
   lifeStage?: { kind: "pregnant" | "breastfeeding"; dueDate?: string };
 }
 
-export type RoutineMode = "standard" | "light" | "recovery";
+export type RoutineMode = "standard" | "light" | "recovery" | "pilates" | "pilates-short" | "yoga" | "yoga-short" | "breathe";
+
+/** The kind of day: what the routine is for. Strength, Pilates and yoga each have a short version. */
+export type DayKind = "strength" | "pilates" | "yoga" | "recovery";
 
 export interface RoutineExercise {
   id: string;
@@ -93,6 +96,8 @@ export interface RoutineLog {
   weights?: Record<string, number>;
   /** The difficulty, rounds and per-exercise bias the day was done with, so changes made afterwards start tomorrow. */
   settings?: Pick<RoutineSettings, "level" | "rounds" | "bias">;
+  /** Other sessions finished the same day after the main one, such as breathwork in the evening. */
+  extras?: RoutineMode[];
 }
 
 export interface RoutineSettings {

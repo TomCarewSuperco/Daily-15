@@ -3,9 +3,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftRight, Check, Dumbbell, EyeOff, Heart, Minus, Plus, ChevronDown, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import { toast } from "../notify";
 import { Button } from "@/components/ui/button";
-import { MODE_INFO, stepsFor } from "../data";
+import { breathPatternFor, MODE_INFO, stepsFor } from "../data";
+import { BreathPacer } from "./BreathPacer";
 import { suggestedIntentions } from "../intentions";
-import { MAX_ROUNDS, TARGET_MINUTES, buildRoutine, mainOnce, proposeAfter, settingsForDay, settingsOf, shownAmount, swapOptions, rotates, recordSwap, toggleHidden, hiddenOptions, type Proposal } from "../routine";
+import { MAX_ROUNDS, TARGET_MINUTES, breathworkSession, buildRoutine, mainOnce, proposeAfter, settingsForDay, settingsOf, shownAmount, swapOptions, rotates, recordSwap, toggleHidden, hiddenOptions, type Proposal } from "../routine";
 import type { Feeling, RoutineSettings } from "../types";
 import { addDays, todayKey } from "../calc";
 import { useDaily15 } from "../store";
@@ -17,7 +18,8 @@ import { useSessionStatus } from "../session";
 import { exerciseWarning, lifeStageOf } from "../pregnancy";
 import type { RoutineExercise, RoutineMode } from "../types";
 
-export function routineFor(base: RoutineExercise[], mode: RoutineMode, settings: RoutineSettings, date?: string): RoutineExercise[] {
+export function routineFor(base: RoutineExercise[], mode: RoutineMode, settings: RoutineSettings, date?: string, breath?: string): RoutineExercise[] {
+  if (mode === "breathe") return breathworkSession(breath ?? "Slow breathing");
   return buildRoutine(base, mode, settings, date);
 }
 
@@ -32,12 +34,12 @@ export function fmtAmount(e: Pick<RoutineExercise, "kind" | "amount">): string {
 }
 
 /** Full-screen guided routine: one exercise at a time with a timer or rep counter. */
-export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: { mode: RoutineMode; onClose: () => void; minimised?: boolean; onMinimise?: () => void }) {
+export function RoutinePlayer({ mode, breath, onClose, minimised = false, onMinimise }: { mode: RoutineMode; breath?: string; onClose: () => void; minimised?: boolean; onMinimise?: () => void }) {
   const { state, update } = useDaily15();
   const today = todayKey();
   const settings = settingsOf(state);
   const daySettings = settingsForDay(state, today, mode);
-  const baseList = useMemo(() => routineFor(state.routine, mode, daySettings, today), [state.routine, mode, daySettings.level, daySettings.rounds, settings.variety, today, (settings.hidden ?? []).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const baseList = useMemo(() => routineFor(state.routine, mode, daySettings, today, breath), [breath, state.routine, mode, daySettings.level, daySettings.rounds, settings.variety, today, (settings.hidden ?? []).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   // Swaps made during this session, by slot, so every round of that slot changes together.
   const [swaps, setSwaps] = useState<Record<string, Omit<RoutineExercise, "id">>>({});
   const [swapOpen, setSwapOpen] = useState(false);
@@ -54,7 +56,11 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
   );
   const [finishedScreen, setFinishedScreen] = useState(false);
   const log = state.routineLogs[today];
-  const done = new Set(log?.mode === mode ? log.completedIds : []);
+  // A second session on a day already done (breathwork in the evening, yoga after strength) is
+  // recorded alongside the day's main one, never over it. Its progress is kept here.
+  const [secondary] = useState(() => !!log?.finished && log.mode !== mode && log.mode !== "breathe");
+  const secondaryDone = useRef(new Set<string>());
+  const done = secondary ? secondaryDone.current : new Set(log?.mode === mode ? log.completedIds : []);
   const firstOpen = list.findIndex((e) => !done.has(e.id));
   const [idx, setIdx] = useState(firstOpen < 0 ? 0 : firstOpen);
   const ex = list[idx];
@@ -71,7 +77,7 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
     const id = window.setInterval(() => setElapsed(Math.floor((Date.now() - started.current) / 1000)), 1000);
     return () => window.clearInterval(id);
   }, []);
-  const priorSeconds = useRef(log?.mode === mode ? log.seconds ?? 0 : 0);
+  const priorSeconds = useRef(log?.mode === mode && !secondary ? log.seconds ?? 0 : 0);
   // Only time spent on the exercises counts: each one is credited at most its own length plus a
   // minute and a half, so leaving the player open (or forgetting to finish) doesn't add up to an hour.
   const credited = useRef(0);
@@ -147,10 +153,27 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
 
   function markDone() {
     const prev = state.routineLogs[today];
+    if (secondary && prev) {
+      secondaryDone.current.add(ex.id);
+      lastMark.current = Date.now();
+      if (list.every((e) => secondaryDone.current.has(e.id))) {
+        update((s) => {
+          const p = s.routineLogs[today];
+          return p ? { ...s, routineLogs: { ...s.routineLogs, [today]: { ...p, extras: [...(p.extras ?? []), mode] } } } : s;
+        });
+        setFinishedScreen(true);
+        return;
+      }
+      const after = list.findIndex((e, i) => i > idx && !secondaryDone.current.has(e.id));
+      setIdx(after >= 0 ? after : Math.min(idx + 1, list.length - 1));
+      return;
+    }
+    // Breathwork done earlier in the day gives way to a full session, and is kept as an extra.
+    const replacedBreath = prev?.mode === "breathe" && mode !== "breathe" ? ["breathe" as RoutineMode] : [];
     const ids = new Set(prev && prev.mode === mode ? prev.completedIds : []);
     ids.add(ex.id);
     const finished = list.every((e) => ids.has(e.id));
-    const finishedNow = finished && !prev?.finished;
+    const finishedNow = finished && !(prev?.mode === mode && prev?.finished);
     const now = Date.now();
     credited.current += Math.min((now - lastMark.current) / 1000, capFor(ex));
     lastMark.current = now;
@@ -160,7 +183,8 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
     const startedAt = prev?.startedAt ?? new Date(started.current - priorSeconds.current * 1000).toISOString();
     const kg = settings.weights?.[ex.name];
     const weights = kg ? { ...(prev?.mode === mode ? prev?.weights : undefined), [ex.name]: kg } : prev?.mode === mode ? prev?.weights : undefined;
-    const entry = { ...(prev?.mode === mode ? prev : {}), date: today, mode, completedIds: [...ids], finished: finished || !!prev?.finished, seconds, startedAt, ...(weights ? { weights } : {}), ...(finished ? { settings: snapshot } : {}) };
+    const extras = [...(prev?.extras ?? []), ...replacedBreath];
+    const entry = { ...(prev?.mode === mode ? prev : {}), date: today, mode, completedIds: [...ids], finished: finished || (prev?.mode === mode && !!prev?.finished), seconds, startedAt, ...(extras.length ? { extras } : {}), ...(weights ? { weights } : {}), ...(finished ? { settings: snapshot } : {}) };
     update((s) => ({ ...s, routineLogs: { ...s.routineLogs, [today]: entry } }));
     if (finishedNow) {
       setFinishedScreen(true);
@@ -171,7 +195,7 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
     else if (idx < list.length - 1) setIdx(idx + 1);
   }
 
-  if (finishedScreen) return <FinishScreen mode={mode} onClose={onClose} />;
+  if (finishedScreen) return <FinishScreen mode={mode} extra={secondary} onClose={onClose} />;
   // 'elapsed' ticks every second to keep this current.
   const clockNow = paused ? pausedAt.current : Date.now();
   const total = elapsed >= 0 ? priorSeconds.current + Math.floor(credited.current + Math.min(Math.max(0, clockNow - lastMark.current) / 1000, capFor(ex))) : 0;
@@ -189,8 +213,9 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
   }
 
   const kept = settings.keep?.[ex.id.split("~")[0]] === ex.name;
+  const pattern = ex.kind === "time" ? breathPatternFor(ex.name) : null;
   // Weights: for strength moves done by reps, not the warm-up, cardio or stretches.
-  const canWeight = ex.kind === "reps" && !steps && !/jacks|skater|boxing|march|walk/i.test(ex.name);
+  const canWeight = (mode === "standard" || mode === "light") && ex.kind === "reps" && !steps && !/jacks|skater|boxing|march|walk/i.test(ex.name);
   const weightKg = settings.weights?.[ex.name] ?? 0;
   const setWeight = (kg: number) => {
     const weights = { ...(settings.weights ?? {}) };
@@ -244,7 +269,7 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
       </div>
 
       <div className="flex flex-1 flex-col justify-center overflow-y-auto py-4">
-        <ExerciseDemo key={step ? step.name : ex.id} name={step ? step.name : ex.name} className="mx-auto mb-2 h-36 w-auto max-w-full" />
+        {!pattern && <ExerciseDemo key={step ? step.name : ex.id} name={step ? step.name : ex.name} className="mx-auto mb-2 h-36 w-auto max-w-full" />}
         <p className="text-sm text-muted-foreground">{step ? `${ex.name} · ${stepIdx + 1} of ${steps!.length} · ${stepSeconds} s each` : `${fmtAmount(ex)}${weightKg ? ` · holding ${weightKg} kg` : ""}`}</p>
         <h2 className="mt-1 text-4xl leading-tight">{step ? step.name : ex.name}</h2>
         <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{step ? step.instructions : ex.instructions}</p>
@@ -367,7 +392,14 @@ export function RoutinePlayer({ mode, onClose, minimised = false, onMinimise }: 
         <div className="mt-6 flex flex-col items-center">
           {ex.kind === "time" ? (
             <>
-              <div className="text-7xl font-semibold tabular-nums" aria-live="polite">{mm}:{ss}</div>
+              {pattern ? (
+                <>
+                  <BreathPacer key={ex.id} pattern={pattern} running={running} elapsed={ex.amount - left} />
+                  <div className="mt-2 text-2xl font-semibold tabular-nums">{mm}:{ss}</div>
+                </>
+              ) : (
+                <div className="text-7xl font-semibold tabular-nums" aria-live="polite">{mm}:{ss}</div>
+              )}
               <div className="mt-6 flex gap-3">
                 <Button size="lg" onClick={() => { primeCue(); setRunning((r) => !r); }} disabled={left === 0}>
                   {running ? <Pause className="mr-1.5 h-4 w-4" /> : <Play className="mr-1.5 h-4 w-4" />}
@@ -423,7 +455,7 @@ export function fmtDuration(sec: number): string {
 }
 
 /** Shown when the routine is finished: how did it feel, and what to change next time. */
-function FinishScreen({ mode, onClose }: { mode: RoutineMode; onClose: () => void }) {
+function FinishScreen({ mode, extra, onClose }: { mode: RoutineMode; extra?: boolean; onClose: () => void }) {
   const { state, update } = useDaily15();
   const today = todayKey();
   const settings = settingsOf(state);
@@ -475,6 +507,17 @@ function FinishScreen({ mode, onClose }: { mode: RoutineMode; onClose: () => voi
   const current = mainOnce(buildRoutine(state.routine, "standard", settings, tomorrow));
 
   const log = state.routineLogs[today];
+  // A second session on a day already done, or breathwork: a quieter finish, no rating.
+  if (extra || mode === "breathe") {
+    return (
+      <div className="fixed inset-0 z-50 mx-auto flex max-w-md flex-col items-center justify-center bg-background px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))] text-center">
+        <QuarterMark size={56} />
+        <h2 className="mt-6 text-4xl">{mode === "breathe" ? "Breathwork done." : `${MODE_INFO[mode].label} done.`}</h2>
+        <p className="mt-3 text-muted-foreground">{extra ? "Added to today, on top of your 15." : "That counts as today's something purposeful."}</p>
+        <Button className="mt-10 h-12 w-full max-w-xs rounded-full" onClick={onClose}>Done</Button>
+      </div>
+    );
+  }
   if (celebrating) {
     const startMinute = log?.startedAt ? new Date(log.startedAt).getMinutes() : new Date().getMinutes();
     return (
@@ -588,7 +631,7 @@ function FinishScreen({ mode, onClose }: { mode: RoutineMode; onClose: () => voi
               <span className="font-medium">Smart progression is part of Premium.</span> It adjusts reps, rounds and time to how it felt and how long it took.
             </button>
           )}
-          <p className="text-lg">{feeling === "right" ? "Good. Keep it as it is for now." : !premium ? "Noted. You can change rounds and difficulty yourself in Workouts." : feeling === "easy" ? "You're at the top level. Try adding a round in Workouts." : "You're at the easiest setting. Try light mode on tougher days."}</p>
+          <p className="text-lg">{feeling === "right" ? "Good. Keep it as it is for now." : !premium ? "Noted. You can change rounds and difficulty yourself in Workouts." : feeling === "easy" ? "You're at the top level. Try adding a round in Workouts." : "You're at the easiest setting. Try the short version, or Pilates or yoga, on tougher days."}</p>
           <div className="mt-auto grid gap-2 pt-6">
             {settings.rounds < 3 && mode === "standard" && (
               <Button size="lg" variant="outline" onClick={() => apply({ ...settings, rounds: settings.rounds + 1 }, `${settings.rounds + 1} rounds from next time`)}>Felt short? Add a round</Button>

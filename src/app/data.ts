@@ -1,4 +1,4 @@
-import type { Nutrients, Reminder, RoutineExercise } from "./types";
+import type { DayKind, Nutrients, Reminder, RoutineExercise, RoutineMode } from "./types";
 
 export const DEFAULT_ROUTINE: RoutineExercise[] = [
   {
@@ -131,8 +131,17 @@ export const WARM_UP_STEPS: Record<string, ExerciseStep[]> = {
   ],
 };
 
+/** Yoga poses done as a pair, splitting the time. */
+const FLOW_STEPS: Record<string, ExerciseStep[]> = {
+  "Warrior I and II": [
+    { name: "Warrior I", instructions: "Front knee bent over the ankle, back foot turned out a little, hips facing forward. Reach both arms up. Thirty seconds, then switch legs." },
+    { name: "Warrior II", instructions: "Open your hips and chest to the side, arms out level with your shoulders, looking past your front hand. Front knee over the ankle. Thirty seconds, then switch legs." },
+  ],
+};
+
 export function stepsFor(exerciseName: string, date?: string): ExerciseStep[] | null {
   if (WARM_UP_STEPS[exerciseName]) return WARM_UP_STEPS[exerciseName];
+  if (FLOW_STEPS[exerciseName]) return FLOW_STEPS[exerciseName];
   if (exerciseName.trim().toLowerCase() !== "gentle stretching") return null;
   const d = date ? new Date(`${date}T12:00:00`) : new Date();
   const day = Math.floor(d.getTime() / 86_400_000);
@@ -148,12 +157,106 @@ export const MOBILITY_ROUTINE: Omit<RoutineExercise, "id">[] = [
   { name: "Child's pose", kind: "time", amount: 60, instructions: "Kneel, sit back on your heels and reach your arms forward. Breathe slowly." },
 ];
 
-/** Scales the default routine. Light halves volume. Recovery swaps to mobility. */
+/*
+ * Pilates and yoga days: one round each, about 15 minutes, on a mat. Sequences follow common
+ * beginner mat classes. For review by a qualified Pilates or yoga instructor before release.
+ */
+export const PILATES_ROUTINE: Omit<RoutineExercise, "id">[] = [
+  { name: "Pilates breathing", kind: "time", amount: 60, instructions: "Lie on your back, knees bent, feet flat. Breathe in through your nose into the sides of your ribs, then breathe out slowly and gently draw your belly button towards your spine. Keep your lower back relaxed on the mat." },
+  { name: "The hundred", kind: "time", amount: 60, instructions: "Knees bent over your hips, curl your head and shoulders up. Pump your straight arms up and down by your sides, breathing in for five pumps and out for five. Keep your head down and knees bent to make it easier." },
+  { name: "Roll-up", kind: "reps", amount: 6, instructions: "Lie with your legs straight and arms overhead. Bring your arms up, curl your chin to your chest and roll up one bone at a time to reach towards your toes, then roll back down slowly. Bend your knees, or roll only halfway, to make it easier." },
+  { name: "Single-leg stretch", kind: "reps", amount: 16, instructions: "Head and shoulders curled up, pull one knee in with both hands as the other leg reaches out long. Switch legs with control. Keep your lower back on the mat." },
+  { name: "Double-leg stretch", kind: "reps", amount: 8, instructions: "Curl up holding both shins. Breathe in and reach your arms past your ears and legs out long, then breathe out, circle your arms round and hug your knees back in." },
+  { name: "Criss-cross", kind: "reps", amount: 16, instructions: "Hands behind your head, curl up and turn your ribs towards one knee as the other leg reaches out. Switch sides slowly. The turn comes from your waist, not your elbows." },
+  { name: "Shoulder bridge", kind: "reps", amount: 8, instructions: "Lie on your back, knees bent. Tilt your pelvis and peel your spine off the mat one bone at a time until your hips are up, then roll back down from the top of your back to your tailbone." },
+  { name: "Side-lying leg lifts", kind: "time", amount: 60, instructions: "Lie on one side, head on your arm, legs long and stacked. Lift the top leg to hip height and lower it slowly without letting your hips roll back. Switch sides halfway." },
+  { name: "Swimming", kind: "time", amount: 30, instructions: "Lie on your front, arms and legs long. Lift your head, arms and legs slightly and flutter opposite arm and leg in small, quick movements. Keep your neck long and breathe steadily." },
+  { name: "Swan", kind: "reps", amount: 6, instructions: "Lie on your front, hands under your shoulders. Press gently through your hands to lift your head and chest, keeping your hips on the mat, then lower slowly. Only go as high as feels comfortable for your lower back." },
+  { name: "Saw", kind: "reps", amount: 8, instructions: "Sit tall, legs wide, arms out to the sides. Turn to one side and reach your opposite hand past your little toe, as if sawing it off. Sit back up and turn the other way. Bend your knees if your hamstrings are tight." },
+  { name: "Spine stretch forward", kind: "reps", amount: 6, instructions: "Sit tall, legs straight and a little apart, arms forward. Breathe out and round forward from the top of your head, reaching for your feet, then roll back up to sitting." },
+  { name: "Child's pose", kind: "time", amount: 60, instructions: "Kneel, sit back on your heels and reach your arms forward. Breathe slowly." },
+];
+
+export const YOGA_ROUTINE: Omit<RoutineExercise, "id">[] = [
+  { name: "Seated breathing", kind: "time", amount: 60, instructions: "Sit cross-legged, on a cushion if your hips are tight. Sit tall, relax your shoulders and breathe slowly through your nose, letting the breath out be a little longer than the breath in." },
+  { name: "Cat-cow", kind: "time", amount: 60, instructions: "On all fours, alternate arching and rounding your back slowly with your breath." },
+  { name: "Downward dog", kind: "time", amount: 45, instructions: "From all fours, tuck your toes and lift your hips up and back into an upside-down V. Bend your knees as much as you need to keep your back long. Pedal your heels gently." },
+  { name: "Sun salutations", kind: "reps", amount: 4, instructions: "Stand tall, then reach up. Fold forward, half lift, then step back to a plank. Lower to the floor and lift into a low cobra, then push back to downward dog. Step forward, fold, and rise up to standing. One breath for each move." },
+  { name: "Warrior I and II", kind: "time", amount: 120, instructions: "Take a long step forward and bend your front knee over your ankle. Do both poses on one side, then switch sides." },
+  { name: "Triangle pose", kind: "time", amount: 60, instructions: "Feet wide, front foot turned out. Reach forward over your front leg, then lower that hand to your shin or a block and reach the other arm up. Keep both sides of your waist long. Switch sides halfway." },
+  { name: "Chair pose", kind: "time", amount: 30, instructions: "Feet together or hip-width apart, bend your knees and sit back as if into a chair. Reach your arms up beside your ears and keep your weight in your heels." },
+  { name: "Tree pose", kind: "time", amount: 60, instructions: "Stand on one leg and place the other foot on your inner calf or thigh, never on the knee. Hands at your chest or overhead. Fix your eyes on one spot. Switch legs halfway. Keep a hand on a wall if you need to." },
+  { name: "Low lunge", kind: "time", amount: 60, instructions: "Step one foot forward and lower the back knee to the mat. Ease your hips forward until you feel the front of the back hip, and reach your arms up if comfortable. Switch sides halfway." },
+  { name: "Pigeon pose", kind: "time", amount: 60, instructions: "From all fours, bring one knee forward behind your wrist and lay the shin across the mat, back leg long behind you. Stay upright or fold forward. Switch sides halfway. If your knee complains, lie on your back and cross one ankle over the other knee instead." },
+  { name: "Bridge pose", kind: "time", amount: 30, instructions: "Lie on your back, knees bent, feet flat. Press through your feet to lift your hips and hold, shoulders relaxed and arms long by your sides." },
+  { name: "Supine twist", kind: "time", amount: 60, instructions: "Lie on your back, knees bent, and let both knees fall slowly to one side, arms out wide and shoulders on the mat. Switch sides halfway." },
+  { name: "Final rest", kind: "time", amount: 60, instructions: "Lie on your back, legs long and arms by your sides, palms up. Let your whole body get heavy and breathe naturally." },
+];
+
+/*
+ * Breathwork: slow, paced breathing. The app paces each breath in, hold and breath out.
+ * No fast breathing or long breath holds. Stop and breathe normally if you feel dizzy.
+ */
+export interface BreathPattern {
+  inhale: number;
+  hold: number;
+  exhale: number;
+  /** Hold after breathing out. */
+  holdOut: number;
+}
+
+export const BREATHWORK: (Omit<RoutineExercise, "id"> & { pattern: BreathPattern; use: string })[] = [
+  { name: "Slow breathing", kind: "time", amount: 180, use: "Any time. About six breaths a minute.", pattern: { inhale: 5, hold: 0, exhale: 5, holdOut: 0 }, instructions: "Sit or lie comfortably. Breathe in through your nose as the circle grows and out as it shrinks, slow and smooth. Stop and breathe normally if you feel dizzy." },
+  { name: "Box breathing", kind: "time", amount: 180, use: "To steady yourself before something stressful.", pattern: { inhale: 4, hold: 4, exhale: 4, holdOut: 4 }, instructions: "Breathe in for four, hold for four, out for four, hold for four. Keep the holds relaxed, without straining. Stop and breathe normally if you feel dizzy." },
+  { name: "4-7-8 breathing", kind: "time", amount: 120, use: "In the evening, to wind down.", pattern: { inhale: 4, hold: 7, exhale: 8, holdOut: 0 }, instructions: "Breathe in through your nose for four, hold for seven, then breathe out slowly through your mouth for eight. If the hold is uncomfortable, shorten it. Stop and breathe normally if you feel dizzy." },
+];
+
+export function breathPatternFor(name: string): BreathPattern | null {
+  return BREATHWORK.find((b) => b.name === name)?.pattern ?? null;
+}
+
+const SLOW_BREATHING = BREATHWORK[0];
+const asExercise = ({ name, kind, amount, instructions }: Omit<RoutineExercise, "id">): Omit<RoutineExercise, "id"> => ({ name, kind, amount, instructions });
+
+/** Recovery: mobility, then a few minutes of slow breathing. */
+export const RECOVERY_ROUTINE: Omit<RoutineExercise, "id">[] = [...MOBILITY_ROUTINE, asExercise(SLOW_BREATHING)];
+/** Light days finish with two minutes of slow breathing after the stretch. */
+export const LIGHT_FINISH: Omit<RoutineExercise, "id"> = { ...asExercise(SLOW_BREATHING), amount: 120 };
+
 export const MODE_INFO = {
-  standard: { label: "Standard", note: "The full 15." },
-  light: { label: "Light", note: "Half the reps and time. Use it on busy or low-energy days." },
-  recovery: { label: "Recovery", note: "Five minutes of mobility. Use it when sore or after a hard session." },
+  standard: { label: "Strength", note: "The full 15." },
+  light: { label: "Strength, short", note: "Half the reps and time, with a breathing finish. For busy or low-energy days." },
+  recovery: { label: "Recovery", note: "Five minutes of mobility, then slow breathing. For sore days or after a hard session." },
+  pilates: { label: "Pilates", note: "Core, back and hips on the mat. Slow and controlled." },
+  "pilates-short": { label: "Pilates, short", note: "Half the Pilates, for a busy day." },
+  yoga: { label: "Yoga", note: "Flow, balance and stretch. Move with your breath." },
+  "yoga-short": { label: "Yoga, short", note: "Half the yoga, for a busy day." },
+  breathe: { label: "Breathwork", note: "A few minutes of paced breathing." },
 } as const;
+
+export const DAY_KINDS: { kind: DayKind; label: string }[] = [
+  { kind: "strength", label: "Strength" },
+  { kind: "pilates", label: "Pilates" },
+  { kind: "yoga", label: "Yoga" },
+  { kind: "recovery", label: "Recovery" },
+];
+
+/** The mode for a kind of day and whether it's the short version. Recovery has no short version. */
+export function modeFor(kind: DayKind, short: boolean): RoutineMode {
+  if (kind === "strength") return short ? "light" : "standard";
+  if (kind === "recovery") return "recovery";
+  return short ? `${kind}-short` : kind;
+}
+
+export function kindOf(mode: RoutineMode): DayKind | null {
+  if (mode === "standard" || mode === "light") return "strength";
+  if (mode === "pilates" || mode === "pilates-short") return "pilates";
+  if (mode === "yoga" || mode === "yoga-short") return "yoga";
+  if (mode === "recovery") return "recovery";
+  return null;
+}
+
+export const isShort = (mode: RoutineMode) => mode === "light" || mode.endsWith("-short");
 
 export const WORKOUT_CATEGORIES = [
   "HIIT",

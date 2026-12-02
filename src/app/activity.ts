@@ -58,7 +58,8 @@ export const totalMatches = (state: AppState, date: string) => activeMinutesBrea
  * The weekly activity goal, as in the UK Chief Medical Officers' guidelines (2019, refreshed 2026)
  * and WHO (2020): at least 150 minutes of moderate activity a week, where a vigorous minute counts
  * as two, plus muscle strengthening on at least two days. The daily 15 at standard counts as
- * vigorous and as strength; light and recovery modes count as moderate. For review by a PT.
+ * vigorous and as strength; short strength and Pilates count as moderate; yoga, recovery and breathwork
+ * as light. Pilates and yoga count as strength days (the NHS lists both as muscle strengthening: to check). For review by a PT.
  */
 export const WEEKLY_ACTIVITY_MINUTES = 150;
 export const STRENGTH_DAYS = 2;
@@ -81,10 +82,14 @@ export function countedOn(state: AppState, date: string): ActivityMinutes {
   let light = 0;
   let strength = false;
   if (day.daily15) {
-    // Standard mode is vigorous, unless it felt easy.
-    if ((r?.mode === "standard" || !r?.mode) && r?.feeling !== "easy") vigorous += day.daily15;
-    else moderate += day.daily15;
-    if (r?.mode !== "recovery") strength = true;
+    // Strength is vigorous, unless it felt easy. Pilates and short strength are moderate. Yoga, recovery
+    // (mobility and breathing) and breathwork are light: good for you, but not counted towards the 150.
+    const mode = r?.mode ?? "standard";
+    if (mode === "standard" && r?.feeling !== "easy") vigorous += day.daily15;
+    else if (mode === "standard" || mode === "light" || mode.startsWith("pilates")) moderate += day.daily15;
+    else light += day.daily15;
+    // Pilates and yoga work the muscles, so they count as strength days, as the daily 15 does.
+    if (mode !== "recovery" && mode !== "breathe") strength = true;
   }
   for (const w of workoutsOn(state, date)) {
     const m = w.durationMin || 0;

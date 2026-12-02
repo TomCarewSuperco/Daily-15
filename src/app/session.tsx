@@ -10,12 +10,13 @@ import { importWithReload } from "./components/ErrorBoundary";
  * bar with what's happening now; tapping the bar brings it back. Timers run off
  * the clock, so nothing is lost while it's out of sight.
  */
-type Active = { kind: "routine"; mode: RoutineMode } | { kind: "gym"; session: GymSession };
+type Active = { kind: "routine"; mode: RoutineMode; breath?: string } | { kind: "gym"; session: GymSession };
 
 interface SessionApi {
   active: Active | null;
   minimised: boolean;
-  startRoutine: (mode: RoutineMode) => void;
+  /** Start a routine. For breathwork on its own, `breath` names the pattern. */
+  startRoutine: (mode: RoutineMode, breath?: string) => void;
   startGym: (session: GymSession) => void;
   minimise: () => void;
   expand: () => void;
@@ -54,7 +55,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
     () => ({
       active,
       minimised,
-      startRoutine: (mode) => { setActive({ kind: "routine", mode }); setMinimised(false); },
+      startRoutine: (mode, breath) => { setActive({ kind: "routine", mode, breath }); setMinimised(false); },
       startGym: (session) => { setActive({ kind: "gym", session }); setMinimised(false); },
       minimise: () => setMinimised(true),
       expand: () => setMinimised(false),
@@ -72,7 +73,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
         <div className={minimised ? "hidden" : ""} key={active.kind === "routine" ? `routine-${active.mode}` : `gym-${active.session.name}`}>
           <Suspense fallback={null}>
             {active.kind === "routine" ? (
-              <RoutinePlayer mode={active.mode} onClose={end} minimised={minimised} onMinimise={() => setMinimised(true)} />
+              <RoutinePlayer mode={active.mode} breath={active.breath} onClose={end} minimised={minimised} onMinimise={() => setMinimised(true)} />
             ) : (
               <GymPlayer session={active.session} onClose={end} minimised={minimised} onMinimise={() => setMinimised(true)} />
             )}
@@ -86,7 +87,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
           aria-label="Return to workout"
         >
           <span className="min-w-0">
-            <span className="block text-[11px] uppercase tracking-widest opacity-70">{active.kind === "routine" ? "Your 15 in progress" : active.session.name}</span>
+            <span className="block text-[11px] uppercase tracking-widest opacity-70">{active.kind === "routine" ? (active.mode === "breathe" ? "Breathwork" : "Your 15 in progress") : active.session.name}</span>
             <span className="block truncate text-sm font-medium tabular-nums">{status || "Tap to return"}</span>
           </span>
           <ChevronUp className="h-5 w-5 shrink-0" />

@@ -17,6 +17,18 @@ import type { AppState, FocusGoal, Targets } from "./types";
 import { lifeStageOf } from "./pregnancy";
 import { formatLength } from "./units";
 import { STRENGTH_DAYS, weeklyActivity } from "./activity";
+import { kindOf } from "./data";
+
+/** How many days of each kind of 15 this week. */
+export function dayMix(state: AppState, days: string[]): Partial<Record<"strength" | "pilates" | "yoga" | "recovery", number>> {
+  const out: Partial<Record<"strength" | "pilates" | "yoga" | "recovery", number>> = {};
+  for (const d of days) {
+    const r = state.routineLogs[d];
+    const k = r?.finished ? kindOf(r.mode) : null;
+    if (k) out[k] = (out[k] ?? 0) + 1;
+  }
+  return out;
+}
 
 /*
  * Weekly review: rule-based coaching from the last seven complete days.
@@ -444,7 +456,11 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
       detail: `Add about ${fmt(gap)} a day. Without a commute, steps have to be planned: a 10-minute walk after a meal is about 1,000 steps and helps blood sugar too. Walking phone calls, a fixed walk at the same time each day, or parking further away all add up.`,
     });
   }
-  if (activeDays < 5) add(moreOf, { id: "active-days", priority: 55, text: `Active days: ${activeDays} of seven`, action: "Do my 15, even in light mode", detail: "Light or recovery mode counts. Aim for one more day next week." });
+  if (activeDays < 5) add(moreOf, { id: "active-days", priority: 55, text: `Active days: ${activeDays} of seven`, action: "Do my 15, even the short version", detail: "A short version, recovery or a few minutes of breathwork all count. Aim for one more day next week." });
+  // The mix of days: strength every day leaves no room to recover.
+  const mix = dayMix(state, days);
+  if ((mix.strength ?? 0) >= 5 && !mix.pilates && !mix.yoga && !mix.recovery)
+    add(moreOf, { id: "day-mix", priority: 30, text: `Strength on ${mix.strength} days, nothing gentler`, action: "Swap one 15 for yoga or Pilates", detail: "Muscles get stronger in the recovery between sessions. A yoga or Pilates day keeps the habit going and gives them time." });
   if ((losing || p.goal === "build-muscle" || p.goal === "strength" || older || menopause) && goal.strengthDays < (older || menopause ? STRENGTH_DAYS : 1)) {
     const why = menopause
       ? "Around the menopause bone density falls faster. Weights or bodyweight exercises on two days a week are the best protection for bone and muscle."
@@ -566,6 +582,8 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
   if (status === "on-track" && losing) win(95, "Weight trending down at a steady rate.");
   if (goal.counted >= goal.target) win(66, `${fmt(goal.counted)} activity minutes, over the ${goal.target}-minute weekly goal.`);
   if (goal.strengthDays >= STRENGTH_DAYS && strengthSessions < 2) win(48, `Strength on ${goal.strengthDays} days.`);
+  const kindsDone = (["strength", "pilates", "yoga", "recovery"] as const).filter((k) => mix[k]);
+  if (kindsDone.length >= 2) win(62, `A mixed week: ${kindsDone.map((k) => `${mix[k]} ${k}`).join(", ")}.`);
   if (activeDays === 7) win(80, "Active every day this week.");
   else if (activeDays >= 5) win(70, `Active on ${activeDays} of seven days.`);
   if (strengthSessions >= 2) win(60, `${strengthSessions} strength sessions.`);
