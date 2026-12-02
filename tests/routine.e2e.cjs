@@ -50,6 +50,11 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   ok("food choice saved for today", Object.values(st.intentions ?? {})[0]?.id === "late-snacks");
   await p.getByRole("navigation").getByRole("button", { name: "Workouts", exact: true }).click();
   ok("difficulty shows +1", (await p.getByText("+1", { exact: true }).count()) === 1);
+  ok("says the change starts tomorrow", (await p.getByText(/Today's done at Standard, 2 rounds\. \+1 and 2 rounds start tomorrow/).count()) === 1);
+  await p.getByRole("button", { name: "See tomorrow's" }).click();
+  ok("tomorrow's list shown at the new level", (await p.getByRole("button", { name: "Show today's" }).count()) === 1 && (await p.getByRole("checkbox", { checked: true }).count()) === 0);
+  await p.screenshot({ path: OUT + "/routine-tomorrow.png" });
+  await p.getByRole("button", { name: "Show today's" }).click();
   await p.screenshot({ path: OUT + "/routine-workouts.png", fullPage: true });
   // Stretching steps through four moves as the timer runs.
   const ctx2 = await b.newContext({ viewport: { width: 390, height: 844 } });

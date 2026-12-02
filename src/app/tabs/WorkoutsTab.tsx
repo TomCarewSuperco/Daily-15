@@ -3,7 +3,7 @@ import { ArrowLeftRight, ChevronDown, Moon, Pencil, Play, Plus, Star, Trash2, Tr
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { cardioBests, formatDay, formatPace, personalBests, restAdvice, todayKey } from "../calc";
+import { addDays, cardioBests, formatDay, formatPace, personalBests, restAdvice, todayKey } from "../calc";
 import { DEFAULT_ROUTINE, MODE_INFO, stepsFor, SUBSTITUTES } from "../data";
 import { NumField } from "../components/Field";
 import { fmtAmount, routineFor } from "../components/RoutinePlayer";
@@ -63,11 +63,15 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
 
   const settings = settingsOf(state);
   // A finished day keeps the settings it was done with; changes made afterwards show from tomorrow.
-  const list = routineFor(state.routine, mode, settingsForDay(state, today, mode), today);
+  const daySettings = settingsForDay(state, today, mode);
+  const changedAfter = mode === "standard" && !!log?.finished && log.mode === mode && (daySettings.level !== settings.level || daySettings.rounds !== settings.rounds);
+  const [showTomorrow, setShowTomorrow] = useState(false);
+  const tomorrowView = changedAfter && showTomorrow;
+  const list = tomorrowView ? routineFor(state.routine, mode, settings, addDays(today, 1)) : routineFor(state.routine, mode, daySettings, today);
   const minutes = estimateMinutes(list);
   const setSettings = (patch: Partial<RoutineSettings>) => update((s) => ({ ...s, routineSettings: { ...settingsOf(s), ...patch } }));
   const stage = lifeStageOf(state.profile);
-  const done = new Set(log?.mode === mode ? log.completedIds : []);
+  const done = new Set(log?.mode === mode && !tomorrowView ? log.completedIds : []);
   const advice = restAdvice(state);
   const pbs = useMemo(() => personalBests(state.workouts), [state.workouts]);
   const cardio = useMemo(() => cardioBests(state.workouts), [state.workouts]);
@@ -146,7 +150,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
               <span>Difficulty</span>
               <div className="flex items-center gap-2">
                 <button className="h-8 w-8 rounded-full bg-card disabled:opacity-40" disabled={settings.level <= MIN_LEVEL} onClick={() => setSettings({ level: settings.level - 1 })} aria-label="Easier">−</button>
-                <span className="w-16 text-center tabular-nums">{settings.level === 0 ? "Standard" : settings.level > 0 ? `+${settings.level}` : settings.level}</span>
+                <span className="w-16 text-center tabular-nums">{levelLabel(settings.level)}</span>
                 <button className="h-8 w-8 rounded-full bg-card disabled:opacity-40" disabled={settings.level >= MAX_LEVEL} onClick={() => setSettings({ level: settings.level + 1 })} aria-label="Harder">+</button>
               </div>
             </div>
@@ -156,13 +160,21 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
             </label>
           </div>
         )}
+        {changedAfter && (
+          <p className="mb-3 rounded-lg bg-[hsl(var(--note))] p-2.5 text-xs">
+            {`Today's done at ${levelLabel(daySettings.level)}, ${daySettings.rounds} ${daySettings.rounds === 1 ? "round" : "rounds"}. ${levelLabel(settings.level)} and ${settings.rounds} ${settings.rounds === 1 ? "round" : "rounds"} start tomorrow. `}
+            <button className="font-medium underline underline-offset-2" onClick={() => setShowTomorrow((t) => !t)}>
+              {showTomorrow ? "Show today's" : "See tomorrow's"}
+            </button>
+          </p>
+        )}
         {advice && mode === "standard" && <p className="mb-3 rounded-lg bg-muted p-2 text-xs">{advice}</p>}
 
         <ul className="divide-y">
           {list.map((e) => (
             <li key={e.id} className="py-2">
               <div className="flex items-center gap-3">
-                <Checkbox checked={done.has(e.id)} onCheckedChange={() => toggle(e.id)} aria-label={`Mark ${e.name} done`} className="h-5 w-5" />
+                <Checkbox checked={done.has(e.id)} disabled={tomorrowView} onCheckedChange={() => toggle(e.id)} aria-label={`Mark ${e.name} done`} className="h-5 w-5" />
                 <button className="flex flex-1 items-center justify-between text-left" onClick={() => setExpanded(expanded === e.id ? null : e.id)}>
                   <span className={done.has(e.id) ? "text-muted-foreground line-through" : ""}>
                     {e.name}
@@ -470,4 +482,8 @@ function SwapDialog({ exercise, onClose, onPick }: { exercise: RoutineExercise |
       </DialogContent>
     </Dialog>
   );
+}
+
+function levelLabel(level: number): string {
+  return level === 0 ? "Standard" : level > 0 ? `+${level}` : String(level);
 }
