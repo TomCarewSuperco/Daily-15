@@ -165,7 +165,7 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest opacity-80">Today's 15</p>
             <p className="font-display mt-1.5 text-3xl">
-              {routine?.finished ? "Done. The rest is yours." : restToday ? "Rest day." : routine?.completedIds.length ? "Halfway there." : "Ready when you are."}
+              {routine?.finished ? (new Date().getHours() >= 17 || new Date().getHours() < 4 ? "Done. Enjoy your evening." : "Done. The rest is yours.") : restToday ? "Rest day." : routine?.completedIds.length ? "Halfway there." : "Ready when you are."}
             </p>
             <p className="mt-1 text-sm opacity-70">
               {routine?.finished

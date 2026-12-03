@@ -222,3 +222,22 @@ test("swaps are remembered: swapped in comes up more, swapped out less, and lead
   const bridgeNames = new Set(Array.from({ length: 40 }, (_, n) => buildRoutine(DEFAULT_ROUTINE, "standard", s2, addDays(DAY, n)).find((e) => e.id === "bridge")!.name));
   assert.ok(bridgeNames.has("Lying leg raises"), [...bridgeNames].join(", "));
 });
+
+test("the session summary adds rounds together; the finish line fits the time of day", async () => {
+  const { sessionSummary, finishLine } = await import("../../src/app/routine");
+  const s = sessionSummary({
+    done: {
+      squat: { name: "Air squats", kind: "reps", amount: 7 },
+      plank: { name: "Plank", kind: "time", amount: 30 },
+      "squat~r2": { name: "Air squats", kind: "reps", amount: 15 },
+      "plank~r2": { name: "Plank", kind: "time", amount: 30 },
+    },
+    weights: { "Air squats": 8 },
+  });
+  assert.deepEqual(s.rows[0], { name: "Air squats", kind: "reps", sets: [7, 15], total: 22, kg: 8 });
+  assert.equal(s.rows[1].total, 60);
+  assert.equal(s.reps, 22);
+  assert.match(finishLine(8), /rest of the day/);
+  assert.match(finishLine(19), /evening/);
+  assert.match(finishLine(23), /bed/);
+});

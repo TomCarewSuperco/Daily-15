@@ -19,7 +19,7 @@ import type { Intent } from "../nav";
 import { useDaily15 } from "../store";
 import { ExerciseDemo } from "../demos/ExerciseDemo";
 import { exerciseWarning, lifeStageOf } from "../pregnancy";
-import { baseForShown, estimateMinutes, MAX_LEVEL, MAX_ROUNDS, MIN_LEVEL, settingsOf, shownAmount, settingsForDay } from "../routine";
+import { baseForShown, estimateMinutes, sessionSummary, MAX_LEVEL, MAX_ROUNDS, MIN_LEVEL, settingsOf, shownAmount, settingsForDay } from "../routine";
 import { Switch } from "@/components/ui/switch";
 import type { DayKind, RoutineExercise, RoutineMode, RoutineSettings } from "../types";
 
@@ -410,7 +410,9 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
               <li key={r.date} className="flex items-center justify-between py-2 text-sm">
                 <div>
                   <div className="font-medium">Your 15 · {MODE_INFO[r.mode].label}</div>
-                  <div className="text-xs text-muted-foreground">{formatDay(r.date)}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {[formatDay(r.date), r.seconds ? `${Math.round(r.seconds / 60)} min` : null, sessionSummary(r).reps ? `${sessionSummary(r).reps} reps` : null].filter(Boolean).join(" · ")}
+                  </div>
                 </div>
                 <span className="text-xs text-[hsl(var(--d15-done))]">Complete</span>
               </li>

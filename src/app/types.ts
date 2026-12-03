@@ -96,6 +96,8 @@ export interface RoutineLog {
   weights?: Record<string, number>;
   /** The difficulty, rounds and per-exercise bias the day was done with, so changes made afterwards start tomorrow. */
   settings?: Pick<RoutineSettings, "level" | "rounds" | "bias">;
+  /** What was done on each exercise, by exercise id: reps counted (or the target, if not counted), or seconds. */
+  done?: Record<string, { name: string; kind: "reps" | "time"; amount: number }>;
   /** Other sessions finished the same day after the main one, such as breathwork in the evening. */
   extras?: RoutineMode[];
 }

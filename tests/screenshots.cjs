@@ -63,7 +63,8 @@ const SIZES = [
     await tab("Home");
     await p.getByRole("button", { name: "Start", exact: true }).click();
     await p.getByText(/· 1 of /).waitFor();
-    for (let i = 0; i < 40 && !(await p.getByText("That's your 15.").count()); i++) await p.getByRole("button", { name: /Mark done|^Done$/ }).click();
+    for (let i = 0; i < 40 && !(await p.getByRole("heading", { name: "What you did" }).count()); i++) await p.getByRole("button", { name: /Mark done|^Done$/ }).click();
+    await p.getByRole("button", { name: "Finish" }).click();
     await p.getByText("That's your 15.").waitFor();
     await p.waitForTimeout(1600);
     await shot(7, "finish");

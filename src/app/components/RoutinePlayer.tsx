@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { breathPatternFor, MODE_INFO, stepsFor } from "../data";
 import { BreathPacer } from "./BreathPacer";
 import { suggestedIntentions } from "../intentions";
-import { MAX_ROUNDS, TARGET_MINUTES, breathworkSession, buildRoutine, mainOnce, proposeAfter, settingsForDay, settingsOf, shownAmount, swapOptions, rotates, recordSwap, toggleHidden, hiddenOptions, type Proposal } from "../routine";
+import { MAX_ROUNDS, TARGET_MINUTES, breathworkSession, finishLine, sessionSummary, type SummaryRow, buildRoutine, mainOnce, proposeAfter, settingsForDay, settingsOf, shownAmount, swapOptions, rotates, recordSwap, toggleHidden, hiddenOptions, type Proposal } from "../routine";
 import type { Feeling, RoutineSettings } from "../types";
 import { addDays, todayKey } from "../calc";
 import { useDaily15 } from "../store";
@@ -184,7 +184,10 @@ export function RoutinePlayer({ mode, breath, onClose, minimised = false, onMini
     const kg = settings.weights?.[ex.name];
     const weights = kg ? { ...(prev?.mode === mode ? prev?.weights : undefined), [ex.name]: kg } : prev?.mode === mode ? prev?.weights : undefined;
     const extras = [...(prev?.extras ?? []), ...replacedBreath];
-    const entry = { ...(prev?.mode === mode ? prev : {}), date: today, mode, completedIds: [...ids], finished: finished || (prev?.mode === mode && !!prev?.finished), seconds, startedAt, ...(extras.length ? { extras } : {}), ...(weights ? { weights } : {}), ...(finished ? { settings: snapshot } : {}) };
+    // What was actually done: reps counted, or the target if not counted; seconds on the clock.
+    const actual = ex.kind === "reps" ? (reps > 0 ? reps : ex.amount) : left > 0 && left < ex.amount ? ex.amount - left : ex.amount;
+    const doneMap = { ...(prev?.mode === mode ? prev?.done : undefined), [ex.id]: { name: ex.name, kind: ex.kind, amount: actual } };
+    const entry = { ...(prev?.mode === mode ? prev : {}), date: today, mode, completedIds: [...ids], finished: finished || (prev?.mode === mode && !!prev?.finished), seconds, startedAt, done: doneMap, ...(extras.length ? { extras } : {}), ...(weights ? { weights } : {}), ...(finished ? { settings: snapshot } : {}) };
     update((s) => ({ ...s, routineLogs: { ...s.routineLogs, [today]: entry } }));
     if (finishedNow) {
       setFinishedScreen(true);
@@ -462,6 +465,8 @@ function FinishScreen({ mode, extra, onClose }: { mode: RoutineMode; extra?: boo
   const [feeling, setFeeling] = useState<Feeling | null>(null);
   // The earned moment: the session screen turns full red and the quarter becomes a smile.
   const [celebrating, setCelebrating] = useState(true);
+  // First what you did, exercise by exercise, then the smile.
+  const [summarising, setSummarising] = useState(true);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [choice, setChoice] = useState(0);
   // Per-exercise tweaks on top of the proposal, e.g. push-ups up faster than the rest.
@@ -482,7 +487,7 @@ function FinishScreen({ mode, extra, onClose }: { mode: RoutineMode; extra?: boo
     setFeeling(f);
     const logs = Object.values({ ...state.routineLogs, [today]: { ...state.routineLogs[today], feeling: f } }).sort((a, b) => a.date.localeCompare(b.date));
     update((s) => ({ ...s, routineLogs: { ...s.routineLogs, [today]: { ...s.routineLogs[today], feeling: f } } }));
-    setProposal(mode === "standard" && premium ? proposeAfter(f, settings, logs, seconds || undefined) : null);
+    setProposal(mode === "standard" && premium ? proposeAfter(f, settings, logs, seconds && seconds >= 120 ? seconds : undefined) : null);
     setChoice(0);
   };
 
@@ -518,13 +523,42 @@ function FinishScreen({ mode, extra, onClose }: { mode: RoutineMode; extra?: boo
       </div>
     );
   }
+  if (summarising) {
+    const { rows, reps } = sessionSummary(log);
+    const unit = (r: SummaryRow, n: number) => (r.kind === "reps" ? `${n}` : fmtAmount({ kind: "time", amount: n }));
+    return (
+      <div className="fixed inset-0 z-50 mx-auto flex max-w-md flex-col bg-background px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
+        <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-primary"><QuarterMark size={18} />{MODE_INFO[mode].label}</p>
+        <h2 className="mt-2 text-4xl">What you did</h2>
+        <p className="mt-1 text-muted-foreground">
+          {[log?.seconds ? fmtDuration(log.seconds) : null, reps ? `${reps} reps` : null, `${rows.length} exercises`].filter(Boolean).join(" · ")}
+        </p>
+        <ul className="mt-4 min-h-0 flex-1 divide-y overflow-y-auto" aria-label="Session summary">
+          {rows.map((r) => (
+            <li key={`${r.name}-${r.kind}`} className="flex items-baseline justify-between gap-3 py-2.5">
+              <span className="min-w-0">
+                {r.name}
+                {r.kg ? <span className="text-sm text-muted-foreground"> · {r.kg} kg</span> : null}
+              </span>
+              <span className="shrink-0 text-right tabular-nums">
+                {r.sets.length > 1 && <span className="text-sm text-muted-foreground">{r.sets.map((n) => unit(r, n)).join(" + ")} = </span>}
+                <span className="font-medium">{r.kind === "reps" ? `${r.total} reps` : fmtAmount({ kind: "time", amount: r.total })}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {rows.some((r) => r.kind === "reps") && <p className="mt-2 text-xs text-muted-foreground">Reps you counted with the tap counter, otherwise the target.</p>}
+        <Button className="mt-4 h-12 w-full rounded-full" onClick={() => setSummarising(false)}>Finish</Button>
+      </div>
+    );
+  }
   if (celebrating) {
     const startMinute = log?.startedAt ? new Date(log.startedAt).getMinutes() : new Date().getMinutes();
     return (
       <div className="fixed inset-0 z-50 mx-auto flex max-w-md flex-col items-center justify-center bg-signal px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))] text-center text-white">
         <Smile size={190} startMinute={startMinute} minutes={(log?.seconds ?? 900) / 60} />
         <h2 className="mt-8 text-5xl">That's your 15.</h2>
-        <p className="mt-3 text-xl font-medium">The rest of the day is yours.</p>
+        <p className="mt-3 text-xl font-medium">{finishLine(new Date().getHours())}</p>
         <Button className="mt-10 h-12 w-full max-w-xs rounded-full bg-electric text-base text-white hover:bg-electric/90" onClick={() => setCelebrating(false)}>
           Done
         </Button>

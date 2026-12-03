@@ -307,3 +307,32 @@ export function proposeAfter(feeling: Feeling, current: RoutineSettings, recentL
   }
   return null;
 }
+
+export interface SummaryRow {
+  name: string;
+  kind: "reps" | "time";
+  /** Each set or round, in order. */
+  sets: number[];
+  total: number;
+  kg?: number;
+}
+
+/** A session's exercises, rounds added together: 'Push-ups, 12 + 12 = 24 reps'. In the order first done. */
+export function sessionSummary(log: Pick<RoutineLog, "done" | "weights"> | undefined): { rows: SummaryRow[]; reps: number } {
+  const rows: SummaryRow[] = [];
+  for (const d of Object.values(log?.done ?? {})) {
+    let row = rows.find((r) => r.name === d.name && r.kind === d.kind);
+    if (!row) rows.push((row = { name: d.name, kind: d.kind, sets: [], total: 0, ...(log?.weights?.[d.name] ? { kg: log.weights[d.name] } : {}) }));
+    row.sets.push(d.amount);
+    row.total += d.amount;
+  }
+  return { rows, reps: rows.filter((r) => r.kind === "reps").reduce((t, r) => t + r.total, 0) };
+}
+
+/** The line under the smile, for the time of day it's done. */
+export function finishLine(hour: number): string {
+  if (hour >= 4 && hour < 12) return "The rest of the day is yours.";
+  if (hour < 17 && hour >= 12) return "The rest of the afternoon is yours.";
+  if (hour < 21 && hour >= 17) return "Done for today. The evening's yours.";
+  return "Done before bed. Sleep well.";
+}
