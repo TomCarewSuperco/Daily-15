@@ -64,6 +64,49 @@ export function dishUnitsFor(name: string): FoodUnit[] {
   return [];
 }
 
+/*
+ * Fish and seafood the way they're bought and served: fillets and steaks for white and oily fish,
+ * a wing for skate, tins for tinned fish, single prawns and scallops, a bowl of mussels. Weights are
+ * the edible part, typical UK supermarket sizes (estimates). Fillets and steaks get small and large too.
+ */
+function fishUnits(n: string): FoodUnit[] {
+  if (/^skate/.test(n)) return [u("wing", 180)];
+  if (/canned|tinned/.test(n)) {
+    if (/^tuna/.test(n)) return [u("tin, drained", 110, "tins, drained"), u("half tin", 55, "half tins")];
+    if (/^salmon/.test(n)) return [u("small tin", 105, "small tins"), u("large tin", 210, "large tins")];
+    if (/^sardines/.test(n)) return [u("sardine", 25), u("tin", 90)];
+    if (/^anchov/.test(n)) return [u("anchovy", 4, "anchovies"), u("tin", 30)];
+    if (/^crab/.test(n)) return [u("tin", 120), u("tablespoon", 20)];
+    if (/^shrimp/.test(n)) return [u("tablespoon", 20), u("tin", 120)];
+  }
+  if (/dried/.test(n) && /prawn|shrimp|squid/.test(n)) return [u("tablespoon", 8)];
+  if (/^salmon, smoked \(cold/.test(n)) return [u("slice", 20), u("pack", 100)];
+  if (/^prawns, king/.test(n)) return [u("king prawn", 15), u("handful (6 prawns)", 90, "handfuls")];
+  if (/^prawns/.test(n)) return [u("handful", 60), u("pack", 150)];
+  if (/^shrimp/.test(n)) return [u("tablespoon", 20), u("handful", 50)];
+  if (/^langoustine/.test(n)) return [u("langoustine", 20)];
+  if (/^scallop/.test(n)) return [u("scallop", 25), u("starter (3 scallops)", 75, "starters")];
+  if (/^mussels/.test(n)) return [u("main bowl", 250), u("starter bowl", 120)];
+  if (/^(cockles|whelks|winkles)/.test(n)) return [u("tablespoon", 20), u("pot", 100)];
+  if (/^lobster/.test(n)) return [u("half lobster", 150, "half lobsters"), u("whole lobster", 300, "whole lobsters")];
+  if (/^crab, (brown|white)/.test(n)) return [u("tablespoon", 20), u("pot", 100)];
+  if (/^crab/.test(n)) return [u("dressed crab", 100, "dressed crabs")];
+  if (/goujons/.test(n)) return [u("goujon", 20), u("portion", 120)];
+  if (/^sardines/.test(n)) return [u("sardine", 50)];
+  if (/^(sprats|whitebait)/.test(n)) return [u("portion", 100), u("handful", 50)];
+  if (/^bombay duck|^salted fish, chinese/.test(n)) return [u("piece", 20)];
+  if (/^(cod, dried|white fish, dried)/.test(n)) return [u("portion", 100)];
+  if (/^(swordfish|tuna|halibut|turbot)/.test(n)) return [u("steak", 150)];
+  if (/^(kippers|bloater)/.test(n)) return [u("kipper fillet", 100)];
+  if (/^(herring|mackerel|mullet|sardine)/.test(n)) return [u("fillet", 80)];
+  if (/^(bass|lemon sole|plaice|flounder|red snapper|trout, brown)/.test(n)) return [u("fillet", 100)];
+  if (/^eel/.test(n)) return [u("portion", 100)];
+  if (/^(salmon|trout)/.test(n)) return [u("fillet", 120)];
+  if (/^(monkfish)/.test(n)) return [u("portion", 150)];
+  // Cod, haddock, coley, hake, pollock, pangasius, whiting, hoki, catfish.
+  return [u("fillet", 140)];
+}
+
 export function unitsFor(name: string, unit: "g" | "ml", fiveADay: FiveADayKind | null, group = ""): FoodUnit[] {
   const n = name.toLowerCase();
   if (unit === "ml") {
@@ -279,7 +322,7 @@ export function unitsFor(name: string, unit: "g" | "ml", fiveADay: FiveADayKind 
   if (/^ice cream/.test(n)) return [u("scoop", 60)];
   if (/^sauce|\bsauce\b|^dips?\b|horseradish|piccalilli|salad cream|gravy|ketchup|mayonnaise|dressing|chutney|pickle|relish/.test(n)) return [u("tablespoon", 15)];
   if (group.startsWith("M")) return [u("portion", 120)];
-  if (group.startsWith("J")) return [u("fillet or portion", 130)];
+  if (group.startsWith("J")) return fishUnits(n);
 
   if (/lemon juice|lime juice/.test(n)) return [u("tablespoon", 15)];
   if (fiveADay === "juice") return [u("glass", 150)];

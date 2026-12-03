@@ -949,7 +949,39 @@ const APP_VALUES = new Set(["Lager", "Lager, premium"]);
  * a fillet, a pie, a medium apple) also gets a small (about three quarters) and a large (about a third
  * more). Spoons, slices, drinks and named packs are left alone.
  */
-const SIZEABLE = /^(medium |)(portion|bowl|plate|fillet|fillet or portion|steak|chop|burger|pie|pasty|wrap|burrito|piece|cookie|bun|bagel|crumpet|thigh|drumstick|bar|pot|kiev|fish cake|hash brown|taco|crepe|bird|breast|leg|bao|pretzel|swirl|pastry|teacake|quesadilla|serving|banana|apple|orange|pear|onion|potato|sweet potato|carrot|tomato|parsnip|sausage|burger patty|chicken breast|pork chop|lamb chop)s?$/;
+const SIZEABLE = /^(medium |)(portion|bowl|plate|fillet|fillet or portion|steak|chop|burger|pie|pasty|wrap|burrito|piece|cookie|bun|bagel|crumpet|thigh|drumstick|bar|pot|kiev|fish cake|hash brown|taco|crepe|bird|breast|leg|wing|kipper fillet|bao|pretzel|swirl|pastry|teacake|quesadilla|serving|banana|apple|orange|pear|onion|potato|sweet potato|carrot|tomato|parsnip|sausage|burger patty|chicken breast|pork chop|lamb chop)s?$/;
+export type UnitRow = { kind: "sizes"; base: string; items: { i: number; size: string }[] } | { kind: "one"; i: number };
+
+/**
+ * How to lay out a food's measures: a unit with a small or large version becomes one row of
+ * small, regular and large, in size order; everything else stays a single choice.
+ */
+export function unitLayout(units: FoodUnit[]): UnitRow[] {
+  const used = new Set<number>();
+  const rows: UnitRow[] = [];
+  units.forEach((x, i) => {
+    if (used.has(i)) return;
+    const base = x.name.replace(/^(small|large|medium|regular) /, "");
+    const find = (size: string) => units.findIndex((y, j) => !used.has(j) && y.name === `${size} ${base}`);
+    const plain = units.findIndex((y, j) => !used.has(j) && (y.name === base || y.name === `medium ${base}` || y.name === `regular ${base}`));
+    const small = find("small");
+    const large = find("large");
+    if (plain < 0 || (small < 0 && large < 0)) {
+      used.add(i);
+      rows.push({ kind: "one", i });
+      return;
+    }
+    const items = [
+      ...(small >= 0 ? [{ i: small, size: "small" }] : []),
+      { i: plain, size: "regular" },
+      ...(large >= 0 ? [{ i: large, size: "large" }] : []),
+    ];
+    items.forEach((it) => used.add(it.i));
+    rows.push({ kind: "sizes", base, items });
+  });
+  return rows;
+}
+
 export function withSizes(units: FoodUnit[], unit: "g" | "ml" | "serving"): FoodUnit[] {
   if (unit !== "g" || units.length === 0) return units;
   if (units.some((x) => /\b(small|large|mini|giant|half|thick|regular|big)\b/.test(x.name))) return units;

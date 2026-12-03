@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { scaleNutrients, sumNutrients, uid } from "../calc";
-import { extrasFor, FOOD_DB, formatQty, type FoodItem, type FoodUnit } from "../foods";
+import { extrasFor, FOOD_DB, formatQty, unitLayout, type FoodItem, type FoodUnit } from "../foods";
 import { useDaily15 } from "../store";
 import { COFID_CREDIT, correctQuery, dishUnitsFor, householdUnitsFor, loadCofid, loadCofidByCode, matchesAll, searchFoods, sumComponents, type Row } from "../cofid";
 import { CUISINES, MEALS_OUT, SIZES, type EatingOutMeal } from "../eatingOut";
@@ -439,18 +439,43 @@ export function PortionPicker({ pending, setPending }: { pending: Pending; setPe
       <StylePicker pending={pending} setPending={setPending} />
       {(pending.units.length > 1 || pending.baseUnit !== "serving") && (
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Measure">
-          {pending.units.map((u, i) => (
-            <button
-              key={u.name}
-              role="radio"
-              aria-checked={pending.unitIdx === i}
-              onClick={() => chooseUnit(i)}
-              className={`rounded-full border px-3 py-1.5 text-sm ${pending.unitIdx === i ? "border-foreground bg-foreground text-background" : "bg-card"}`}
-            >
-              {u.name}
-              {pending.baseUnit !== "serving" && <span className="opacity-60"> {u.g} {pending.baseUnit}</span>}
-            </button>
-          ))}
+          {unitLayout(pending.units).map((row) =>
+            row.kind === "sizes" ? (
+              // Small, regular and large of the same thing, side by side in size order.
+              <div key={row.base} className="flex w-full items-center gap-2">
+                <span className="w-[30%] shrink-0 text-sm leading-tight first-letter:uppercase">{row.base}</span>
+                <div className="grid flex-1 gap-1 rounded-full border bg-card p-0.5" style={{ gridTemplateColumns: `repeat(${row.items.length}, minmax(0, 1fr))` }}>
+                  {row.items.map(({ i, size }) => {
+                    const u = pending.units[i];
+                    return (
+                      <button
+                        key={u.name}
+                        role="radio"
+                        aria-checked={pending.unitIdx === i}
+                        aria-label={`${u.name} ${u.g} ${pending.baseUnit}`}
+                        onClick={() => chooseUnit(i)}
+                        className={`rounded-full px-2 py-1 text-sm leading-tight ${pending.unitIdx === i ? "bg-foreground text-background" : ""}`}
+                      >
+                        <span className="block first-letter:uppercase">{size}</span>
+                        <span className="block text-xs opacity-60">{u.g} {pending.baseUnit}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <button
+                key={pending.units[row.i].name}
+                role="radio"
+                aria-checked={pending.unitIdx === row.i}
+                onClick={() => chooseUnit(row.i)}
+                className={`rounded-full border px-3 py-1.5 text-sm ${pending.unitIdx === row.i ? "border-foreground bg-foreground text-background" : "bg-card"}`}
+              >
+                {pending.units[row.i].name}
+                {pending.baseUnit !== "serving" && <span className="opacity-60"> {pending.units[row.i].g} {pending.baseUnit}</span>}
+              </button>
+            ),
+          )}
           {pending.baseUnit !== "serving" && (
             <button
               role="radio"

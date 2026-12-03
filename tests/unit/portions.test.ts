@@ -77,3 +77,19 @@ test("whole vegetables are measured as served, not by the spoon", () => {
   assert.equal(first("Curly kale, boiled in unsalted water", "DG", "fv").name, "serving spoon");
   assert.equal(first("Peas, boiled in unsalted water", "DG", "fv").name, "heaped tablespoon");
 });
+
+test("fish come by the fillet, wing, steak or tin, and sizes sit in order", async () => {
+  const { unitsFor } = await import("../../src/app/cofid");
+  const { unitLayout, withSizes } = await import("../../src/app/foods");
+  const skate = withSizes(unitsFor("Skate, grilled", "g", null, "JA"), "g");
+  assert.equal(skate[0].name, "wing");
+  assert.equal(unitsFor("Cod, flesh only, baked", "g", null, "JA")[0].name, "fillet");
+  assert.equal(unitsFor("Halibut, flesh only, grilled", "g", null, "JA")[0].name, "steak");
+  assert.equal(unitsFor("Tuna, canned in brine, drained", "g", null, "JC")[0].name, "tin, drained");
+  assert.equal(unitsFor("Mussels, purchased cooked", "g", null, "JK")[0].name, "main bowl");
+  assert.ok(!unitsFor("Plaice, flesh only, baked", "g", null, "JA").some((x) => /or portion/.test(x.name)));
+  const rows = unitLayout(skate);
+  assert.equal(rows.length, 1);
+  assert.deepEqual(rows[0].kind === "sizes" && rows[0].items.map((x) => x.size), ["small", "regular", "large"]);
+  assert.equal(rows[0].kind === "sizes" && skate[rows[0].items[1].i].name, "wing", "regular stays the default");
+});
