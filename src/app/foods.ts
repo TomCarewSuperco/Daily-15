@@ -1,5 +1,6 @@
 import type { FiveADayKind, Nutrients } from "./types";
 import CURATED from "./data/curated.json";
+import { pluralOf } from "./plural";
 
 /** A household measure for a food, such as one large egg = 60 g. */
 export interface FoodUnit {
@@ -30,8 +31,8 @@ export interface FoodItem extends Nutrients {
   cofid?: string;
 }
 
-const u = (name: string, g: number, plural = `${name}s`): FoodUnit => ({ name, plural, g });
-const uh = (name: string, g: number, hint: string, plural = `${name}s`): FoodUnit => ({ name, plural, g, hint });
+const u = (name: string, g: number, plural = pluralOf(name)): FoodUnit => ({ name, plural, g });
+const uh = (name: string, g: number, hint: string, plural = pluralOf(name)): FoodUnit => ({ name, plural, g, hint });
 
 /*
  * Meat by the piece as it's sold, in cooked weight of the part you eat (bone out). Steaks are sold by

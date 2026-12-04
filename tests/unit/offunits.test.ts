@@ -26,3 +26,12 @@ test("beer from a listing: bottle, pint and half pint in ml, with alcohol units"
   const wine = unitsFromOff({ name: "Rioja", packG: 750, quantity: "75cl", liquid: true, drink: "wine" });
   assert.equal(wine[0].g, 175);
 });
+
+test("a multipack is measured by one item, and a small bottle needs no glass", () => {
+  const u = unitsFromOff({ name: "Crodino Non-Alcoholic Spritz", packG: 700, quantity: "4 × 17,5 cl", liquid: true });
+  assert.deepEqual(u.map((x) => [x.name, x.g]), [["bottle or can (17.5 cl)", 175]]);
+  const crisps = unitsFromOff({ name: "Ready salted crisps", packG: 150, quantity: "6 x 25 g" });
+  assert.equal(crisps[0].name, "pack (25 g)");
+  const big = unitsFromOff({ name: "Lemonade", packG: 1000, quantity: "1 l", liquid: true });
+  assert.equal(big.find((x) => x.name === "glass")?.plural, "glasses");
+});

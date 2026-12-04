@@ -1,6 +1,7 @@
 import type { FoodItem, FoodUnit } from "./foods";
 import { FOOD_DB, withSizes } from "./foods";
 import type { FiveADayKind } from "./types";
+import { pluralOf } from "./plural";
 
 /*
  * Full CoFID 2021 list (about 2,650 foods), loaded on first search so it
@@ -11,7 +12,7 @@ export const COFID_CREDIT = "UK food data from McCance and Widdowson's The Compo
 
 export type Row = [string, string, string, number, number | null, number | null, number | null, number | null, number | null, number | null, number | null, FiveADayKind | null, number | null, "g" | "ml"];
 
-const u = (name: string, g: number, plural = `${name}s`): FoodUnit => ({ name, plural, g });
+const u = (name: string, g: number, plural = pluralOf(name)): FoodUnit => ({ name, plural, g });
 
 /*
  * Typical portions so people don't have to weigh. Weights are typical UK
