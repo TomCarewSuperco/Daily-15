@@ -1,5 +1,5 @@
 import type { FoodItem, FoodUnit } from "./foods";
-import { FOOD_DB, withSizes } from "./foods";
+import { checkedUnits, FOOD_DB, withSizes } from "./foods";
 import type { FiveADayKind } from "./types";
 import { pluralOf } from "./plural";
 
@@ -481,7 +481,7 @@ export function loadCofid(): Promise<FoodItem[]> {
         name,
         per: 100,
         unit,
-        units: withSizes(unitsFor(name, unit, fiveADay, group), unit),
+        units: checkedUnits(name) ?? withSizes(unitsFor(name, unit, fiveADay, group), unit),
         typical: 100,
         kcal,
         protein: protein ?? 0,

@@ -1,5 +1,6 @@
 import type { FiveADayKind, Nutrients } from "./types";
 import CURATED from "./data/curated.json";
+import MEASURES from "./data/measures.json";
 import { pluralOf } from "./plural";
 
 /** A household measure for a food, such as one large egg = 60 g. */
@@ -1073,6 +1074,16 @@ export function withSizes(units: FoodUnit[], unit: "g" | "ml" | "serving"): Food
   return [...units, { name: `small ${base}`, plural: `small ${basePlural}`, g: r5(main.g * 0.75) }, { name: `large ${base}`, plural: `large ${basePlural}`, g: r5(main.g * 1.35) }];
 }
 
+/*
+ * Measures checked food by food (src/app/data/measures.json): how each is eaten, served or sold
+ * in the UK, with typical weights. They replace the measures the naming rules would give.
+ */
+const CHECKED = MEASURES as Record<string, [string, number, string?][]>;
+export function checkedUnits(name: string): FoodUnit[] | null {
+  const m = CHECKED[name];
+  return m ? m.map(([n, g, plural]) => ({ name: n, plural: plural ?? pluralOf(n), g })) : null;
+}
+
 export const FOOD_DB: FoodItem[] = [...BASE, ...GENERATED].map((f) => {
   const x = EXTRA[f.name];
   const caffeine = CAFFEINE[f.name] ?? f.caffeine;
@@ -1100,7 +1111,8 @@ export const FOOD_DB: FoodItem[] = [...BASE, ...GENERATED].map((f) => {
       ...(c.abv ? { abv: c.abv } : {}),
     };
   }
-  return { ...item, units: withSizes(item.units, item.unit) };
+  const checked = checkedUnits(item.name);
+  return { ...item, units: checked ?? withSizes(item.units, item.unit) };
 });
 
 /** 5 a day portions, alcohol units and caffeine for an amount in grams or millilitres. */
