@@ -199,3 +199,9 @@ test("drinks in the UK database are measured in millilitres, powders in grams", 
   assert.equal(liquidUnit("Instant drinks powder, chocolate", "PAA", "g"), "g");
   assert.equal(liquidUnit("Gravy instant granules, made up with water", "WY", "g"), "ml");
 });
+
+test("two words that a name writes as one still find it", () => {
+  assert.equal(searchFoods(FOOD_DB, "oat cake", 1)[0]?.name, "Oatcakes");
+  assert.equal(searchFoods(FOOD_DB, "oat cakes", 1)[0]?.name, "Oatcakes");
+  assert.equal(searchFoods(FOOD_DB, "rice cake", 1)[0]?.name, "Rice cakes");
+});

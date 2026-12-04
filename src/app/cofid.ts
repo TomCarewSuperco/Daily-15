@@ -676,6 +676,12 @@ export function searchFoods(foods: FoodItem[], query: string, limit = 15): FoodI
   if (!words.length) return [];
   const strict = rank(foods, words, words.length);
   if (strict.length) return strict.slice(0, limit);
+  // Two words that names write as one ('oat cake' for oatcakes, 'pan cake').
+  for (let i = 0; i + 1 < words.length; i++) {
+    const joined = [...words.slice(0, i), words[i] + words[i + 1], ...words.slice(i + 2)];
+    const found = rank(foods, joined, joined.length);
+    if (found.length) return found.slice(0, limit);
+  }
   // A mistyped word: search again with it corrected.
   const fixed = correctQuery(query, foods);
   if (fixed !== fold(query).split(/\s+/).join(" ")) {
