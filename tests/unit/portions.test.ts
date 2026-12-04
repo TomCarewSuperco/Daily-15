@@ -121,3 +121,10 @@ test("polenta offers the ways it's eaten", async () => {
   assert.ok(v!.options.length >= 6);
   assert.equal(v!.options.find((o) => o.label === "Soft, with water")!.food.kcal, 68);
 });
+
+test("stewed and canned fruit by the bowl, never a ladle of stew", () => {
+  const pears = unitsFor("Pears, average, stewed with sugar", "g", null, "F");
+  assert.deepEqual(pears.map((x) => x.name).slice(0, 2), ["pear", "bowl"]);
+  assert.ok(!unitsFor("Rhubarb, stems only, stewed with sugar", "g", null, "FA").some((x) => /ladle|takeaway/.test(x.name)));
+  assert.ok(unitsFor("Peaches, canned in juice, whole contents", "g", null, "FA").some((x) => x.name === "half can"));
+});

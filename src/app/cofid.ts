@@ -244,6 +244,14 @@ export function unitsFor(name: string, unit: "g" | "ml", fiveADay: FiveADayKind 
   if (/canned,? in tomato sauce|ravioli/.test(n)) return [u("half can", 200, "half cans")];
   if (/^jam tarts?/.test(n)) return [u("tart", 35)];
   if (/^bacon rashers/.test(n)) return [u("rasher", /streaky/.test(n) ? 15 : 25)];
+  // Cooked and canned fruit: by the bowl or spoon, with the 80 g that counts as one of your 5 a day.
+  // A baked apple or a stewed pear is often one fruit. Weights are estimates.
+  if (group.startsWith("F") && /stewed|baked|poached|canned|compote/.test(n) && !/^[^,]*(juice|drink|pie|crumble)/.test(n)) {
+    if (/^apples, cooking, baked/.test(n)) return [u("baked apple", 180), u("5-a-day portion", 80)];
+    if (/^pears/.test(n)) return [u("pear", 120), u("bowl", 150), u("5-a-day portion", 80)];
+    if (/canned/.test(n)) return [u("bowl", 120), u("half can", 200, "half cans"), u("5-a-day portion", 80)];
+    return [u("bowl", 150), u("tablespoon", 30), u("5-a-day portion", 80)];
+  }
   // Fruit and veg people count (fresh, not dried, stewed or canned).
   if (!/dried|stewed|canned|juice|puree|pur\u00e9e/.test(n)) {
   if (/^apples, eating/.test(n)) return [u("apple", 150), u("5-a-day portion", 80)];
