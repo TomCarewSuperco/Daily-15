@@ -2555,6 +2555,18 @@
   "salt": 0.0,
   "abv": null
  },
+ "Mulled wine, homemade with brandy": {
+  "code": "17-812",
+  "kcal": 155,
+  "protein": 0.3,
+  "carbs": 20.2,
+  "fat": 0.2,
+  "fibre": 0.4,
+  "satFat": 0.1,
+  "sugars": 20.2,
+  "salt": 0.01,
+  "abv": 13.9
+ },
  "Gin and tonic": {
   "code": "mix",
   "kcal": 51,

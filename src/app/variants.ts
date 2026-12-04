@@ -207,6 +207,14 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    key: "mulled", title: "Mulled wine", question: MADE, usual: 0,
+    options: [
+      ["Shop-bought", "Mulled wine, shop-bought"],
+      ["Homemade", "Mulled wine, homemade"],
+      ["Homemade, with brandy", "Mulled wine, homemade with brandy"],
+    ],
+  },
+  {
     key: "polenta", title: "Polenta", question: MADE, usual: 0,
     options: [
       ["Soft, with water", "Polenta, soft, made with water"],
@@ -340,6 +348,7 @@ const ALIASES: [RegExp, string][] = [
   [/^Sausages, premium/, "Premium pork sausage, grilled"],
   [/^Sausages, pork, reduced fat/, "Reduced-fat pork sausage, grilled"],
   [/^Sausages, beef/, "Beef sausage, grilled"],
+  [/^Wine, mulled wine, homemade/, "Mulled wine, homemade with brandy"],
   [/^Polenta, hydrated/, "Polenta, soft, made with water"],
   [/^Salami$/, "Salami, pre-sliced"],
   [/^Chorizo$/, "Chorizo, sliced"],

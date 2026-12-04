@@ -556,6 +556,10 @@ const BASE: FoodItem[] = [
   // a hot toddy is 25 ml whisky, 2 tsp honey and hot water to 200 ml; eggnog is homemade with rum or brandy.
   food("Mulled cider", "ml", 58, 0, 8.5, 0, 0, [u("mug", 250), u("glass", 200)]),
   food("Mulled wine, shop-bought", "ml", 110, 0.1, 12, 0, 0, [u("mug", 200), u("glass", 175)]),
+  // Homemade without spirit: red wine with about 5 g sugar per 100 ml, a little diluted by fruit and water.
+  food("Mulled wine, homemade", "ml", 96, 0.1, 7.5, 0, 0, [u("mug", 200), u("glass", 175)]),
+  // CoFID 17-812, whose recipe includes brandy (13.9%).
+  food("Mulled wine, homemade with brandy", "ml", 155, 0.3, 20.2, 0.2, 0.4, [u("mug", 200), u("glass", 175)]),
   food("Hot toddy", "ml", 45, 0, 4.5, 0, 0, [u("mug", 200)]),
   food("Eggnog, with rum or brandy", "ml", 175, 4, 13, 7.5, 0, [u("glass", 150), u("small glass", 100)]),
   // Popular beers by brand: averages of UK labels and brewers' figures, with their strength.
@@ -767,6 +771,7 @@ const EXTRA: Record<string, Extra> = {
   Tequila: [0, 0, 0, null, 40.2],
   "Mulled cider": [0, 8.5, 0.01, null, 4.5],
   "Mulled wine, shop-bought": [0, 12, 0.01, null, 9],
+  "Mulled wine, homemade": [0, 7.5, 0.01, null, 11],
   "Hot toddy": [0, 4.5, 0, null, 5],
   "Eggnog, with rum or brandy": [4.4, 13, 0.1, null, 5],
   "Chicken and mushroom pie, homemade": [4.3, 2, 0.25],
