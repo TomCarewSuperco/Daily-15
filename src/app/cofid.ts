@@ -33,6 +33,8 @@ export function householdUnitsFor(name: string): FoodUnit[] {
   const n = fold(name);
   if (/yog(h)?urt|skyr|quark|fromage frais|cottage cheese|creme fraiche|soured cream|labneh/.test(n)) return [u("heaped tablespoon", 30), u("level tablespoon", 15)];
   if (/hummus|houmous|guacamole|tzatziki|taramasalata|\bdip\b|salsa|pesto/.test(n)) return [u("tablespoon", 30)];
+  // Cereals before spreads and syrups: golden syrup porridge is a bowl.
+  if (/\boats\b|porridge|oat so simple|granola|muesli|cereal|\bflakes\b|\bbran\b/.test(n)) return [u("bowl", 40), u("tablespoon", 10)];
   if (/(peanut|nut|almond|cashew|hazelnut|chocolate) (butter|spread)|nutella|biscoff spread|\bjam\b|marmalade|honey|syrup|lemon curd/.test(n)) return [u("teaspoon", 7), u("tablespoon", 20)];
   if (/\bmustard\b/.test(n)) return [u("teaspoon", 5)];
   if (/mayonnaise|\bmayo\b|ketchup|sauce|dressing|relish|chutney|vinaigrette/.test(n)) return [u("tablespoon", 15)];
@@ -42,7 +44,6 @@ export function householdUnitsFor(name: string): FoodUnit[] {
   if (/butter|spread|margarine/.test(n)) return [u("thin spread", 5), u("spread", 10), u("thick spread", 15), u("knob", 10)];
   if (/\bcream\b/.test(n) && !/ice cream|cream cracker|cream egg/.test(n)) return [u("tablespoon", 15)];
   if (/protein powder|whey|\bprotein\b.*powder/.test(n)) return [u("scoop", 30)];
-  if (/\boats\b|porridge|granola|muesli|cereal|\bflakes\b|\bbran\b/.test(n)) return [u("bowl", 40), u("tablespoon", 10)];
   if (/\bsugar\b/.test(n)) return [u("teaspoon", 4)];
   // Dried meat snacks come in small bags; a 100 g 'serving' is several bags.
   if (/bilton|jerky|meat snack|meat stick/.test(n)) return [u("handful", 15), u("snack bag", 30)];

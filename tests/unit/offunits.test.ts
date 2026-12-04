@@ -31,7 +31,16 @@ test("a multipack is measured by one item, and a small bottle needs no glass", (
   const u = unitsFromOff({ name: "Crodino Non-Alcoholic Spritz", packG: 700, quantity: "4 × 17,5 cl", liquid: true });
   assert.deepEqual(u.map((x) => [x.name, x.g]), [["bottle or can (17.5 cl)", 175]]);
   const crisps = unitsFromOff({ name: "Ready salted crisps", packG: 150, quantity: "6 x 25 g" });
-  assert.equal(crisps[0].name, "pack (25 g)");
+  assert.equal(crisps[0].name, "bag (25 g)");
   const big = unitsFromOff({ name: "Lemonade", packG: 1000, quantity: "1 l", liquid: true });
   assert.equal(big.find((x) => x.name === "glass")?.plural, "glasses");
+});
+
+test("the product's form decides its measures, whatever it's made of", () => {
+  const bar = unitsFromOff({ name: "Organix carrot cake oats bars", packG: 138, quantity: "6x23g" });
+  assert.deepEqual(bar.map((x) => [x.name, x.g]), [["bar (23 g)", 23]]);
+  const oats = unitsFromOff({ name: "Crunchy Oats & Honey", servingG: 42, packG: 420, quantity: "420 g" });
+  assert.ok(!oats.some((x) => x.name === "teaspoon"), "honey is a flavour here");
+  const fish = unitsFromOff({ name: "Mackerel in Olive Oil", packG: 125, quantity: "125 g" });
+  assert.ok(!fish.some((x) => /spoon/.test(x.name)));
 });

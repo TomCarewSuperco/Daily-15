@@ -36,6 +36,27 @@ function drinkUnits(p: { packG?: number | null; quantity?: string | null; drink?
   return units;
 }
 
+/*
+ * What the product is, from the last form word in its name: 'carrot cake oat bars' is a bar,
+ * whatever it's made of. A form decides the measures, so a bar is never offered by the bowl.
+ * Default weights are typical single items (estimates) for when the listing gives none.
+ */
+type Form = { one: string; plural: string; g: number };
+const FORMS: [RegExp, Form][] = [
+  [/\b(bars?|flapjacks?|traybakes?)\b/g, { one: "bar", plural: "bars", g: 35 }],
+  [/\b(biscuits?|cookies?|oatcakes?|crackers?|digestives?|rice cakes?|crispbreads?|breaks|thins)\b/g, { one: "biscuit", plural: "biscuits", g: 12 }],
+  [/\b(crisps|popcorn|puffs|pretzels|tortilla chips|hula hoops|quavers|wotsits|skips)\b/g, { one: "bag", plural: "bags", g: 25 }],
+  [/\b(bites|energy balls|protein balls)\b/g, { one: "pack", plural: "packs", g: 30 }],
+  [/\b(muffins?|croissants?|pastr(y|ies)|brownies?|doughnuts?|donuts?|buns?|scones?)\b/g, { one: "piece", plural: "pieces", g: 70 }],
+];
+export function formOf(name: string): Form | null {
+  const n = name.toLowerCase();
+  let best: Form | null = null;
+  let at = -1;
+  for (const [re, f] of FORMS) for (const m of n.matchAll(re)) if (m.index! > at) [best, at] = [f, m.index!];
+  return best;
+}
+
 export function unitsFromOff(listing: { name: string; servingG?: number | null; packG?: number | null; quantity?: string | null; liquid?: boolean; drink?: string }): FoodUnit[] {
   const p = onePerPack(listing);
   if (p.liquid || p.drink) return drinkUnits(p);
@@ -44,9 +65,20 @@ export function unitsFromOff(listing: { name: string; servingG?: number | null; 
   const singlePack = !!p.packG && p.packG > 0 && p.packG <= 60;
   // Listings often put '100 g' (the nutrition basis) in the serving field; a serving bigger than the pack can't be right.
   const servingOk = !!p.servingG && !(p.packG && p.servingG > p.packG);
+  const form = formOf(p.name);
+  if (form) {
+    // One item first: the pack when it is one, else the label's serving, else a typical item.
+    const label = p.quantity && /\d\s*(g|kg|ml|cl|l)\b/i.test(p.quantity) ? p.quantity : `${p.packG} g`;
+    if (singlePack) units.push({ name: `${form.one} (${label})`, plural: `${form.plural} (${label})`, g: p.packG! });
+    else if (servingOk && p.servingG! <= 80) units.push({ name: "serving", plural: "servings", g: p.servingG! });
+    else units.push({ name: form.one, plural: form.plural, g: form.g });
+    if (p.packG && !singlePack && p.packG <= 500 && form.one !== "bar") units.push({ name: `pack (${label})`, plural: `packs (${label})`, g: p.packG });
+    return units;
+  }
   if (singlePack) units.push({ name: `pack (${p.quantity ?? `${p.packG} g`})`, plural: `packs (${p.quantity ?? `${p.packG} g`})`, g: p.packG! });
   if (servingOk && !(singlePack && p.servingG === p.packG)) units.push({ name: "serving", plural: "servings", g: p.servingG! });
-  units.push(...householdUnitsFor(p.name));
+  // The food itself, before any flavour: 'oats & honey' is oats, 'mackerel in olive oil' is mackerel.
+  units.push(...householdUnitsFor(p.name.split(/\s(?:&|and|with|in)\s/i)[0]));
   // Meals and sides in a pack (a pouch, a tray) are often shared: offer half and whole.
   if (p.packG && p.packG > 0 && !singlePack) {
     if (p.packG >= 150 && !units.length) units.push({ name: "half pack", plural: "half packs", g: Math.round(p.packG / 2) });
