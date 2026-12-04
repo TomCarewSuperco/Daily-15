@@ -207,6 +207,17 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    key: "polenta", title: "Polenta", question: MADE, usual: 0,
+    options: [
+      ["Soft, with water", "Polenta, soft, made with water"],
+      ["Soft, with milk", "Polenta, soft, made with semi-skimmed milk"],
+      ["Soft, butter and Parmesan", "Polenta, soft, with butter and Parmesan"],
+      ["Grilled or fried slices", "Polenta, grilled or fried slices"],
+      ["Chips, baked", "Polenta chips, baked"],
+      ["Chips, fried", "Polenta chips, fried"],
+    ],
+  },
+  {
     key: "mince", title: "Beef mince", question: "How much fat?", usual: 1,
     options: [
       ["5% (extra lean)", "Beef mince 5% fat, cooked"],
@@ -329,6 +340,7 @@ const ALIASES: [RegExp, string][] = [
   [/^Sausages, premium/, "Premium pork sausage, grilled"],
   [/^Sausages, pork, reduced fat/, "Reduced-fat pork sausage, grilled"],
   [/^Sausages, beef/, "Beef sausage, grilled"],
+  [/^Polenta, hydrated/, "Polenta, soft, made with water"],
   [/^Salami$/, "Salami, pre-sliced"],
   [/^Chorizo$/, "Chorizo, sliced"],
   [/^Salami snack$/, "Salami snack stick"],

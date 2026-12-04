@@ -751,7 +751,7 @@ function rank(foods: FoodItem[], words: string[], need: number, fuzzy = false): 
     if (/\b(latte|cappuccino|cortado|macchiato|mocha|flat white|americano|hot chocolate|tea with|coffee with|chai|matcha)\b/.test(name) && !/latte|cappuccino|cortado|macchiato|mocha|flat|americano|chocolate|tea|coffee|chai|matcha/.test(qtext)) score -= 8;
     if (/coated|covered/.test(name) && !/coated|covered|chocolate|raisin|nut|almond|peanut/.test(qtext)) score -= 15;
     if (/\b(chocolate|kefir|shake)\b/.test(name) && !/chocolate|kefir|shake/.test(qtext)) score -= 10;
-    if (/\bporridge\b/.test(name) && !/porridge|oat/.test(qtext)) score -= 10;
+    if (/\b(porridge|polenta)\b/.test(name) && !/porridge|oat|polenta|cornmeal/.test(qtext)) score -= 10;
     // Dishes that merely contain the vegetable come after the vegetable itself.
     if (/\b(layer|bake|pie|casserole|curry|soup|sandwich|in cheese sauce|stuffed|fritters|with eggs|rolls?)\b/.test(name) && !/layer|bake|pie|casserole|curry|soup|sandwich|cheese|stuffed|fritter|egg|roll/.test(qtext)) score -= 15;
     if (/\b(dressing|frozen)\b/.test(name) && !/dressing|frozen/.test(qtext) && /yogurt|milk|cream/.test(qtext)) score -= 25;

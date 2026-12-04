@@ -112,3 +112,12 @@ test("meat: fat eaten by default, with trimmed versions on the portion screen; s
   assert.deepEqual(fatLevel("Lamb, rack of, lean, roasted"), { key: "Lamb, rack of, roasted", level: "trimmed" });
   assert.equal(fatLevel("Beef, mince, raw, extra lean").level, "eaten", "extra lean mince is its own food");
 });
+
+test("polenta offers the ways it's eaten", async () => {
+  const { variantsFor } = await import("../../src/app/variants");
+  const v = variantsFor("Polenta, hydrated, raw");
+  assert.ok(v, "CoFID polenta joins the group");
+  assert.equal(v!.options[v!.current].food.name, "Polenta, soft, made with water");
+  assert.ok(v!.options.length >= 6);
+  assert.equal(v!.options.find((o) => o.label === "Soft, with water")!.food.kcal, 68);
+});

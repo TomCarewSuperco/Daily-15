@@ -2531,6 +2531,30 @@
   "salt": 0.18,
   "abv": null
  },
+ "Polenta, soft, made with water": {
+  "code": "11-905",
+  "kcal": 68,
+  "protein": 1.9,
+  "carbs": 15.2,
+  "fat": 0.4,
+  "fibre": 1.7,
+  "satFat": 0.1,
+  "sugars": 0.0,
+  "salt": 1.35,
+  "abv": null
+ },
+ "Polenta, dry (cornmeal)": {
+  "code": "11-011",
+  "kcal": 368,
+  "protein": 9.4,
+  "carbs": 73.1,
+  "fat": 3.3,
+  "fibre": 2.2,
+  "satFat": null,
+  "sugars": null,
+  "salt": 0.0,
+  "abv": null
+ },
  "Gin and tonic": {
   "code": "mix",
   "kcal": 51,

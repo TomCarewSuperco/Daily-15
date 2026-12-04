@@ -301,6 +301,16 @@ const BASE: FoodItem[] = [
   food("Mashed potato, with milk", "g", 71, 2, 16, 0.3, 1.4, [u("portion", 180), u("serving spoon", 90), u("heaped tablespoon", 45)]),
   food("Mashed potato, with olive oil", "g", 124, 1.7, 16.5, 6.1, 1.5, [u("portion", 180), u("serving spoon", 90), u("heaped tablespoon", 45)]),
   food("Mashed potato, with butter and cream", "g", 192, 1.7, 14, 14.7, 1.3, [u("portion", 180), u("serving spoon", 90), u("heaped tablespoon", 45)]),
+  // Polenta. Soft with water is CoFID 11-905. The others are the app's estimates built from it:
+  // milk swaps the water for semi-skimmed; butter and Parmesan add 5 g of each per 100 g;
+  // set slices are firmer (less water) and take up about 5 g of oil per 100 g when fried or grilled.
+  food("Polenta, soft, made with water", "g", 68, 1.9, 15.2, 0.4, 1.7, [u("portion", 200), u("serving spoon", 100)]),
+  food("Polenta, soft, made with semi-skimmed milk", "g", 106, 4.8, 19.1, 1.8, 1.7, [u("portion", 200), u("serving spoon", 100)]),
+  food("Polenta, soft, with butter and Parmesan", "g", 118, 3.5, 13.7, 6, 1.5, [u("portion", 200), u("serving spoon", 100)]),
+  food("Polenta, grilled or fried slices", "g", 135, 2.4, 20, 5.8, 2.1, [u("slice", 60), u("portion (3 slices)", 180, "portions")]),
+  food("Polenta chips, baked", "g", 170, 3.5, 25, 6, 2.4, [u("side portion", 100), u("portion", 150)]),
+  food("Polenta chips, fried", "g", 230, 3, 25, 13, 2.3, [u("side portion", 100), u("portion", 150)]),
+  food("Polenta, dry (cornmeal)", "g", 368, 9.4, 73.1, 3.3, 2.2, [u("portion, dry", 60, "portions, dry")]),
   food("Oven chips", "g", 200, 3.2, 30, 7, 2.5, [u("side portion", 100), u("portion", 150), u("large portion", 250)]),
   // Ways of cooking chips and roast potatoes. Air-fried values are the app's estimates:
   // boiled potato (CoFID 13-490) losing about a fifth of its water, plus about 2 g of oil per 100 g.
@@ -762,6 +772,11 @@ const EXTRA: Record<string, Extra> = {
   "Mashed potato, with milk": [0.15, 1.3, 0.1],
   "Mashed potato, with olive oil": [0.9, 0.8, 0.1],
   "Mashed potato, with butter and cream": [9.2, 0.8, 0.2],
+  "Polenta, soft, made with semi-skimmed milk": [1.1, 3.9, 0.1],
+  "Polenta, soft, with butter and Parmesan": [3.6, 0.1, 0.3],
+  "Polenta, grilled or fried slices": [0.8, 0.2, 0.3],
+  "Polenta chips, baked": [1.2, 0.3, 0.6],
+  "Polenta chips, fried": [1.5, 0.3, 0.6],
   "Egg, poached": [2.9, 0, 0.4],
   "Oven chips": [0.7, 0.5, 0.3],
   "Balsamic glaze": [0, 45, 0.1],
