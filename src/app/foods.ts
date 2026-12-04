@@ -551,6 +551,13 @@ const BASE: FoodItem[] = [
   food("Lager", "ml", 33, 0.3, 2.5, 0, 0, [u("pint", 568), u("can", 440), u("bottle", 330), u("large bottle", 620)]),
   food("Lager, premium", "ml", 41, 0.4, 3, 0, 0, [u("pint", 568), u("can", 440), u("bottle", 330), u("large bottle", 620)]),
   food("Cider", "ml", 36, 0, 2.6, 0, 0, [u("pint", 568), u("can", 440), u("bottle", 500)]),
+  // Hot and festive drinks: the app's estimates from typical UK recipes and labels.
+  // Mulled cider about 4.5% with 8 g sugar per 100 ml; shop-bought mulled wine about 9% with 12 g;
+  // a hot toddy is 25 ml whisky, 2 tsp honey and hot water to 200 ml; eggnog is homemade with rum or brandy.
+  food("Mulled cider", "ml", 58, 0, 8.5, 0, 0, [u("mug", 250), u("glass", 200)]),
+  food("Mulled wine, shop-bought", "ml", 110, 0.1, 12, 0, 0, [u("mug", 200), u("glass", 175)]),
+  food("Hot toddy", "ml", 45, 0, 4.5, 0, 0, [u("mug", 200)]),
+  food("Eggnog, with rum or brandy", "ml", 175, 4, 13, 7.5, 0, [u("glass", 150), u("small glass", 100)]),
   // Popular beers by brand: averages of UK labels and brewers' figures, with their strength.
   food("Peroni Nastro Azzurro lager", "ml", 43, 0.4, 3.2, 0, 0, [u("bottle", 330), u("pint", 568), u("can", 440), u("large bottle", 620)]),
   food("Peroni Nastro Azzurro 0.0% lager", "ml", 19, 0.3, 4.1, 0, 0, [u("bottle", 330), u("pint", 568), u("can", 440), u("large bottle", 620)]),
@@ -758,6 +765,10 @@ const EXTRA: Record<string, Extra> = {
   "Cheese straws": [17.5, 1.6, 2.44],
   "Cheese-flavoured crackers": [10, 4, 2.1],
   Tequila: [0, 0, 0, null, 40.2],
+  "Mulled cider": [0, 8.5, 0.01, null, 4.5],
+  "Mulled wine, shop-bought": [0, 12, 0.01, null, 9],
+  "Hot toddy": [0, 4.5, 0, null, 5],
+  "Eggnog, with rum or brandy": [4.4, 13, 0.1, null, 5],
   "Chicken and mushroom pie, homemade": [4.3, 2, 0.25],
   "Steak pie, individual": [7.9, 1.2, 0.86],
   "Steak and kidney pie, homemade": [6.1, 0.6, 0.52],

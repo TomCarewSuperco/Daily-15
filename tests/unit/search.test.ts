@@ -205,3 +205,9 @@ test("two words that a name writes as one still find it", () => {
   assert.equal(searchFoods(FOOD_DB, "oat cakes", 1)[0]?.name, "Oatcakes");
   assert.equal(searchFoods(FOOD_DB, "rice cake", 1)[0]?.name, "Rice cakes");
 });
+
+test("mulled drinks are found and counted as alcohol", () => {
+  const cider = searchFoods(FOOD_DB, "mulled cider", 1)[0];
+  assert.equal(cider?.name, "Mulled cider");
+  assert.ok((cider?.abv ?? 0) > 0);
+});

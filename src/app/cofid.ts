@@ -170,6 +170,7 @@ export function unitsFor(name: string, unit: "g" | "ml", fiveADay: FiveADayKind 
     if (/^milk\b|^milk,/.test(n)) return [u("glass", 200), u("splash", 30, "splashes"), u("mug", 250)];
     if (/cola|lemonade|carbonated|energy drink/.test(n)) return [u("can", 330), u("glass", 250)];
     if (/vermouth|sherry|^port\b|martini/.test(n)) return [u("measure", 50)];
+    if (/mulled/.test(n)) return [u("mug", 200), u("glass", 175)];
     if (/^wine/.test(n)) return [u("medium glass", 175), u("large glass", 250)];
     if (/^spirits|^gin|^vodka|^whisky|^rum|^brandy/.test(n)) return [u("single", 25), u("double", 50)];
     return [u("glass", 175)];
