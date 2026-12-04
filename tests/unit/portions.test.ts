@@ -128,3 +128,12 @@ test("stewed and canned fruit by the bowl, never a ladle of stew", () => {
   assert.ok(!unitsFor("Rhubarb, stems only, stewed with sugar", "g", null, "FA").some((x) => /ladle|takeaway/.test(x.name)));
   assert.ok(unitsFor("Peaches, canned in juice, whole contents", "g", null, "FA").some((x) => x.name === "half can"));
 });
+
+test("checked measures replace the naming rules", async () => {
+  const { loadCofid } = await import("../../src/app/cofid");
+  const all = await loadCofid();
+  const get = (n: string) => all.find((f) => f.name === n)!;
+  assert.equal(get("Mince pies, retail").units[0].g, 60);
+  assert.equal(get("Milk bread, homemade").unit, "g");
+  assert.ok(!get("Treacle tart, homemade").units.some((u) => /spoon/.test(u.name)));
+});

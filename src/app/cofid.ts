@@ -460,8 +460,10 @@ export function sumComponents(rows: Map<string, Row>, parts: [string, number][],
  * near enough the same for these.
  */
 export function liquidUnit(name: string, group: string, unit: "g" | "ml"): "g" | "ml" {
-  if (unit === "ml") return "ml";
   const n = name.toLowerCase();
+  // Eaten, not drunk, though their names mention milk, juice or making up.
+  if (/^milk bread|canned in juice|^lollies|instant dessert|potato powder.*made up|cereal.*(made up|cooked)|porridge/.test(n)) return "g";
+  if (unit === "ml") return "ml";
   if (/made up with/.test(n)) return "ml";
   if (/powder|granules|\bdry\b|concentrate|cordial, undiluted|tablets?/.test(n)) return "g";
   if (group.startsWith("Q") || group.startsWith("P")) return "ml";

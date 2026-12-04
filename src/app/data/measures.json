@@ -1,1 +1,8415 @@
-{}
+{
+"Porridge oats, dry": [
+[
+"portion (one bowl)",
+40,
+"portions"
+],
+[
+"sachet",
+27,
+"sachets"
+],
+[
+"large portion",
+55,
+"large portions"
+],
+[
+"tablespoon",
+10,
+"tablespoons"
+]
+],
+"Strawberries": [
+[
+"strawberry",
+12,
+"strawberries"
+],
+[
+"handful (about 7)",
+80,
+"handfuls"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Plain (dark) chocolate": [
+[
+"square",
+10,
+"squares"
+],
+[
+"quarter bar",
+25,
+"quarter bars"
+],
+[
+"bar",
+100,
+"bars"
+]
+],
+"Tomato soup, cream of": [
+[
+"bowl",
+300,
+"bowls"
+],
+[
+"mug",
+250,
+"mugs"
+],
+[
+"half tin",
+200,
+"half tins"
+],
+[
+"tin",
+400,
+"tins"
+]
+],
+"Peri peri chicken": [
+[
+"quarter chicken",
+150,
+"quarter chickens"
+],
+[
+"half chicken",
+300,
+"half chickens"
+],
+[
+"wing",
+30,
+"wings"
+]
+],
+"Cola": [
+[
+"can",
+330,
+"cans"
+],
+[
+"glass",
+250,
+"glasses"
+],
+[
+"bottle",
+500,
+"bottles"
+]
+],
+"Diet cola": [
+[
+"can",
+330,
+"cans"
+],
+[
+"glass",
+250,
+"glasses"
+],
+[
+"bottle",
+500,
+"bottles"
+]
+],
+"Ginger beer": [
+[
+"can",
+330,
+"cans"
+],
+[
+"glass",
+250,
+"glasses"
+],
+[
+"bottle",
+500,
+"bottles"
+]
+],
+"Beer, bitter": [
+[
+"pint",
+568,
+"pints"
+],
+[
+"half pint",
+284,
+"half pints"
+],
+[
+"bottle",
+500,
+"bottles"
+]
+],
+"Guinness Draught stout": [
+[
+"pint",
+568,
+"pints"
+],
+[
+"can",
+440,
+"cans"
+],
+[
+"half pint",
+284,
+"half pints"
+],
+[
+"bottle",
+330,
+"bottles"
+]
+],
+"Agar, dried": [
+[
+"teaspoon",
+2,
+"teaspoons"
+],
+[
+"tablespoon (flakes)",
+5,
+"tablespoons"
+]
+],
+"Agar, dried, soaked and drained": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"portion",
+50,
+"portions"
+]
+],
+"Alfalfa sprouts, raw": [
+[
+"handful",
+15,
+"handfuls"
+],
+[
+"sandwich topping",
+10,
+"sandwich toppings"
+]
+],
+"Almonds, flaked and ground": [
+[
+"tablespoon",
+8,
+"tablespoons"
+],
+[
+"handful",
+20,
+"handfuls"
+]
+],
+"Apples, cooking, stewed with sugar, flesh only": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"heaped tablespoon",
+40,
+"heaped tablespoons"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Apples, cooking, stewed without sugar, flesh only": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"heaped tablespoon",
+40,
+"heaped tablespoons"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Apricots, dried, stewed with sugar": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"heaped tablespoon",
+40,
+"heaped tablespoons"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Apricots, dried, stewed without sugar": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"heaped tablespoon",
+40,
+"heaped tablespoons"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Apricots, stewed with sugar": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"heaped tablespoon",
+40,
+"heaped tablespoons"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Apricots, stewed without sugar": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"heaped tablespoon",
+40,
+"heaped tablespoons"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Apricots, dried": [
+[
+"apricot",
+8,
+"apricots"
+],
+[
+"5-a-day portion (about 4)",
+30,
+"5-a-day portions"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Apricots, ready-to-eat, semi-dried": [
+[
+"apricot",
+8,
+"apricots"
+],
+[
+"5-a-day portion (about 4)",
+30,
+"5-a-day portions"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Artichoke, globe, boiled, weighed as served": [
+[
+"globe artichoke",
+220,
+"globe artichokes"
+],
+[
+"half artichoke",
+110,
+"half artichokes"
+]
+],
+"Aubergine, fried in butter": [
+[
+"slice",
+20,
+"slices"
+],
+[
+"side portion",
+100,
+"side portions"
+],
+[
+"small portion",
+60,
+"small portions"
+]
+],
+"Aubergine, fried in corn oil": [
+[
+"slice",
+20,
+"slices"
+],
+[
+"side portion",
+100,
+"side portions"
+],
+[
+"small portion",
+60,
+"small portions"
+]
+],
+"Aubergine, fried in rapeseed oil": [
+[
+"slice",
+20,
+"slices"
+],
+[
+"side portion",
+100,
+"side portions"
+],
+[
+"small portion",
+60,
+"small portions"
+]
+],
+"Aubergine, stuffed with lentils and vegetables": [
+[
+"half aubergine",
+200,
+"half aubergines"
+],
+[
+"whole aubergine",
+400,
+"whole aubergines"
+]
+],
+"Aubergine, stuffed with rice": [
+[
+"half aubergine",
+200,
+"half aubergines"
+],
+[
+"whole aubergine",
+400,
+"whole aubergines"
+]
+],
+"Aubergine, stuffed with vegetables, cheese topping": [
+[
+"half aubergine",
+200,
+"half aubergines"
+],
+[
+"whole aubergine",
+400,
+"whole aubergines"
+]
+],
+"Bacon loin steaks, lean, grilled": [
+[
+"steak",
+75,
+"steaks"
+],
+[
+"small steak",
+55,
+"small steaks"
+],
+[
+"large steak",
+100,
+"large steaks"
+]
+],
+"Bacon rashers, back, raw": [
+[
+"rasher",
+33,
+"rashers"
+]
+],
+"Bacon rashers, back, fat trimmed, raw": [
+[
+"rasher",
+28,
+"rashers"
+]
+],
+"Bacon rashers, middle, raw": [
+[
+"rasher",
+40,
+"rashers"
+]
+],
+"Bacon rashers, streaky, raw": [
+[
+"rasher",
+20,
+"rashers"
+]
+],
+"Bacon rashers, middle, fried in corn oil": [
+[
+"rasher",
+32,
+"rashers"
+]
+],
+"Bacon rashers, middle, grilled": [
+[
+"rasher",
+32,
+"rashers"
+]
+],
+"Baked beans, canned in barbecue sauce": [
+[
+"half can",
+200,
+"half cans"
+],
+[
+"small can",
+220,
+"small cans"
+],
+[
+"can",
+415,
+"cans"
+],
+[
+"heaped tablespoon",
+40,
+"heaped tablespoons"
+]
+],
+"Baked beans, canned in tomato sauce, reduced sugar, reduced salt": [
+[
+"half can",
+200,
+"half cans"
+],
+[
+"small can",
+220,
+"small cans"
+],
+[
+"can",
+415,
+"cans"
+],
+[
+"heaped tablespoon",
+40,
+"heaped tablespoons"
+]
+],
+"Baked beans, canned in tomato sauce, with pork sausages": [
+[
+"half can",
+200,
+"half cans"
+],
+[
+"small can",
+220,
+"small cans"
+],
+[
+"can",
+415,
+"cans"
+],
+[
+"heaped tablespoon",
+40,
+"heaped tablespoons"
+]
+],
+"Barley water, undiluted": [
+[
+"measure for a glass",
+50,
+"measures for a glass"
+],
+[
+"measure for a small glass",
+35,
+"measures for a small glass"
+]
+],
+"Blackcurrant juice drink/squash, undiluted": [
+[
+"measure for a glass",
+50,
+"measures for a glass"
+],
+[
+"measure for a small glass",
+35,
+"measures for a small glass"
+]
+],
+"Barley, pearl, boiled": [
+[
+"portion",
+150,
+"portions"
+],
+[
+"heaped tablespoon",
+30,
+"heaped tablespoons"
+]
+],
+"Basil, dried, ground": [
+[
+"teaspoon",
+1,
+"teaspoons"
+],
+[
+"pinch",
+0.2,
+"pinches"
+]
+],
+"Basil, fresh": [
+[
+"handful of leaves",
+5,
+"handfuls of leaves"
+],
+[
+"tablespoon chopped",
+2,
+"tablespoons chopped"
+],
+[
+"leaf",
+0.5,
+"leaves"
+]
+],
+"Bay leaf, dried": [
+[
+"leaf",
+0.2,
+"leaves"
+]
+],
+"Bean loaf, mixed beans, homemade": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"thick slice",
+140,
+"thick slices"
+]
+],
+"Beef extract": [
+[
+"teaspoon",
+5,
+"teaspoons"
+],
+[
+"thin spread on toast",
+4,
+"thin spreads"
+]
+],
+"Beef olives, homemade": [
+[
+"beef olive",
+100,
+"beef olives"
+],
+[
+"portion (2 olives)",
+200,
+"portions"
+]
+],
+"Beef steak pudding, homemade": [
+[
+"portion",
+250,
+"portions"
+],
+[
+"individual pudding",
+190,
+"individual puddings"
+],
+[
+"large portion",
+330,
+"large portions"
+]
+],
+"Beef Wellington, homemade": [
+[
+"slice",
+180,
+"slices"
+],
+[
+"thin slice",
+130,
+"thin slices"
+],
+[
+"thick slice",
+250,
+"thick slices"
+]
+],
+"Beef, fillet steak, from steakhouse, lean": [
+[
+"8oz steak",
+160,
+"8oz steaks"
+],
+[
+"6oz steak",
+120,
+"6oz steaks"
+],
+[
+"10oz steak",
+200,
+"10oz steaks"
+]
+],
+"Beef, fillet steak, from steakhouse, lean and fat": [
+[
+"8oz steak",
+160,
+"8oz steaks"
+],
+[
+"6oz steak",
+120,
+"6oz steaks"
+],
+[
+"10oz steak",
+200,
+"10oz steaks"
+]
+],
+"Beef, mince patties, barbecued": [
+[
+"patty",
+85,
+"patties"
+],
+[
+"small patty",
+60,
+"small patties"
+],
+[
+"large patty",
+120,
+"large patties"
+]
+],
+"Beer, bitter, average (<4% ABV)": [
+[
+"pint",
+568,
+"pints"
+],
+[
+"half pint",
+284,
+"half pints"
+],
+[
+"bottle",
+500,
+"bottles"
+],
+[
+"can",
+440,
+"cans"
+]
+],
+"Beer, bitter, strong (>5% ABV)": [
+[
+"pint",
+568,
+"pints"
+],
+[
+"half pint",
+284,
+"half pints"
+],
+[
+"bottle",
+500,
+"bottles"
+],
+[
+"can",
+440,
+"cans"
+]
+],
+"Beetroot, cooked in unsalted water": [
+[
+"baby beetroot",
+35,
+"baby beetroots"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"slice",
+10,
+"slices"
+]
+],
+"Beetroot, pickled, drained": [
+[
+"slice",
+10,
+"slices"
+],
+[
+"baby beetroot",
+25,
+"baby beetroots"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Beetroot, raw": [
+[
+"beetroot",
+100,
+"beetroots"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"tablespoon grated",
+15,
+"tablespoons grated"
+]
+],
+"Betel leaves, fresh": [
+[
+"leaf",
+4,
+"leaves"
+]
+],
+"Betel nuts": [
+[
+"piece in a paan",
+2,
+"pieces"
+],
+[
+"nut",
+8,
+"nuts"
+]
+],
+"Biscuits, cheese flavoured": [
+[
+"cracker",
+5,
+"crackers"
+],
+[
+"small bag",
+25,
+"small bags"
+],
+[
+"handful",
+20,
+"handfuls"
+]
+],
+"Biscuits, cookies, chocolate chip, American style": [
+[
+"cookie",
+25,
+"cookies"
+],
+[
+"bakery cookie",
+60,
+"bakery cookies"
+]
+],
+"Biscuits, cookies, chocolate chip, standard": [
+[
+"cookie",
+11,
+"cookies"
+]
+],
+"Biscuits, fully coated with chocolate": [
+[
+"biscuit bar",
+22,
+"biscuit bars"
+],
+[
+"two-finger bar",
+21,
+"two-finger bars"
+]
+],
+"Biscuits, fully coated with chocolate, with cream": [
+[
+"biscuit bar",
+25,
+"biscuit bars"
+]
+],
+"Biscuits, fully coated with chocolate, with marshmallow": [
+[
+"teacake",
+24,
+"teacakes"
+],
+[
+"large biscuit",
+38,
+"large biscuits"
+]
+],
+"Biscuits, ginger nuts": [
+[
+"biscuit",
+10,
+"biscuits"
+]
+],
+"Biscuits, iced": [
+[
+"biscuit",
+7,
+"biscuits"
+]
+],
+"Biscuits, semi-sweet": [
+[
+"biscuit",
+8,
+"biscuits"
+]
+],
+"Bolognese sauce (with meat), homemade": [
+[
+"portion",
+200,
+"portions"
+],
+[
+"ladle",
+125,
+"ladles"
+],
+[
+"large portion",
+280,
+"large portions"
+]
+],
+"Bolognese sauce (with meat), made with extra lean minced beef, homemade": [
+[
+"portion",
+200,
+"portions"
+],
+[
+"ladle",
+125,
+"ladles"
+],
+[
+"large portion",
+280,
+"large portions"
+]
+],
+"Bombay mix": [
+[
+"handful",
+25,
+"handfuls"
+],
+[
+"small bowl",
+50,
+"small bowls"
+]
+],
+"Bouillabaisse, homemade": [
+[
+"bowl",
+350,
+"bowls"
+],
+[
+"ladle",
+150,
+"ladles"
+]
+],
+"Bounty bar and own brand equivalents": [
+[
+"standard bar (2 pieces)",
+57,
+"standard bars"
+],
+[
+"piece",
+28,
+"pieces"
+],
+[
+"miniature",
+15,
+"miniatures"
+]
+],
+"Bran, wheat": [
+[
+"tablespoon",
+5,
+"tablespoons"
+]
+],
+"Brazil nuts, kernel only": [
+[
+"nut",
+4,
+"nuts"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Bread pudding, homemade": [
+[
+"square",
+90,
+"squares"
+],
+[
+"large square",
+130,
+"large squares"
+]
+],
+"Bread, ciabatta": [
+[
+"roll",
+80,
+"rolls"
+],
+[
+"slice",
+30,
+"slices"
+]
+],
+"Bread, garlic and herb, retail": [
+[
+"slice",
+25,
+"slices"
+],
+[
+"half baguette",
+85,
+"half baguettes"
+]
+],
+"Bread, malt, fruited": [
+[
+"slice",
+30,
+"slices"
+],
+[
+"thick slice",
+45,
+"thick slices"
+]
+],
+"Bread, white, French stick": [
+[
+"chunk (5 cm)",
+40,
+"chunks"
+],
+[
+"slice",
+15,
+"slices"
+],
+[
+"quarter stick",
+100,
+"quarter sticks"
+]
+],
+"Breadnut seeds, dried": [
+[
+"tablespoon",
+10,
+"tablespoons"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Breadsticks, plain": [
+[
+"breadstick",
+6,
+"breadsticks"
+],
+[
+"handful (5)",
+30,
+"handfuls"
+]
+],
+"Breakfast cereal, shredded wheat type, unfortified": [
+[
+"biscuit",
+22,
+"biscuits"
+],
+[
+"bowl (2 biscuits)",
+45,
+"bowls"
+]
+],
+"Breakfast cereal, wheat biscuits, Weetabix type, unfortified": [
+[
+"biscuit",
+19,
+"biscuits"
+],
+[
+"bowl (2 biscuits)",
+38,
+"bowls"
+]
+],
+"Breakfast cereal, Oat, instant, flavoured, unfortified, made up with semi-skimmed milk": [
+[
+"sachet made up",
+215,
+"sachets made up"
+],
+[
+"bowl",
+200,
+"bowls"
+],
+[
+"large bowl",
+300,
+"large bowls"
+]
+],
+"Breakfast cereal, oat, instant, plain, fortified, cooked, made up with semi-skimmed milk": [
+[
+"bowl",
+200,
+"bowls"
+],
+[
+"small bowl",
+150,
+"small bowls"
+],
+[
+"large bowl",
+270,
+"large bowls"
+]
+],
+"Brownies, chocolate, homemade": [
+[
+"brownie",
+60,
+"brownies"
+],
+[
+"small square",
+30,
+"small squares"
+],
+[
+"café brownie",
+100,
+"café brownies"
+]
+],
+"Build up, powder, shake, assorted flavours": [
+[
+"sachet",
+38,
+"sachets"
+]
+],
+"Build-up powder, soup, assorted flavours": [
+[
+"sachet",
+38,
+"sachets"
+]
+],
+"Burger, Big Mac, takeaway": [
+[
+"burger",
+215,
+"burgers"
+]
+],
+"Burger, cheeseburger, takeaway": [
+[
+"burger",
+118,
+"burgers"
+]
+],
+"Burger, Quarter Pounder with cheese, takeaway": [
+[
+"burger",
+200,
+"burgers"
+]
+],
+"Burger, Whopper, takeaway": [
+[
+"burger",
+270,
+"burgers"
+]
+],
+"Burger, chicken, takeaway": [
+[
+"burger",
+170,
+"burgers"
+]
+],
+"Butteroil, unsalted": [
+[
+"teaspoon",
+5,
+"teaspoons"
+],
+[
+"tablespoon",
+14,
+"tablespoons"
+]
+],
+"Cabbage leaves, stuffed with lamb and rice, homemade": [
+[
+"stuffed leaf",
+100,
+"stuffed leaves"
+],
+[
+"portion (2 leaves)",
+200,
+"portions"
+]
+],
+"Cabbage, red, cooked with apple": [
+[
+"serving spoon",
+60,
+"serving spoons"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"portion",
+120,
+"portions"
+]
+],
+"Cake bars, chocolate": [
+[
+"cake bar",
+30,
+"cake bars"
+]
+],
+"Cake, battenberg, retail": [
+[
+"slice",
+40,
+"slices"
+]
+],
+"Cake, Swiss roll, homemade": [
+[
+"slice",
+40,
+"slices"
+]
+],
+"Cake, Swiss rolls, chocolate covered and filled, retail": [
+[
+"mini roll",
+27,
+"mini rolls"
+],
+[
+"slice",
+35,
+"slices"
+]
+],
+"Cakes, fancy iced, individual, retail": [
+[
+"cake",
+30,
+"cakes"
+]
+],
+"Cakes, crispie, homemade": [
+[
+"cake",
+20,
+"cakes"
+],
+[
+"large cake",
+35,
+"large cakes"
+]
+],
+"Calamari, coated in batter, baked": [
+[
+"ring",
+10,
+"rings"
+],
+[
+"starter portion",
+100,
+"starter portions"
+],
+[
+"main portion",
+180,
+"main portions"
+]
+],
+"Cannelloni, spinach, homemade": [
+[
+"portion",
+300,
+"portions"
+],
+[
+"tube",
+75,
+"tubes"
+],
+[
+"small portion",
+200,
+"small portions"
+]
+],
+"Cannelloni, vegetable, homemade": [
+[
+"portion",
+300,
+"portions"
+],
+[
+"tube",
+75,
+"tubes"
+],
+[
+"small portion",
+200,
+"small portions"
+]
+],
+"Caramel bars and sweets, chocolate covered": [
+[
+"bar",
+45,
+"bars"
+],
+[
+"finger",
+25,
+"fingers"
+],
+[
+"sweet",
+5,
+"sweets"
+]
+],
+"Carbonnade of Beef, homemade": [
+[
+"portion",
+250,
+"portions"
+],
+[
+"ladle",
+150,
+"ladles"
+],
+[
+"large portion",
+350,
+"large portions"
+]
+],
+"Carrots, young, boiled in unsalted water": [
+[
+"carrot",
+15,
+"carrots"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Carrots, young, raw": [
+[
+"carrot",
+15,
+"carrots"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Cassava, baked": [
+[
+"portion",
+150,
+"portions"
+],
+[
+"chunk",
+40,
+"chunks"
+],
+[
+"serving spoon",
+60,
+"serving spoons"
+]
+],
+"Cassava, boiled in unsalted water": [
+[
+"portion",
+150,
+"portions"
+],
+[
+"chunk",
+40,
+"chunks"
+],
+[
+"serving spoon",
+60,
+"serving spoons"
+]
+],
+"Cassava, steamed": [
+[
+"portion",
+150,
+"portions"
+],
+[
+"chunk",
+40,
+"chunks"
+],
+[
+"serving spoon",
+60,
+"serving spoons"
+]
+],
+"Cassava, raw": [
+[
+"root",
+400,
+"roots"
+],
+[
+"peeled chunk",
+40,
+"peeled chunks"
+]
+],
+"Cassava, frozen, raw": [
+[
+"peeled chunk",
+40,
+"peeled chunks"
+],
+[
+"bag",
+500,
+"bags"
+]
+],
+"Cauliflower in white sauce, made with semi-skimmed milk, homemade": [
+[
+"serving spoon",
+80,
+"serving spoons"
+],
+[
+"portion",
+150,
+"portions"
+]
+],
+"Cauliflower in white sauce, made with skimmed milk, homemade": [
+[
+"serving spoon",
+80,
+"serving spoons"
+],
+[
+"portion",
+150,
+"portions"
+]
+],
+"Cauliflower in white sauce, made with whole milk, homemade": [
+[
+"serving spoon",
+80,
+"serving spoons"
+],
+[
+"portion",
+150,
+"portions"
+]
+],
+"Cauliflower with onions and chilli pepper, homemade": [
+[
+"serving spoon",
+80,
+"serving spoons"
+],
+[
+"side portion",
+150,
+"side portions"
+]
+],
+"Caviare, bottled in brine, drained": [
+[
+"teaspoon",
+5,
+"teaspoons"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"small jar",
+50,
+"small jars"
+]
+],
+"Cereal bars, with fruit and/or nuts, no chocolate, unfortified": [
+[
+"bar",
+30,
+"bars"
+],
+[
+"small bar",
+20,
+"small bars"
+],
+[
+"large bar",
+45,
+"large bars"
+]
+],
+"Cereal bars, with fruit and/or nuts, with chocolate, unfortified": [
+[
+"bar",
+30,
+"bars"
+],
+[
+"small bar",
+20,
+"small bars"
+]
+],
+"Cheese and onion rolls, pastry, retail": [
+[
+"roll",
+70,
+"rolls"
+],
+[
+"mini roll",
+20,
+"mini rolls"
+],
+[
+"large roll",
+130,
+"large rolls"
+]
+],
+"Cheese spread, plain": [
+[
+"triangle",
+17,
+"triangles"
+],
+[
+"spread on bread",
+15,
+"spreads"
+]
+],
+"Cheese spread, plain, reduced fat": [
+[
+"triangle",
+17,
+"triangles"
+],
+[
+"spread on bread",
+15,
+"spreads"
+]
+],
+"Cheese straws/twists, retail": [
+[
+"straw",
+7,
+"straws"
+],
+[
+"handful",
+25,
+"handfuls"
+]
+],
+"Cheese, Brie, with outer rind removed": [
+[
+"portion",
+30,
+"portions"
+],
+[
+"wedge",
+40,
+"wedges"
+]
+],
+"Cheese, Camembert": [
+[
+"portion (one eighth)",
+30,
+"portions"
+],
+[
+"whole cheese",
+250,
+"whole cheeses"
+]
+],
+"Cheese, Feta": [
+[
+"crumbled tablespoon",
+10,
+"crumbled tablespoons"
+],
+[
+"chunk",
+30,
+"chunks"
+],
+[
+"salad portion",
+40,
+"salad portions"
+]
+],
+"Cheese, goats milk, full fat, soft, white rind": [
+[
+"slice",
+30,
+"slices"
+],
+[
+"small slice",
+20,
+"small slices"
+]
+],
+"Cheese, Halloumi": [
+[
+"slice",
+25,
+"slices"
+],
+[
+"portion (3 slices)",
+75,
+"portions"
+],
+[
+"block",
+225,
+"blocks"
+]
+],
+"Cheese, Mascarpone": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"heaped tablespoon",
+25,
+"heaped tablespoons"
+],
+[
+"tub",
+250,
+"tubs"
+]
+],
+"Cheese, Mozzarella, fresh": [
+[
+"ball",
+125,
+"balls"
+],
+[
+"half ball",
+63,
+"half balls"
+],
+[
+"slice",
+20,
+"slices"
+]
+],
+"Cheese, Paneer": [
+[
+"portion",
+60,
+"portions"
+],
+[
+"cube",
+10,
+"cubes"
+],
+[
+"block",
+225,
+"blocks"
+]
+],
+"Cheese, Parmesan, fresh": [
+[
+"grated tablespoon",
+5,
+"grated tablespoons"
+],
+[
+"heaped grated tablespoon",
+10,
+"heaped grated tablespoons"
+],
+[
+"matchbox-size piece",
+30,
+"matchbox-size pieces"
+]
+],
+"Cheese, processed, plain": [
+[
+"triangle",
+18,
+"triangles"
+],
+[
+"slice",
+20,
+"slices"
+]
+],
+"Cheese, processed, slices, reduced fat": [
+[
+"slice",
+20,
+"slices"
+]
+],
+"Cheese, Quark": [
+[
+"tablespoon",
+20,
+"tablespoons"
+],
+[
+"portion",
+100,
+"portions"
+],
+[
+"tub",
+250,
+"tubs"
+]
+],
+"Cheese, Ricotta": [
+[
+"tablespoon",
+20,
+"tablespoons"
+],
+[
+"tub",
+250,
+"tubs"
+]
+],
+"Cheese, Roquefort": [
+[
+"matchbox-size piece",
+30,
+"matchbox-size pieces"
+],
+[
+"crumbled tablespoon",
+10,
+"crumbled tablespoons"
+]
+],
+"Cheese, Stilton, blue": [
+[
+"matchbox-size piece",
+30,
+"matchbox-size pieces"
+],
+[
+"crumbled tablespoon",
+10,
+"crumbled tablespoons"
+]
+],
+"Cheese, spreadable, full fat, soft, white": [
+[
+"spread on bread",
+15,
+"spreads"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"mini tub",
+35,
+"mini tubs"
+]
+],
+"Cheese, spreadable, medium fat, soft, white": [
+[
+"spread on bread",
+15,
+"spreads"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"mini tub",
+35,
+"mini tubs"
+]
+],
+"Cheese, spreadable, soft white, low fat": [
+[
+"spread on bread",
+15,
+"spreads"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"mini tub",
+35,
+"mini tubs"
+]
+],
+"Cheesecake, fruit, individual": [
+[
+"cheesecake",
+90,
+"cheesecakes"
+]
+],
+"Chelsea buns, homemade": [
+[
+"bun",
+80,
+"buns"
+],
+[
+"small bun",
+60,
+"small buns"
+]
+],
+"Currant buns, retail": [
+[
+"bun",
+60,
+"buns"
+],
+[
+"half bun",
+30,
+"half buns"
+]
+],
+"Currant buns, toasted": [
+[
+"bun",
+60,
+"buns"
+],
+[
+"half bun",
+30,
+"half buns"
+]
+],
+"Choux buns, homemade": [
+[
+"choux bun",
+50,
+"choux buns"
+],
+[
+"profiterole",
+15,
+"profiteroles"
+]
+],
+"Cherries, glace": [
+[
+"cherry",
+5,
+"cherries"
+],
+[
+"tablespoon",
+25,
+"tablespoons"
+]
+],
+"Cherries, stewed with sugar": [
+[
+"portion",
+100,
+"portions"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"tablespoon",
+30,
+"tablespoons"
+]
+],
+"Cherries, stewed without sugar": [
+[
+"portion",
+100,
+"portions"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"tablespoon",
+30,
+"tablespoons"
+]
+],
+"Damsons, stewed with sugar": [
+[
+"portion",
+100,
+"portions"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"tablespoon",
+30,
+"tablespoons"
+]
+],
+"Damsons, stewed without sugar": [
+[
+"portion",
+100,
+"portions"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"tablespoon",
+30,
+"tablespoons"
+]
+],
+"Chevda/chevra/chewra, homemade": [
+[
+"handful",
+30,
+"handfuls"
+],
+[
+"small bowl",
+50,
+"small bowls"
+]
+],
+"Chicken slices": [
+[
+"slice",
+15,
+"slices"
+],
+[
+"sandwich portion (3 slices)",
+45,
+"sandwich portions"
+]
+],
+"Chicken soup, cream of, canned, condensed, as served": [
+[
+"bowl",
+250,
+"bowls"
+],
+[
+"mug",
+250,
+"mugs"
+],
+[
+"half can (made up)",
+295,
+"half cans (made up)"
+]
+],
+"Chicken, wing quarter, casseroled, meat and skin": [
+[
+"wing quarter",
+120,
+"wing quarters"
+]
+],
+"Chocolate covered caramel and biscuit fingers": [
+[
+"finger",
+25,
+"fingers"
+],
+[
+"twin-finger bar",
+50,
+"twin-finger bars"
+]
+],
+"Chocolate covered wafer biscuit": [
+[
+"two-finger bar",
+21,
+"two-finger bars"
+],
+[
+"four-finger bar",
+42,
+"four-finger bars"
+],
+[
+"finger",
+10,
+"fingers"
+]
+],
+"Chocolate, dark, with crème or mint fondant centres": [
+[
+"chocolate",
+8,
+"chocolates"
+],
+[
+"portion (4)",
+32,
+"portions"
+]
+],
+"Chocolate, fancy and filled": [
+[
+"chocolate",
+10,
+"chocolates"
+],
+[
+"portion (3)",
+30,
+"portions"
+]
+],
+"Chocolate, white": [
+[
+"square",
+6,
+"squares"
+],
+[
+"small bar",
+25,
+"small bars"
+],
+[
+"sharing bar",
+100,
+"sharing bars"
+]
+],
+"Cider, low alcohol": [
+[
+"pint",
+568,
+"pints"
+],
+[
+"bottle",
+500,
+"bottles"
+],
+[
+"can",
+440,
+"cans"
+]
+],
+"Cider, sweet": [
+[
+"pint",
+568,
+"pints"
+],
+[
+"bottle",
+500,
+"bottles"
+],
+[
+"can",
+440,
+"cans"
+]
+],
+"Cider, strong": [
+[
+"pint",
+568,
+"pints"
+],
+[
+"bottle",
+500,
+"bottles"
+],
+[
+"can",
+440,
+"cans"
+]
+],
+"Citrus fruit, soft/easy peelers, flesh only": [
+[
+"satsuma",
+55,
+"satsumas"
+],
+[
+"5-a-day portion (2 satsumas)",
+80,
+"5-a-day portions"
+],
+[
+"large clementine",
+70,
+"large clementines"
+]
+],
+"Cocoa powder, made up with semi-skimmed milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Cocoa powder, made up with skimmed milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Cocoa powder, made up with whole milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Coconut ice, homemade": [
+[
+"piece",
+20,
+"pieces"
+]
+],
+"Coconut milk, retail": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"half can",
+200,
+"half cans"
+],
+[
+"can",
+400,
+"cans"
+]
+],
+"Coconut milk, reduced fat, retail": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"half can",
+200,
+"half cans"
+],
+[
+"can",
+400,
+"cans"
+]
+],
+"Coconut, desiccated": [
+[
+"tablespoon",
+6,
+"tablespoons"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Cod, in batter, baked": [
+[
+"fillet",
+120,
+"fillets"
+],
+[
+"small fillet",
+90,
+"small fillets"
+],
+[
+"large fillet",
+160,
+"large fillets"
+]
+],
+"Cod, in breadcrumbs, baked": [
+[
+"fillet",
+120,
+"fillets"
+],
+[
+"small fillet",
+90,
+"small fillets"
+],
+[
+"large fillet",
+160,
+"large fillets"
+]
+],
+"Coffee and chicory essence, with water": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Coffee, infusion, average": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Coffee, infusion, average, with single cream": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Coffee, infusion, average, with whole milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Coffee, infusion, strong": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Coffee, infusion, weak": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Coffee, instant, made up with water": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Coffee, instant, made up with water and semi-skimmed milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Coffee, instant, made up with water and whole milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Coffee, cappuccino, latte": [
+[
+"regular",
+350,
+"regulars"
+],
+[
+"small",
+230,
+"smalls"
+],
+[
+"mug",
+250,
+"mugs"
+]
+],
+"Complan powder, original and sweet": [
+[
+"sachet",
+55,
+"sachets"
+],
+[
+"heaped teaspoon",
+6,
+"heaped teaspoons"
+]
+],
+"Complan powder, savoury": [
+[
+"sachet",
+55,
+"sachets"
+],
+[
+"heaped teaspoon",
+6,
+"heaped teaspoons"
+]
+],
+"Complan powder, savoury, made up with water": [
+[
+"glass (one sachet)",
+250,
+"glasses"
+],
+[
+"mug",
+250,
+"mugs"
+]
+],
+"Complan powder, sweet, made up with semi-skimmed milk": [
+[
+"glass (one sachet)",
+250,
+"glasses"
+],
+[
+"mug",
+250,
+"mugs"
+]
+],
+"Complan powder, sweet, made up with skimmed milk": [
+[
+"glass (one sachet)",
+250,
+"glasses"
+],
+[
+"mug",
+250,
+"mugs"
+]
+],
+"Complan powder, sweet, made up with water": [
+[
+"glass (one sachet)",
+250,
+"glasses"
+],
+[
+"mug",
+250,
+"mugs"
+]
+],
+"Complan powder, sweet, made up with whole milk": [
+[
+"glass (one sachet)",
+250,
+"glasses"
+],
+[
+"mug",
+250,
+"mugs"
+]
+],
+"Coronation chicken, homemade": [
+[
+"tablespoon",
+30,
+"tablespoons"
+],
+[
+"sandwich filling",
+60,
+"sandwich fillings"
+],
+[
+"salad portion",
+100,
+"salad portions"
+]
+],
+"Coronation chicken, reduced fat, homemade": [
+[
+"tablespoon",
+30,
+"tablespoons"
+],
+[
+"sandwich filling",
+60,
+"sandwich fillings"
+],
+[
+"salad portion",
+100,
+"salad portions"
+]
+],
+"Courgettes with eggs, homemade": [
+[
+"portion",
+200,
+"portions"
+],
+[
+"serving spoon",
+80,
+"serving spoons"
+]
+],
+"Cream crackers": [
+[
+"cracker",
+8,
+"crackers"
+]
+],
+"Crispbread, rye": [
+[
+"crispbread",
+10,
+"crispbreads"
+]
+],
+"Cream of tartar": [
+[
+"teaspoon",
+3,
+"teaspoons"
+],
+[
+"half teaspoon",
+1.5,
+"half teaspoons"
+]
+],
+"Cream, dairy, UHT, canned spray, 85% cream": [
+[
+"squirt",
+10,
+"squirts"
+],
+[
+"portion",
+20,
+"portions"
+]
+],
+"Cream, dairy, UHT, half fat, canned spray": [
+[
+"squirt",
+10,
+"squirts"
+],
+[
+"portion",
+20,
+"portions"
+]
+],
+"Creme caramel, retail": [
+[
+"pot",
+100,
+"pots"
+]
+],
+"Creme egg": [
+[
+"egg",
+40,
+"eggs"
+],
+[
+"mini egg",
+12,
+"mini eggs"
+]
+],
+"Crumble, vegetable, with tinned tomatoes, homemade": [
+[
+"portion",
+250,
+"portions"
+],
+[
+"small portion",
+180,
+"small portions"
+]
+],
+"Crumble, vegetable, with tinned tomatoes, wholemeal, homemade": [
+[
+"portion",
+250,
+"portions"
+],
+[
+"small portion",
+180,
+"small portions"
+]
+],
+"Crumble, vegetable, with white sauce, homemade": [
+[
+"portion",
+250,
+"portions"
+],
+[
+"small portion",
+180,
+"small portions"
+]
+],
+"Crumble, vegetable, with white sauce, wholemeal, homemade": [
+[
+"portion",
+250,
+"portions"
+],
+[
+"small portion",
+180,
+"small portions"
+]
+],
+"Currants": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"5-a-day portion",
+30,
+"5-a-day portions"
+]
+],
+"Dates, dried, flesh and skin": [
+[
+"date",
+8,
+"dates"
+],
+[
+"Medjool date",
+20,
+"Medjool dates"
+],
+[
+"5-a-day portion",
+30,
+"5-a-day portions"
+]
+],
+"Curry paste": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"teaspoon",
+5,
+"teaspoons"
+]
+],
+"Curry, chicken tandoori, retail, reheated": [
+[
+"portion",
+200,
+"portions"
+],
+[
+"piece",
+90,
+"pieces"
+]
+],
+"Custard apple/Bullock's heart, flesh only": [
+[
+"half fruit",
+100,
+"half fruits"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Custard, confectioners'": [
+[
+"tablespoon",
+20,
+"tablespoons"
+],
+[
+"serving spoon",
+60,
+"serving spoons"
+]
+],
+"Custard, made up with semi-skimmed milk": [
+[
+"jug pour",
+120,
+"jug pours"
+],
+[
+"serving spoon",
+60,
+"serving spoons"
+]
+],
+"Custard, made up with skimmed milk": [
+[
+"jug pour",
+120,
+"jug pours"
+],
+[
+"serving spoon",
+60,
+"serving spoons"
+]
+],
+"Custard, made up with whole milk": [
+[
+"jug pour",
+120,
+"jug pours"
+],
+[
+"serving spoon",
+60,
+"serving spoons"
+]
+],
+"Dahl, mixed, homemade": [
+[
+"ladle",
+150,
+"ladles"
+],
+[
+"portion",
+200,
+"portions"
+]
+],
+"Doner kebab in pitta bread with salad": [
+[
+"kebab",
+350,
+"kebabs"
+],
+[
+"small kebab",
+250,
+"small kebabs"
+],
+[
+"large kebab",
+450,
+"large kebabs"
+]
+],
+"Drinking chocolate powder, made up with semi-skimmed milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Drinking chocolate powder, made up with skimmed milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Drinking chocolate powder, made up with whole milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Eccles cakes, retail": [
+[
+"cake",
+50,
+"cakes"
+]
+],
+"Egg fu yung": [
+[
+"portion",
+150,
+"portions"
+],
+[
+"takeaway portion",
+250,
+"takeaway portions"
+]
+],
+"Eggs, chicken, white, boiled": [
+[
+"egg white",
+33,
+"egg whites"
+]
+],
+"Eggs, chicken, white, raw": [
+[
+"egg white",
+33,
+"egg whites"
+]
+],
+"Eggs, chicken, yolk, boiled": [
+[
+"yolk",
+17,
+"yolks"
+]
+],
+"Eggs, chicken, yolk, raw": [
+[
+"yolk",
+17,
+"yolks"
+]
+],
+"Eggs, duck, whole, raw": [
+[
+"egg",
+70,
+"eggs"
+]
+],
+"Eggs, duck, boiled and salted": [
+[
+"egg",
+65,
+"eggs"
+]
+],
+"Eggs, quail, whole, raw": [
+[
+"egg",
+10,
+"eggs"
+],
+[
+"portion (4)",
+40,
+"portions"
+]
+],
+"Enchiladas, beef, homemade": [
+[
+"enchilada",
+150,
+"enchiladas"
+],
+[
+"portion (2)",
+300,
+"portions"
+]
+],
+"Faggots in gravy, retail, reheated": [
+[
+"faggot with gravy",
+110,
+"faggots with gravy"
+],
+[
+"portion (2 faggots)",
+220,
+"portions"
+]
+],
+"Fajita, chicken, meat only, takeaway and restaurant": [
+[
+"one fajita's filling",
+60,
+"fajitas' filling"
+],
+[
+"portion",
+120,
+"portions"
+]
+],
+"Falafel, fried in rapeseed oil, homemade": [
+[
+"falafel",
+20,
+"falafel"
+],
+[
+"portion (4)",
+80,
+"portions"
+]
+],
+"Figs, ready-to-eat, semi-dried": [
+[
+"fig",
+20,
+"figs"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Figs, whole fruit, dried": [
+[
+"fig",
+20,
+"figs"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Fish paste": [
+[
+"spread for one slice",
+10,
+"spreads for one slice"
+],
+[
+"teaspoon",
+5,
+"teaspoons"
+],
+[
+"jar",
+75,
+"jars"
+]
+],
+"Flan case, pastry, homemade": [
+[
+"slice",
+30,
+"slices"
+],
+[
+"whole case",
+180,
+"whole cases"
+]
+],
+"Flan case, sponge, homemade": [
+[
+"slice",
+30,
+"slices"
+],
+[
+"whole case",
+200,
+"whole cases"
+]
+],
+"Flapjacks, homemade": [
+[
+"square",
+60,
+"squares"
+],
+[
+"small square",
+35,
+"small squares"
+]
+],
+"Flapjacks, retail": [
+[
+"bar",
+65,
+"bars"
+],
+[
+"mini bite",
+25,
+"mini bites"
+]
+],
+"Flapjacks, retail, chocolate covered": [
+[
+"bar",
+65,
+"bars"
+],
+[
+"mini bite",
+25,
+"mini bites"
+]
+],
+"Frankfurter with bun": [
+[
+"hot dog",
+110,
+"hot dogs"
+]
+],
+"Fromage frais, fruit, children's, fortified": [
+[
+"pot",
+45,
+"pots"
+],
+[
+"large pot",
+85,
+"large pots"
+]
+],
+"Fromage frais, virtually fat free, natural": [
+[
+"tablespoon",
+30,
+"tablespoons"
+],
+[
+"portion",
+100,
+"portions"
+]
+],
+"Fruit cocktail, canned in juice, whole contents": [
+[
+"bowl",
+120,
+"bowls"
+],
+[
+"half can",
+200,
+"half cans"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Grapefruit, canned in juice, whole contents": [
+[
+"bowl",
+120,
+"bowls"
+],
+[
+"half can",
+200,
+"half cans"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Mandarin oranges, canned in juice, whole contents": [
+[
+"bowl",
+120,
+"bowls"
+],
+[
+"half can",
+150,
+"half cans"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Fruit gums/jellies": [
+[
+"sweet",
+6,
+"sweets"
+],
+[
+"handful",
+30,
+"handfuls"
+],
+[
+"tube",
+48,
+"tubes"
+]
+],
+"Fruit pastilles": [
+[
+"sweet",
+5,
+"sweets"
+],
+[
+"handful",
+30,
+"handfuls"
+],
+[
+"tube",
+52,
+"tubes"
+]
+],
+"Fruit juice drink/squash, no sugar added, undiluted": [
+[
+"squash for one glass",
+50,
+"squash for glasses"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+]
+],
+"Fruit juice drink/squash, undiluted": [
+[
+"squash for one glass",
+50,
+"squash for glasses"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+]
+],
+"High juice drink, undiluted": [
+[
+"squash for one glass",
+50,
+"squash for glasses"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+]
+],
+"High juice drink, no added sugar, undiluted": [
+[
+"squash for one glass",
+50,
+"squash for glasses"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+]
+],
+"Lime juice cordial, undiluted": [
+[
+"cordial for one glass",
+30,
+"cordial for glasses"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+]
+],
+"Fruit salad, homemade": [
+[
+"bowl",
+150,
+"bowls"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Fudge, homemade": [
+[
+"piece",
+15,
+"pieces"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Halva, carrot, homemade": [
+[
+"small bowl",
+100,
+"small bowls"
+],
+[
+"serving spoon",
+50,
+"serving spoons"
+]
+],
+"Halva, semolina, homemade": [
+[
+"small bowl",
+100,
+"small bowls"
+],
+[
+"serving spoon",
+50,
+"serving spoons"
+]
+],
+"Garlic mushrooms, not coated, homemade": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+80,
+"small portions"
+]
+],
+"Gateau, chocolate based, frozen": [
+[
+"slice",
+75,
+"slices"
+],
+[
+"restaurant slice",
+120,
+"restaurant slices"
+]
+],
+"Gateau, fruit, frozen": [
+[
+"slice",
+75,
+"slices"
+],
+[
+"restaurant slice",
+120,
+"restaurant slices"
+]
+],
+"Gingerbread, homemade": [
+[
+"slice",
+50,
+"slices"
+],
+[
+"large slice",
+75,
+"large slices"
+]
+],
+"Gherkins, pickled, drained": [
+[
+"gherkin",
+30,
+"gherkins"
+],
+[
+"small gherkin",
+10,
+"small gherkins"
+]
+],
+"Ginger, fresh": [
+[
+"teaspoon grated",
+5,
+"teaspoons grated"
+],
+[
+"thumb-sized piece",
+15,
+"thumb-sized pieces"
+]
+],
+"Grapes, green": [
+[
+"handful",
+80,
+"handfuls"
+],
+[
+"grape",
+5,
+"grapes"
+]
+],
+"Grapes, red": [
+[
+"handful",
+80,
+"handfuls"
+],
+[
+"grape",
+5,
+"grapes"
+]
+],
+"Green beans, dried": [
+[
+"portion",
+25,
+"portions"
+]
+],
+"Mushroom, dried": [
+[
+"small handful",
+10,
+"small handfuls"
+],
+[
+"pack",
+25,
+"packs"
+]
+],
+"Grouse, meat only, roasted": [
+[
+"whole bird",
+150,
+"whole birds"
+],
+[
+"half bird",
+75,
+"half birds"
+]
+],
+"Gulab jamen/jambu, homemade": [
+[
+"gulab jamun",
+40,
+"gulab jamuns"
+],
+[
+"small gulab jamun",
+25,
+"small gulab jamuns"
+]
+],
+"Gulab jamen/jambu, retail": [
+[
+"gulab jamun",
+40,
+"gulab jamuns"
+],
+[
+"small gulab jamun",
+25,
+"small gulab jamuns"
+]
+],
+"Jellabi, homemade": [
+[
+"jalebi",
+25,
+"jalebis"
+],
+[
+"portion of 3",
+75,
+"portions of 3"
+]
+],
+"Hare, meat only, stewed": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Heart, ox, stewed": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Heart, pig, stewed": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Kidney, ox, stewed": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Kidney, pig, stewed": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Liver, ox, stewed": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Liver, pig, stewed": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Lamb, stewing, pressure cooked, lean": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Lamb, stewing, pressure cooked, lean and fat": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Lamb, stewing, stewed, lean": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Lamb, stewing, stewed, lean and fat": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Lamb, leg, half fillet, braised, lean": [
+[
+"slice",
+30,
+"slices"
+],
+[
+"portion (4 slices)",
+120,
+"portions (4 slices)"
+]
+],
+"Lamb, leg, half fillet, braised, lean and fat": [
+[
+"slice",
+30,
+"slices"
+],
+[
+"portion (4 slices)",
+120,
+"portions (4 slices)"
+]
+],
+"Lamb, shoulder, half knuckle, braised, lean": [
+[
+"slice",
+30,
+"slices"
+],
+[
+"portion (4 slices)",
+120,
+"portions (4 slices)"
+]
+],
+"Lamb, shoulder, half knuckle, braised, lean and fat": [
+[
+"slice",
+30,
+"slices"
+],
+[
+"portion (4 slices)",
+120,
+"portions (4 slices)"
+]
+],
+"Herring, pickled": [
+[
+"rollmop",
+55,
+"rollmops"
+],
+[
+"herring bite",
+15,
+"herring bites"
+]
+],
+"Horlicks powder, made up with semi-skimmed milk": [
+[
+"mug",
+220,
+"mugs"
+],
+[
+"glass",
+200,
+"glasses"
+]
+],
+"Horlicks powder, made up with skimmed milk": [
+[
+"mug",
+220,
+"mugs"
+],
+[
+"glass",
+200,
+"glasses"
+]
+],
+"Horlicks powder, made up with whole milk": [
+[
+"mug",
+220,
+"mugs"
+],
+[
+"glass",
+200,
+"glasses"
+]
+],
+"Hot cross buns, homemade": [
+[
+"bun",
+65,
+"buns"
+],
+[
+"small bun",
+45,
+"small buns"
+]
+],
+"Iced buns, retail": [
+[
+"bun",
+60,
+"buns"
+],
+[
+"small bun",
+40,
+"small buns"
+]
+],
+"Hot pot, lamb/beef with potatoes, retail, reheated": [
+[
+"ready meal",
+400,
+"ready meals"
+],
+[
+"portion",
+300,
+"portions"
+]
+],
+"Ice cream bars/choc ices, chocolate coated, luxury": [
+[
+"bar",
+70,
+"bars"
+],
+[
+"mini bar",
+40,
+"mini bars"
+]
+],
+"Ice cream bars/choc ices, non-dairy, with chocolate flavoured coating": [
+[
+"choc ice",
+45,
+"choc ices"
+],
+[
+"mini bar",
+35,
+"mini bars"
+]
+],
+"Ice cream desserts, frozen": [
+[
+"slice",
+60,
+"slices"
+],
+[
+"large slice",
+90,
+"large slices"
+]
+],
+"Ice cream sauce, topping, strawberry and chocolate flavours": [
+[
+"tablespoon",
+20,
+"tablespoons"
+],
+[
+"drizzle",
+15,
+"drizzles"
+]
+],
+"Ice cream with cone, non-dairy, vanilla": [
+[
+"cone",
+75,
+"cones"
+]
+],
+"Ice cream with wafers, non-dairy, vanilla": [
+[
+"wafer",
+70,
+"wafers"
+]
+],
+"Instant dessert powder, made up with skimmed milk": [
+[
+"portion",
+100,
+"portions"
+],
+[
+"bowl",
+150,
+"bowls"
+]
+],
+"Instant dessert powder, made up with whole milk": [
+[
+"portion",
+100,
+"portions"
+],
+[
+"bowl",
+150,
+"bowls"
+]
+],
+"Jaffa cakes": [
+[
+"jaffa cake",
+12,
+"jaffa cakes"
+]
+],
+"Kebabs, pork and pineapple, homemade": [
+[
+"skewer",
+100,
+"skewers"
+],
+[
+"portion of 2",
+200,
+"portions of 2"
+]
+],
+"Kidney, lamb, fried in corn oil": [
+[
+"kidney",
+40,
+"kidneys"
+],
+[
+"portion (3 kidneys)",
+120,
+"portions (3 kidneys)"
+]
+],
+"Knickerbocker glory, homemade": [
+[
+"tall glass",
+250,
+"tall glasses"
+],
+[
+"small glass",
+180,
+"small glasses"
+]
+],
+"Kofta, beef, homemade": [
+[
+"kofta",
+30,
+"koftas"
+],
+[
+"portion of 5",
+150,
+"portions of 5"
+]
+],
+"Kulfi, homemade": [
+[
+"kulfi",
+70,
+"kulfis"
+]
+],
+"Lollies, containing ice-cream": [
+[
+"lolly",
+60,
+"lollies"
+],
+[
+"mini lolly",
+40,
+"mini lollies"
+]
+],
+"Lollies, with real fruit juice": [
+[
+"lolly",
+70,
+"lollies"
+],
+[
+"mini lolly",
+40,
+"mini lollies"
+]
+],
+"Lager, extra strong": [
+[
+"can",
+500,
+"cans"
+],
+[
+"can (440 ml)",
+440,
+"cans (440 ml)"
+],
+[
+"pint",
+568,
+"pints"
+]
+],
+"Lasagne, homemade, with extra lean minced beef": [
+[
+"regular portion",
+350,
+"regular portions"
+],
+[
+"small portion",
+250,
+"small portions"
+],
+[
+"restaurant or takeaway portion",
+450,
+"restaurant or takeaway portions"
+]
+],
+"Laverbread": [
+[
+"tablespoon",
+25,
+"tablespoons"
+],
+[
+"portion",
+50,
+"portions"
+]
+],
+"Leeks in cheese sauce, made with semi-skimmed milk, homemade": [
+[
+"portion",
+150,
+"portions"
+],
+[
+"serving spoon",
+80,
+"serving spoons"
+]
+],
+"Leeks in cheese sauce, made with skimmed milk, homemade": [
+[
+"portion",
+150,
+"portions"
+],
+[
+"serving spoon",
+80,
+"serving spoons"
+]
+],
+"Leeks in cheese sauce, made with whole milk, homemade": [
+[
+"portion",
+150,
+"portions"
+],
+[
+"serving spoon",
+80,
+"serving spoons"
+]
+],
+"Leeks, raw": [
+[
+"leek",
+150,
+"leeks"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Leeks, roasted in rapeseed oil": [
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"portion",
+120,
+"portions"
+]
+],
+"Lemon juice, fresh": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"juice of one lemon",
+35,
+"juice of lemons"
+]
+],
+"Lemon juice, fresh, weighed as whole fruit": [
+[
+"lemon",
+110,
+"lemons"
+]
+],
+"Lime juice, fresh": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"juice of one lime",
+25,
+"juice of limes"
+]
+],
+"Lemonade, homemade": [
+[
+"glass",
+250,
+"glasses"
+],
+[
+"jug",
+1000,
+"jugs"
+]
+],
+"Lemons, peeled, flesh only": [
+[
+"wedge",
+10,
+"wedges"
+],
+[
+"slice",
+8,
+"slices"
+]
+],
+"Lemons, whole, without pips": [
+[
+"lemon",
+110,
+"lemons"
+],
+[
+"wedge",
+15,
+"wedges"
+],
+[
+"slice",
+8,
+"slices"
+]
+],
+"Limes, flesh only": [
+[
+"wedge",
+8,
+"wedges"
+],
+[
+"lime",
+45,
+"limes"
+]
+],
+"Lentil and rice roast, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"thin slice",
+80,
+"thin slices"
+]
+],
+"Lentil and rice roast, with egg, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"thin slice",
+80,
+"thin slices"
+]
+],
+"Lentil roast, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"thin slice",
+80,
+"thin slices"
+]
+],
+"Lentil roast, with egg, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"thin slice",
+80,
+"thin slices"
+]
+],
+"Lentil cutlets, fried in vegetable oil, homemade": [
+[
+"cutlet",
+70,
+"cutlets"
+],
+[
+"portion of 2",
+140,
+"portions of 2"
+]
+],
+"Liqueurs, high strength": [
+[
+"single measure",
+25,
+"single measures"
+],
+[
+"double measure",
+50,
+"double measures"
+]
+],
+"Liqueurs, low-medium strength": [
+[
+"single measure",
+25,
+"single measures"
+],
+[
+"double measure",
+50,
+"double measures"
+]
+],
+"Liver sausage": [
+[
+"slice",
+15,
+"slices"
+],
+[
+"portion for a sandwich",
+30,
+"portions for a sandwich"
+]
+],
+"Meat spread": [
+[
+"spread for one slice",
+10,
+"spreads for one slice"
+],
+[
+"teaspoon",
+5,
+"teaspoons"
+],
+[
+"jar",
+75,
+"jars"
+]
+],
+"Lucozade": [
+[
+"bottle",
+380,
+"bottles"
+],
+[
+"glass",
+250,
+"glasses"
+],
+[
+"large bottle",
+500,
+"large bottles"
+]
+],
+"Macadamia nuts, salted": [
+[
+"handful",
+30,
+"handfuls"
+],
+[
+"small bag",
+50,
+"small bags"
+]
+],
+"Macaroon, homemade": [
+[
+"macaroon",
+25,
+"macaroons"
+]
+],
+"Maltesers and similar products": [
+[
+"bag",
+37,
+"bags"
+],
+[
+"handful",
+30,
+"handfuls"
+],
+[
+"fun-size bag",
+12,
+"fun-size bags"
+]
+],
+"Mangosteen, flesh only": [
+[
+"mangosteen",
+25,
+"mangosteens"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Marjoram, dried": [
+[
+"teaspoon",
+1,
+"teaspoons"
+],
+[
+"tablespoon",
+3,
+"tablespoons"
+]
+],
+"Mixed herbs, dried": [
+[
+"teaspoon",
+1,
+"teaspoons"
+],
+[
+"tablespoon",
+3,
+"tablespoons"
+]
+],
+"Mint, dried": [
+[
+"teaspoon",
+1,
+"teaspoons"
+],
+[
+"tablespoon",
+3,
+"tablespoons"
+]
+],
+"Mint, fresh": [
+[
+"tablespoon chopped",
+4,
+"tablespoons chopped"
+],
+[
+"sprig",
+2,
+"sprigs"
+],
+[
+"handful",
+10,
+"handfuls"
+]
+],
+"Marshmallows": [
+[
+"marshmallow",
+7,
+"marshmallows"
+],
+[
+"mini marshmallows handful",
+10,
+"mini marshmallows handfuls"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Meat loaf, homemade": [
+[
+"slice",
+110,
+"slices"
+],
+[
+"thin slice",
+70,
+"thin slices"
+]
+],
+"Meringue, homemade": [
+[
+"meringue nest",
+15,
+"meringue nests"
+],
+[
+"meringue shell",
+8,
+"meringue shells"
+]
+],
+"Meringue, with cream, homemade": [
+[
+"portion",
+60,
+"portions"
+],
+[
+"large portion",
+90,
+"large portions"
+]
+],
+"Milk bread, homemade": [
+[
+"slice",
+35,
+"slices"
+],
+[
+"roll",
+50,
+"rolls"
+]
+],
+"Milk drink, fermented, with probiotics": [
+[
+"small bottle",
+65,
+"small bottles"
+],
+[
+"bottle",
+100,
+"bottles"
+]
+],
+"Milk shake, powder, made up with semi-skimmed milk": [
+[
+"glass",
+250,
+"glasses"
+],
+[
+"small glass",
+200,
+"small glasses"
+]
+],
+"Milk shake, powder, made up with skimmed milk": [
+[
+"glass",
+250,
+"glasses"
+],
+[
+"small glass",
+200,
+"small glasses"
+]
+],
+"Milk shake, powder, made up with whole milk": [
+[
+"glass",
+250,
+"glasses"
+],
+[
+"small glass",
+200,
+"small glasses"
+]
+],
+"Milk, condensed, whole, sweetened": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"teaspoon",
+5,
+"teaspoons"
+],
+[
+"can",
+305,
+"cans"
+]
+],
+"Milk, evaporated, light": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"splash",
+30,
+"splashes"
+],
+[
+"small can",
+170,
+"small cans"
+]
+],
+"Milk, evaporated, whole": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"splash",
+30,
+"splashes"
+],
+[
+"small can",
+170,
+"small cans"
+]
+],
+"Milk, human, colostrum": [
+[
+"feed",
+120,
+"feeds"
+],
+[
+"fluid ounce",
+30,
+"fluid ounces"
+]
+],
+"Milk, human, mature": [
+[
+"feed",
+120,
+"feeds"
+],
+[
+"fluid ounce",
+30,
+"fluid ounces"
+]
+],
+"Milk, human, transitional": [
+[
+"feed",
+120,
+"feeds"
+],
+[
+"fluid ounce",
+30,
+"fluid ounces"
+]
+],
+"Milk, skimmed, dried, fortified": [
+[
+"teaspoon",
+2,
+"teaspoons"
+],
+[
+"tablespoon",
+6,
+"tablespoons"
+]
+],
+"Milkshake, thick, takeaway": [
+[
+"regular cup",
+400,
+"regular cups"
+],
+[
+"small cup",
+300,
+"small cups"
+],
+[
+"large cup",
+500,
+"large cups"
+]
+],
+"Milky Way and own brand equivalents": [
+[
+"bar",
+22,
+"bars"
+],
+[
+"fun-size bar",
+13,
+"fun-size bars"
+]
+],
+"Mince pies, homemade, individual": [
+[
+"mince pie",
+55,
+"mince pies"
+]
+],
+"Mince pies, retail": [
+[
+"mince pie",
+60,
+"mince pies"
+],
+[
+"mini mince pie",
+30,
+"mini mince pies"
+]
+],
+"Mooli paratha, homemade": [
+[
+"paratha",
+100,
+"parathas"
+]
+],
+"Muffins, American style, chocolate chip, homemade": [
+[
+"muffin",
+70,
+"muffins"
+],
+[
+"large muffin",
+110,
+"large muffins"
+]
+],
+"Muffins, American, chocolate, retail": [
+[
+"muffin",
+100,
+"muffins"
+],
+[
+"mini muffin",
+25,
+"mini muffins"
+]
+],
+"Muffins, American, not chocolate, retail": [
+[
+"muffin",
+100,
+"muffins"
+],
+[
+"mini muffin",
+25,
+"mini muffins"
+]
+],
+"Muffins, bran, homemade": [
+[
+"muffin",
+70,
+"muffins"
+]
+],
+"Muffins, English style, white": [
+[
+"muffin",
+65,
+"muffins"
+]
+],
+"Muffins, English style, white, toasted": [
+[
+"muffin",
+60,
+"muffins"
+]
+],
+"Mushrooms, white, stewed in unsalted water": [
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"tablespoon",
+25,
+"tablespoons"
+]
+],
+"Mussels in white wine sauce, cooked": [
+[
+"main bowl",
+250,
+"main bowls"
+],
+[
+"starter bowl",
+120,
+"starter bowls"
+]
+],
+"Mustard and cress, raw": [
+[
+"sprinkling",
+5,
+"sprinklings"
+],
+[
+"punnet",
+25,
+"punnets"
+]
+],
+"Mustard leaves, boiled in unsalted water": [
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"serving spoon",
+60,
+"serving spoons"
+]
+],
+"Mustard leaves, raw": [
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Mustard, powder, made up": [
+[
+"teaspoon",
+5,
+"teaspoons"
+]
+],
+"Noodles, egg, dried, raw": [
+[
+"nest",
+63,
+"nests"
+],
+[
+"portion, uncooked",
+75,
+"portions, uncooked"
+]
+],
+"Nut and rice roast, mixed nuts, homemade": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"small slice",
+70,
+"small slices"
+],
+[
+"large slice",
+150,
+"large slices"
+]
+],
+"Nut and seed roast, mixed nuts and sunflower seeds with egg, homemade": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"small slice",
+70,
+"small slices"
+],
+[
+"large slice",
+150,
+"large slices"
+]
+],
+"Nut and seed roast, mixed nuts and sunflower seeds, homemade": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"small slice",
+70,
+"small slices"
+],
+[
+"large slice",
+150,
+"large slices"
+]
+],
+"Nut and vegetable roast, mixed nuts with egg, homemade": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"small slice",
+70,
+"small slices"
+],
+[
+"large slice",
+150,
+"large slices"
+]
+],
+"Nut and vegetable roast, mixed nuts, homemade": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"small slice",
+70,
+"small slices"
+],
+[
+"large slice",
+150,
+"large slices"
+]
+],
+"Nut roast, homemade": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"small slice",
+70,
+"small slices"
+],
+[
+"large slice",
+150,
+"large slices"
+]
+],
+"Nut roast, mixed nuts with egg, homemade": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"small slice",
+70,
+"small slices"
+],
+[
+"large slice",
+150,
+"large slices"
+]
+],
+"Nut, mushroom and rice roast, homemade": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"small slice",
+70,
+"small slices"
+],
+[
+"large slice",
+150,
+"large slices"
+]
+],
+"Nut cutlets, retail, fried in sunflower oil": [
+[
+"cutlet",
+90,
+"cutlets"
+],
+[
+"2 cutlets",
+180,
+"x 2 cutlets"
+]
+],
+"Nut cutlets, retail, fried in vegetable oil": [
+[
+"cutlet",
+90,
+"cutlets"
+],
+[
+"2 cutlets",
+180,
+"x 2 cutlets"
+]
+],
+"Nut cutlets, retail, grilled": [
+[
+"cutlet",
+90,
+"cutlets"
+],
+[
+"2 cutlets",
+180,
+"x 2 cutlets"
+]
+],
+"Oatcakes, plain, retail": [
+[
+"oatcake",
+11,
+"oatcakes"
+],
+[
+"3 oatcakes",
+33,
+"x 3 oatcakes"
+]
+],
+"Oatcakes, homemade": [
+[
+"oatcake",
+15,
+"oatcakes"
+],
+[
+"3 oatcakes",
+45,
+"x 3 oatcakes"
+]
+],
+"Oil, evening primrose": [
+[
+"capsule",
+1,
+"capsules"
+],
+[
+"teaspoon",
+5,
+"teaspoons"
+]
+],
+"Oil, cod liver": [
+[
+"capsule",
+1,
+"capsules"
+],
+[
+"teaspoon",
+5,
+"teaspoons"
+]
+],
+"Olives, green, in brine, drained, flesh and skin": [
+[
+"olive",
+4,
+"olives"
+],
+[
+"small bowl (10 olives)",
+40,
+"small bowls"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Omelette, Spanish, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+80,
+"small slices"
+],
+[
+"large slice",
+180,
+"large slices"
+]
+],
+"Omelette, cheese, homemade": [
+[
+"2-egg omelette",
+150,
+"2-egg omelettes"
+],
+[
+"3-egg omelette",
+210,
+"3-egg omelettes"
+]
+],
+"Onions, fried in butter": [
+[
+"tablespoon",
+20,
+"tablespoons"
+],
+[
+"portion",
+50,
+"portions"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Onions, fried in corn oil": [
+[
+"tablespoon",
+20,
+"tablespoons"
+],
+[
+"portion",
+50,
+"portions"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Onions, fried in lard": [
+[
+"tablespoon",
+20,
+"tablespoons"
+],
+[
+"portion",
+50,
+"portions"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Onions, fried in rapeseed oil": [
+[
+"tablespoon",
+20,
+"tablespoons"
+],
+[
+"portion",
+50,
+"portions"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Onions, fried in sunflower oil": [
+[
+"tablespoon",
+20,
+"tablespoons"
+],
+[
+"portion",
+50,
+"portions"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Onions, pickled, drained": [
+[
+"pickled onion",
+15,
+"pickled onions"
+],
+[
+"tablespoon (silverskin)",
+15,
+"tablespoons"
+]
+],
+"Orange juice, freshly squeezed, weighed as whole fruit": [
+[
+"orange, squeezed",
+160,
+"oranges, squeezed"
+],
+[
+"glass (2 oranges)",
+320,
+"glasses"
+]
+],
+"Ortaniques, flesh only": [
+[
+"fruit",
+130,
+"fruit"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Ovaltine powder, made up with semi-skimmed milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Ovaltine powder, made up with skimmed milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Ovaltine powder, made up with whole milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Oxtail, meat only, stewed with added salt": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Oysters, raw": [
+[
+"oyster",
+15,
+"oysters"
+],
+[
+"half dozen",
+90,
+"half dozens"
+],
+[
+"dozen",
+180,
+"dozens"
+]
+],
+"Pakora, vegetable, takeaway and restaurant": [
+[
+"piece",
+25,
+"pieces"
+],
+[
+"takeaway portion",
+150,
+"takeaway portions"
+]
+],
+"Pakoras, homemade": [
+[
+"piece",
+25,
+"pieces"
+],
+[
+"portion (4 pieces)",
+100,
+"portions"
+]
+],
+"Pancakes (served with crispy duck), pancakes only, takeaway": [
+[
+"pancake",
+9,
+"pancakes"
+],
+[
+"6 pancakes",
+54,
+"x 6 pancakes"
+]
+],
+"Pancakes, savoury, made with semi-skimmed milk, homemade": [
+[
+"pancake",
+60,
+"pancakes"
+],
+[
+"small pancake",
+45,
+"small pancakes"
+],
+[
+"large pancake",
+80,
+"large pancakes"
+]
+],
+"Pancakes, savoury, made with skimmed milk, homemade": [
+[
+"pancake",
+60,
+"pancakes"
+],
+[
+"small pancake",
+45,
+"small pancakes"
+],
+[
+"large pancake",
+80,
+"large pancakes"
+]
+],
+"Pancakes, savoury, wholemeal, made with whole milk, homemade": [
+[
+"pancake",
+60,
+"pancakes"
+],
+[
+"small pancake",
+45,
+"small pancakes"
+],
+[
+"large pancake",
+80,
+"large pancakes"
+]
+],
+"Pancakes, sweet, made with semi skimmed milk, homemade": [
+[
+"pancake",
+60,
+"pancakes"
+],
+[
+"small pancake",
+45,
+"small pancakes"
+],
+[
+"large pancake",
+80,
+"large pancakes"
+]
+],
+"Pancakes, sweet, made with skimmed milk, homemade": [
+[
+"pancake",
+60,
+"pancakes"
+],
+[
+"small pancake",
+45,
+"small pancakes"
+],
+[
+"large pancake",
+80,
+"large pancakes"
+]
+],
+"Pancakes, sweet, made with whole milk, homemade": [
+[
+"pancake",
+60,
+"pancakes"
+],
+[
+"small pancake",
+45,
+"small pancakes"
+],
+[
+"large pancake",
+80,
+"large pancakes"
+]
+],
+"Pancakes, stuffed with vegetables, homemade": [
+[
+"stuffed pancake",
+150,
+"stuffed pancakes"
+],
+[
+"2 stuffed pancakes",
+300,
+"x 2 stuffed pancakes"
+]
+],
+"Pancakes, stuffed with vegetables, wholemeal, homemade": [
+[
+"stuffed pancake",
+150,
+"stuffed pancakes"
+],
+[
+"2 stuffed pancakes",
+300,
+"x 2 stuffed pancakes"
+]
+],
+"Papaya, flesh only, raw": [
+[
+"half papaya",
+140,
+"half papayas"
+],
+[
+"slice",
+70,
+"slices"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Papaya, unripe, green flesh, raw": [
+[
+"handful (shredded)",
+40,
+"handfuls"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Parsley, dried": [
+[
+"teaspoon",
+1,
+"teaspoons"
+]
+],
+"Parsley, fresh": [
+[
+"tablespoon, chopped",
+4,
+"tablespoons"
+],
+[
+"handful",
+10,
+"handfuls"
+]
+],
+"Parsnip, roasted in rapeseed oil": [
+[
+"piece",
+30,
+"pieces"
+],
+[
+"portion",
+90,
+"portions"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Partridge, meat only, roasted": [
+[
+"bird (meat only)",
+140,
+"birds"
+],
+[
+"half bird",
+70,
+"half birds"
+]
+],
+"Pheasant, meat only, roasted": [
+[
+"breast",
+90,
+"breasts"
+],
+[
+"portion",
+150,
+"portions"
+]
+],
+"Pigeon, meat only, roasted": [
+[
+"breast",
+45,
+"breasts"
+],
+[
+"2 breasts",
+90,
+"x 2 breasts"
+]
+],
+"Pasta with ham and mushroom sauce, homemade": [
+[
+"portion",
+300,
+"portions"
+],
+[
+"small portion",
+220,
+"small portions"
+],
+[
+"large portion",
+400,
+"large portions"
+]
+],
+"Pasta, egg, fresh, filled with cheese and tomato, boiled in unsalted water": [
+[
+"portion (half pack)",
+170,
+"portions"
+],
+[
+"whole pack",
+340,
+"packs"
+]
+],
+"Pasta, egg, fresh, filled with cheese only, boiled in unsalted water": [
+[
+"portion (half pack)",
+170,
+"portions"
+],
+[
+"whole pack",
+340,
+"packs"
+]
+],
+"Pasta, egg, fresh, filled with green vegetables/herbs and cheese, boiled in unsalted water": [
+[
+"portion (half pack)",
+170,
+"portions"
+],
+[
+"whole pack",
+340,
+"packs"
+]
+],
+"Pasta, egg, fresh, filled with meat, boiled in unsalted water": [
+[
+"portion (half pack)",
+170,
+"portions"
+],
+[
+"whole pack",
+340,
+"packs"
+]
+],
+"Pasta, egg, fresh, filled with mushrooms, boiled in unsalted water": [
+[
+"portion (half pack)",
+170,
+"portions"
+],
+[
+"whole pack",
+340,
+"packs"
+]
+],
+"Pastichio": [
+[
+"portion",
+250,
+"portions"
+],
+[
+"small portion",
+180,
+"small portions"
+],
+[
+"large portion",
+350,
+"large portions"
+]
+],
+"Pastries, chocolate eclairs, cream filled, retail": [
+[
+"eclair",
+55,
+"eclairs"
+],
+[
+"mini eclair",
+20,
+"mini eclairs"
+],
+[
+"large eclair",
+80,
+"large eclairs"
+]
+],
+"Pastries, chocolate eclairs, fresh, homemade": [
+[
+"eclair",
+55,
+"eclairs"
+],
+[
+"mini eclair",
+20,
+"mini eclairs"
+],
+[
+"large eclair",
+80,
+"large eclairs"
+]
+],
+"Pastries, Greek, baklava, retail": [
+[
+"piece",
+25,
+"pieces"
+],
+[
+"2 pieces",
+50,
+"x 2 pieces"
+]
+],
+"Pate, liver": [
+[
+"portion",
+40,
+"portions"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"large portion",
+60,
+"large portions"
+]
+],
+"Pate, meat, reduced fat": [
+[
+"portion",
+40,
+"portions"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"large portion",
+60,
+"large portions"
+]
+],
+"Pate, tuna": [
+[
+"portion",
+40,
+"portions"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"large portion",
+60,
+"large portions"
+]
+],
+"Peaches, canned in juice, whole contents": [
+[
+"bowl",
+120,
+"bowls"
+],
+[
+"half can",
+205,
+"half cans"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Pears, canned in juice, whole contents": [
+[
+"bowl",
+120,
+"bowls"
+],
+[
+"half can",
+205,
+"half cans"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Pineapple, canned in juice, whole contents": [
+[
+"bowl",
+120,
+"bowls"
+],
+[
+"half can",
+210,
+"half cans"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Prunes, canned in juice, whole contents": [
+[
+"bowl",
+120,
+"bowls"
+],
+[
+"half can",
+205,
+"half cans"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Peanut brittle, homemade": [
+[
+"piece",
+20,
+"pieces"
+],
+[
+"2 pieces",
+40,
+"x 2 pieces"
+]
+],
+"Peel, mixed": [
+[
+"tablespoon",
+12,
+"tablespoons"
+]
+],
+"Pepper, cayenne, ground": [
+[
+"pinch",
+0.5,
+"pinches"
+],
+[
+"teaspoon",
+2,
+"teaspoons"
+]
+],
+"Peppermint creams, homemade": [
+[
+"peppermint cream",
+10,
+"peppermint creams"
+],
+[
+"3 creams",
+30,
+"x 3 creams"
+]
+],
+"Peppermints": [
+[
+"mint",
+2,
+"mints"
+],
+[
+"tube",
+35,
+"tubes"
+]
+],
+"Peppers, capsicum, chilli, green, raw": [
+[
+"chilli",
+10,
+"chillies"
+],
+[
+"small chilli",
+5,
+"small chillies"
+],
+[
+"teaspoon, chopped",
+5,
+"teaspoons"
+]
+],
+"Peppers, capsicum, chilli, red, raw": [
+[
+"chilli",
+10,
+"chillies"
+],
+[
+"small chilli",
+5,
+"small chillies"
+],
+[
+"teaspoon, chopped",
+5,
+"teaspoons"
+]
+],
+"Peppers, green, stuffed with rice, homemade": [
+[
+"stuffed pepper half",
+150,
+"stuffed pepper halves"
+],
+[
+"whole stuffed pepper",
+280,
+"whole stuffed peppers"
+]
+],
+"Peppers, green, stuffed with vegetables, cheese topping, homemade": [
+[
+"stuffed pepper half",
+150,
+"stuffed pepper halves"
+],
+[
+"whole stuffed pepper",
+280,
+"whole stuffed peppers"
+]
+],
+"Peppers, stuffed with beef, rice and vegetables, homemade": [
+[
+"stuffed pepper half",
+150,
+"stuffed pepper halves"
+],
+[
+"whole stuffed pepper",
+280,
+"whole stuffed peppers"
+]
+],
+"Physalis, fruit only": [
+[
+"berry",
+5,
+"berries"
+],
+[
+"handful (10)",
+50,
+"handfuls"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Pie, apple, one crust, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, apple, pastry top and bottom, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, apple, pastry, double crust, deep filled, retail": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, apple, pastry, double crust, retail": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, apple, wholemeal, one crust, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, apple, wholemeal, pastry top and bottom, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, fruit, individual, retail": [
+[
+"individual pie",
+60,
+"individual pies"
+],
+[
+"2 pies",
+120,
+"x 2 pies"
+]
+],
+"Pie, fruit, one crust, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, fruit, pastry top and bottom, blackcurrant, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, fruit, pastry top and bottom, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, fruit, wholemeal, one crust, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, fruit, wholemeal, pastry top and bottom, blackcurrant, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, fruit, wholemeal, pastry top and bottom, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, fruit, wholemeal, with pie filling, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, fruit, with pie filling, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Pie, beef, puff or shortcrust pastry, family size, retail": [
+[
+"quarter pie",
+140,
+"quarter pies"
+],
+[
+"third of pie",
+185,
+"thirds"
+],
+[
+"half pie",
+275,
+"half pies"
+]
+],
+"Pie, game, homemade": [
+[
+"slice",
+110,
+"slices"
+],
+[
+"small slice",
+75,
+"small slices"
+],
+[
+"large slice",
+150,
+"large slices"
+]
+],
+"Pie, lemon meringue, retail": [
+[
+"slice",
+110,
+"slices"
+],
+[
+"small slice",
+80,
+"small slices"
+],
+[
+"large slice",
+150,
+"large slices"
+]
+],
+"Pinni, homemade": [
+[
+"pinni",
+35,
+"pinnis"
+],
+[
+"2 pinnis",
+70,
+"x 2 pinnis"
+]
+],
+"Pork pie, individual": [
+[
+"individual pie",
+140,
+"individual pies"
+],
+[
+"mini pie",
+50,
+"mini pies"
+],
+[
+"slice of large pie",
+80,
+"slices"
+]
+],
+"Pork, belly joint/slices, grilled, lean and fat": [
+[
+"slice",
+60,
+"slices"
+],
+[
+"portion (2 slices)",
+120,
+"portions"
+]
+],
+"Pork, crackling, cooked": [
+[
+"piece",
+10,
+"pieces"
+],
+[
+"portion",
+25,
+"portions"
+]
+],
+"Pork, diced, casseroled, lean": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Pork, diced, casseroled, lean and fat": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Rabbit, stewed, meat only": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"small portion",
+90,
+"small portions"
+],
+[
+"large portion",
+160,
+"large portions"
+]
+],
+"Pork, diced, kebabs, grilled, lean": [
+[
+"skewer",
+60,
+"skewers"
+],
+[
+"2 skewers",
+120,
+"x 2 skewers"
+]
+],
+"Pork, diced, kebabs, grilled, lean and fat": [
+[
+"skewer",
+60,
+"skewers"
+],
+[
+"2 skewers",
+120,
+"x 2 skewers"
+]
+],
+"Pork, spare ribs, 'barbecue style', homemade": [
+[
+"rib",
+35,
+"ribs"
+],
+[
+"portion (5 ribs)",
+175,
+"portions"
+]
+],
+"Pork, spare ribs, 'barbecue style', meat only, retail, reheated": [
+[
+"portion",
+100,
+"portions"
+],
+[
+"small portion",
+70,
+"small portions"
+],
+[
+"large portion",
+150,
+"large portions"
+]
+],
+"Pork, sweet and sour, made with sweet and sour cook in sauce": [
+[
+"portion",
+250,
+"portions"
+],
+[
+"large portion",
+350,
+"large portions"
+]
+],
+"Pot savouries": [
+[
+"pot (dry)",
+90,
+"pots"
+],
+[
+"large pot (dry)",
+115,
+"large pots"
+]
+],
+"Pot savouries, made up": [
+[
+"pot",
+320,
+"pots"
+],
+[
+"large pot",
+410,
+"large pots"
+]
+],
+"Potato cakes, fried in rapeseed oil": [
+[
+"potato cake",
+60,
+"potato cakes"
+],
+[
+"2 potato cakes",
+120,
+"x 2 potato cakes"
+]
+],
+"Potato croquettes, fried in blended oil": [
+[
+"croquette",
+28,
+"croquettes"
+],
+[
+"portion (4)",
+110,
+"portions"
+]
+],
+"Potato powder, instant, made up with semi-skimmed milk": [
+[
+"serving spoon",
+90,
+"serving spoons"
+],
+[
+"portion",
+180,
+"portions"
+],
+[
+"small portion",
+135,
+"small portions"
+]
+],
+"Potato powder, instant, made up with skimmed milk": [
+[
+"serving spoon",
+90,
+"serving spoons"
+],
+[
+"portion",
+180,
+"portions"
+],
+[
+"small portion",
+135,
+"small portions"
+]
+],
+"Potato powder, instant, made up with water": [
+[
+"serving spoon",
+90,
+"serving spoons"
+],
+[
+"portion",
+180,
+"portions"
+],
+[
+"small portion",
+135,
+"small portions"
+]
+],
+"Potato powder, instant, made up with whole milk": [
+[
+"serving spoon",
+90,
+"serving spoons"
+],
+[
+"portion",
+180,
+"portions"
+],
+[
+"small portion",
+135,
+"small portions"
+]
+],
+"Potato snacks, pringle-type, fried in vegetable oil": [
+[
+"portion",
+30,
+"portions"
+],
+[
+"small tube",
+40,
+"small tubes"
+],
+[
+"large tube",
+165,
+"large tubes"
+]
+],
+"Potatoes, duchesse": [
+[
+"piece",
+30,
+"pieces"
+],
+[
+"portion (4)",
+120,
+"portions"
+]
+],
+"Pre-mixed spirit based drinks": [
+[
+"can",
+250,
+"cans"
+],
+[
+"bottle",
+275,
+"bottles"
+],
+[
+"large can",
+330,
+"large cans"
+]
+],
+"Profiteroles with sauce, frozen": [
+[
+"profiterole",
+18,
+"profiteroles"
+],
+[
+"portion (5)",
+90,
+"portions"
+]
+],
+"Prunes, flesh and skin": [
+[
+"prune",
+8,
+"prunes"
+],
+[
+"5-a-day portion",
+30,
+"5-a-day portions"
+]
+],
+"Prunes, ready-to-eat, semi-dried": [
+[
+"prune",
+10,
+"prunes"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Pudding, Christmas, homemade": [
+[
+"portion",
+100,
+"portions"
+],
+[
+"small portion",
+75,
+"small portions"
+],
+[
+"large portion",
+150,
+"large portions"
+]
+],
+"Pudding, Christmas, retail": [
+[
+"portion",
+100,
+"portions"
+],
+[
+"small portion",
+75,
+"small portions"
+],
+[
+"large portion",
+150,
+"large portions"
+]
+],
+"Pudding, rice, canned": [
+[
+"pot",
+150,
+"pots"
+],
+[
+"half can",
+200,
+"half cans"
+]
+],
+"Pudding, rice, canned, low fat": [
+[
+"pot",
+150,
+"pots"
+],
+[
+"half can",
+200,
+"half cans"
+]
+],
+"Puri, homemade": [
+[
+"puri",
+25,
+"puris"
+],
+[
+"2 puris",
+50,
+"x 2 puris"
+]
+],
+"Quiche, cheese and egg, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Quiche, cheese and egg, wholemeal, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Quiche, Lorraine, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Quiche, Lorraine, shortcrust pastry, retail": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Quiche, Lorraine, wholemeal pastry, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Quiche, mushroom, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Quiche, mushroom, wholemeal, homemade": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Quiche, vegetable, retail": [
+[
+"slice",
+120,
+"slices"
+],
+[
+"small slice",
+90,
+"small slices"
+],
+[
+"large slice",
+160,
+"large slices"
+]
+],
+"Quorn, pieces, as purchased": [
+[
+"portion",
+75,
+"portions"
+],
+[
+"half pack",
+150,
+"half packs"
+]
+],
+"Raisins, dried": [
+[
+"handful",
+30,
+"handfuls"
+],
+[
+"mini box",
+14,
+"mini boxes"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+]
+],
+"Raita, homemade": [
+[
+"tablespoon",
+20,
+"tablespoons"
+],
+[
+"side portion",
+75,
+"side portions"
+]
+],
+"Raita, yogurt and gram flour, homemade": [
+[
+"tablespoon",
+20,
+"tablespoons"
+],
+[
+"side portion",
+75,
+"side portions"
+]
+],
+"Raspberries, raw": [
+[
+"handful",
+40,
+"handfuls"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"punnet",
+150,
+"punnets"
+]
+],
+"Rissoles, brown rice, fried in sunflower oil": [
+[
+"rissole",
+70,
+"rissoles"
+],
+[
+"two rissoles",
+140,
+"two rissoles"
+]
+],
+"Rissoles, brown rice, fried in vegetable oil": [
+[
+"rissole",
+70,
+"rissoles"
+],
+[
+"two rissoles",
+140,
+"two rissoles"
+]
+],
+"Rissoles, chick pea, fried in sunflower oil": [
+[
+"rissole",
+70,
+"rissoles"
+],
+[
+"two rissoles",
+140,
+"two rissoles"
+]
+],
+"Rissoles, chick pea, fried in vegetable oil": [
+[
+"rissole",
+70,
+"rissoles"
+],
+[
+"two rissoles",
+140,
+"two rissoles"
+]
+],
+"Rissoles, lentil, fried in sunflower oil": [
+[
+"rissole",
+70,
+"rissoles"
+],
+[
+"two rissoles",
+140,
+"two rissoles"
+]
+],
+"Rissoles, lentil, fried in vegetable oil": [
+[
+"rissole",
+70,
+"rissoles"
+],
+[
+"two rissoles",
+140,
+"two rissoles"
+]
+],
+"Rissoles, vegetable, fried in sunflower oil": [
+[
+"rissole",
+70,
+"rissoles"
+],
+[
+"two rissoles",
+140,
+"two rissoles"
+]
+],
+"Rissoles, vegetable, fried in vegetable oil": [
+[
+"rissole",
+70,
+"rissoles"
+],
+[
+"two rissoles",
+140,
+"two rissoles"
+]
+],
+"Rock cakes, homemade": [
+[
+"rock cake",
+55,
+"rock cakes"
+],
+[
+"small rock cake",
+40,
+"small rock cakes"
+]
+],
+"Rocket, raw": [
+[
+"handful",
+20,
+"handfuls"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"bag",
+75,
+"bags"
+]
+],
+"Watercress, raw": [
+[
+"handful",
+20,
+"handfuls"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+],
+[
+"bag",
+75,
+"bags"
+]
+],
+"Roe, cod, hard, coated in batter, fried": [
+[
+"slice",
+50,
+"slices"
+],
+[
+"portion",
+100,
+"portions"
+]
+],
+"Saffron": [
+[
+"pinch",
+0.1,
+"pinches"
+],
+[
+"teaspoon",
+0.7,
+"teaspoons"
+]
+],
+"Roulade, spinach": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"small slice",
+70,
+"small slices"
+]
+],
+"Rusks": [
+[
+"rusk",
+17,
+"rusks"
+]
+],
+"Scones, cheese, homemade": [
+[
+"scone",
+60,
+"scones"
+],
+[
+"small scone",
+40,
+"small scones"
+],
+[
+"large scone",
+90,
+"large scones"
+]
+],
+"Scones, fruit, retail": [
+[
+"scone",
+60,
+"scones"
+],
+[
+"small scone",
+40,
+"small scones"
+],
+[
+"large scone",
+90,
+"large scones"
+]
+],
+"Scones, fruit, wholemeal, homemade": [
+[
+"scone",
+60,
+"scones"
+],
+[
+"small scone",
+40,
+"small scones"
+],
+[
+"large scone",
+90,
+"large scones"
+]
+],
+"Scones, plain, homemade": [
+[
+"scone",
+60,
+"scones"
+],
+[
+"small scone",
+40,
+"small scones"
+],
+[
+"large scone",
+90,
+"large scones"
+]
+],
+"Scones, plain, retail": [
+[
+"scone",
+60,
+"scones"
+],
+[
+"small scone",
+40,
+"small scones"
+],
+[
+"large scone",
+90,
+"large scones"
+]
+],
+"Scones, potato, homemade": [
+[
+"scone",
+60,
+"scones"
+],
+[
+"small scone",
+40,
+"small scones"
+],
+[
+"large scone",
+90,
+"large scones"
+]
+],
+"Scones, wholemeal, homemade": [
+[
+"scone",
+60,
+"scones"
+],
+[
+"small scone",
+40,
+"small scones"
+],
+[
+"large scone",
+90,
+"large scones"
+]
+],
+"Salmon en croute, retail": [
+[
+"individual en croute",
+170,
+"individual en croutes"
+],
+[
+"slice",
+150,
+"slices"
+]
+],
+"Sardines, canned in tomato sauce, whole contents": [
+[
+"sardine",
+30,
+"sardines"
+],
+[
+"tin",
+120,
+"tins"
+],
+[
+"half tin",
+60,
+"half tins"
+]
+],
+"Sauce, pasta, white, with ham and mushrooms, homemade": [
+[
+"portion",
+125,
+"portions"
+],
+[
+"serving spoon",
+60,
+"serving spoons"
+]
+],
+"Sauce, sweet and sour, take-away": [
+[
+"takeaway pot",
+150,
+"takeaway pots"
+],
+[
+"tablespoon",
+20,
+"tablespoons"
+]
+],
+"Sauce, tomato based, homemade": [
+[
+"portion (pasta sauce)",
+125,
+"portions (pasta sauce)"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+]
+],
+"Sauce, tomato and mushroom, homemade": [
+[
+"portion (pasta sauce)",
+125,
+"portions (pasta sauce)"
+],
+[
+"serving spoon",
+60,
+"serving spoons"
+]
+],
+"Sauerkraut": [
+[
+"tablespoon",
+30,
+"tablespoons"
+],
+[
+"portion",
+80,
+"portions"
+]
+],
+"Sausage rolls, short pastry, homemade": [
+[
+"sausage roll",
+60,
+"sausage rolls"
+],
+[
+"party sausage roll",
+25,
+"party sausage rolls"
+],
+[
+"large sausage roll",
+120,
+"large sausage rolls"
+]
+],
+"Scampi, coated in breadcrumbs, baked": [
+[
+"piece",
+12,
+"pieces"
+],
+[
+"portion",
+100,
+"portions"
+],
+[
+"takeaway portion",
+180,
+"takeaway portions"
+]
+],
+"Scampi, coated in breadcrumbs, fried in sunflower oil": [
+[
+"piece",
+12,
+"pieces"
+],
+[
+"portion",
+100,
+"portions"
+],
+[
+"takeaway portion",
+180,
+"takeaway portions"
+]
+],
+"Scampi, in breadcrumbs, frozen, fried in rapeseed oil": [
+[
+"piece",
+12,
+"pieces"
+],
+[
+"portion",
+100,
+"portions"
+],
+[
+"takeaway portion",
+180,
+"takeaway portions"
+]
+],
+"Scotch broth, homemade": [
+[
+"bowl",
+300,
+"bowls"
+],
+[
+"small bowl",
+225,
+"small bowls"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Scotch eggs, retail": [
+[
+"scotch egg",
+113,
+"scotch eggs"
+],
+[
+"mini scotch egg",
+20,
+"mini scotch eggs"
+]
+],
+"Scotch pancakes, homemade": [
+[
+"pancake",
+30,
+"pancakes"
+],
+[
+"large pancake",
+45,
+"large pancakes"
+]
+],
+"Scotch pancakes, retail": [
+[
+"pancake",
+30,
+"pancakes"
+],
+[
+"large pancake",
+45,
+"large pancakes"
+]
+],
+"Seafood sticks": [
+[
+"stick",
+17,
+"sticks"
+],
+[
+"pack",
+250,
+"packs"
+]
+],
+"Seaweed, nori, dried, raw": [
+[
+"sheet",
+3,
+"sheets"
+]
+],
+"Sesame prawn toast, takeaway": [
+[
+"piece",
+25,
+"pieces"
+],
+[
+"takeaway portion (4 pieces)",
+100,
+"takeaway portions"
+]
+],
+"Sesame seeds": [
+[
+"teaspoon",
+4,
+"teaspoons"
+],
+[
+"tablespoon",
+9,
+"tablespoons"
+]
+],
+"Shallots, raw": [
+[
+"shallot",
+25,
+"shallots"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Shandy, 50% lager, homemade": [
+[
+"pint",
+568,
+"pints"
+],
+[
+"half pint",
+284,
+"half pints"
+],
+[
+"can",
+330,
+"cans"
+]
+],
+"Shandy, bottled or canned": [
+[
+"pint",
+568,
+"pints"
+],
+[
+"half pint",
+284,
+"half pints"
+],
+[
+"can",
+330,
+"cans"
+]
+],
+"Shepherd's pie, vegetable, retail": [
+[
+"ready meal",
+400,
+"ready meals"
+],
+[
+"portion",
+250,
+"portions"
+]
+],
+"Shish kebab in pitta bread with salad": [
+[
+"kebab",
+300,
+"kebabs"
+],
+[
+"small kebab",
+220,
+"small kebabs"
+]
+],
+"Shish kebab, meat only": [
+[
+"skewer",
+100,
+"skewers"
+],
+[
+"takeaway portion",
+150,
+"takeaway portions"
+]
+],
+"Shish kebabs, with onions and peppers, homemade": [
+[
+"skewer",
+100,
+"skewers"
+],
+[
+"two skewers",
+200,
+"two skewers"
+]
+],
+"Shortcake, caramel, chocolate covered, retail": [
+[
+"piece",
+45,
+"pieces"
+]
+],
+"Sorbet, fruit": [
+[
+"scoop",
+60,
+"scoops"
+],
+[
+"two scoops",
+120,
+"two scoops"
+]
+],
+"Souffle, cheese, homemade": [
+[
+"individual souffle",
+100,
+"individual souffles"
+],
+[
+"portion",
+150,
+"portions"
+]
+],
+"Soup, chicken, cream of, canned, condensed": [
+[
+"can",
+295,
+"cans"
+],
+[
+"half can",
+148,
+"half cans"
+]
+],
+"Spinach, dried": [
+[
+"teaspoon",
+2,
+"teaspoons"
+],
+[
+"tablespoon",
+5,
+"tablespoons"
+]
+],
+"Sweetcorn, dried": [
+[
+"tablespoon",
+12,
+"tablespoons"
+],
+[
+"portion",
+30,
+"portions"
+]
+],
+"Spring onions, bulbs only, raw": [
+[
+"spring onion",
+15,
+"spring onions"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Star fruit": [
+[
+"fruit",
+120,
+"fruits"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Stir-fry beef with green peppers and blackbean sauce, takeaway": [
+[
+"takeaway carton",
+350,
+"takeaway cartons"
+],
+[
+"serving spoon",
+80,
+"serving spoons"
+],
+[
+"half carton",
+175,
+"half cartons"
+]
+],
+"Szechuan prawns with vegetables, takeaway": [
+[
+"takeaway carton",
+350,
+"takeaway cartons"
+],
+[
+"serving spoon",
+80,
+"serving spoons"
+],
+[
+"half carton",
+175,
+"half cartons"
+]
+],
+"Vegetables, stir-fried, takeaway": [
+[
+"takeaway carton",
+350,
+"takeaway cartons"
+],
+[
+"serving spoon",
+80,
+"serving spoons"
+],
+[
+"half carton",
+175,
+"half cartons"
+]
+],
+"Stock gel": [
+[
+"stock pot",
+28,
+"stock pots"
+]
+],
+"Strudel, fruit filled, retail, frozen": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"small slice",
+70,
+"small slices"
+]
+],
+"Stuffing mix, dried, assorted flavours, made up": [
+[
+"portion",
+50,
+"portions"
+],
+[
+"stuffing ball",
+30,
+"stuffing balls"
+]
+],
+"Sugar apple, flesh only": [
+[
+"fruit",
+100,
+"fruits"
+],
+[
+"5-a-day portion",
+80,
+"5-a-day portions"
+]
+],
+"Sultanas": [
+[
+"handful",
+30,
+"handfuls"
+],
+[
+"5-a-day portion",
+30,
+"5-a-day portions"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"mini box",
+14,
+"mini boxes"
+]
+],
+"Sushi, salmon nigiri": [
+[
+"piece",
+35,
+"pieces"
+],
+[
+"pack of 6",
+210,
+"packs of 6"
+]
+],
+"Sushi, tuna nigiri": [
+[
+"piece",
+35,
+"pieces"
+],
+[
+"pack of 6",
+210,
+"packs of 6"
+]
+],
+"Sushi, vegetable": [
+[
+"piece",
+25,
+"pieces"
+],
+[
+"pack",
+160,
+"packs"
+]
+],
+"Sweet and sour pork, battered, takeaway": [
+[
+"takeaway carton",
+350,
+"takeaway cartons"
+],
+[
+"piece",
+25,
+"pieces"
+],
+[
+"half carton",
+175,
+"half cartons"
+]
+],
+"Sweet potato and onion layer": [
+[
+"serving spoon",
+80,
+"serving spoons"
+],
+[
+"portion",
+200,
+"portions"
+]
+],
+"Sweets, boiled": [
+[
+"sweet",
+7,
+"sweets"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Sweets, chew sweets": [
+[
+"sweet",
+7,
+"sweets"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Tahini paste": [
+[
+"teaspoon",
+6,
+"teaspoons"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+]
+],
+"Tamarind": [
+[
+"teaspoon",
+5,
+"teaspoons"
+],
+[
+"tablespoon",
+15,
+"tablespoons"
+]
+],
+"Tartare sauce": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"sachet",
+12,
+"sachets"
+]
+],
+"Tart, custard, large, homemade": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"small slice",
+70,
+"small slices"
+]
+],
+"Tart, mincemeat, one crust, homemade": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"small slice",
+70,
+"small slices"
+]
+],
+"Tarts, bakewell, iced, retail": [
+[
+"tart",
+45,
+"tarts"
+]
+],
+"Tarts, custard, individual": [
+[
+"tart",
+90,
+"tarts"
+]
+],
+"Tarts, jam, homemade": [
+[
+"jam tart",
+35,
+"jam tarts"
+]
+],
+"Tarts, jam, wholemeal, homemade": [
+[
+"jam tart",
+35,
+"jam tarts"
+]
+],
+"Tea, black, infusion, average": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Tea, black, infusion, strong": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Tea, black, infusion, weak": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Tea, Chinese, leaves, infusion": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Tea, green, infusion": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Tea, herbal, infusion": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Tea, infusion, average, with semi-skimmed milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Tea, infusion, average, with whole milk": [
+[
+"mug",
+250,
+"mugs"
+],
+[
+"cup",
+200,
+"cups"
+]
+],
+"Tempeh": [
+[
+"portion",
+100,
+"portions"
+],
+[
+"block",
+200,
+"blocks"
+]
+],
+"Tofu, soya bean, steamed": [
+[
+"portion",
+100,
+"portions"
+],
+[
+"quarter block",
+70,
+"quarter blocks"
+],
+[
+"block",
+280,
+"blocks"
+]
+],
+"Tofu, soya bean, steamed, fried": [
+[
+"portion",
+100,
+"portions"
+],
+[
+"quarter block",
+70,
+"quarter blocks"
+],
+[
+"block",
+280,
+"blocks"
+]
+],
+"Toffees, mixed": [
+[
+"toffee",
+8,
+"toffees"
+],
+[
+"handful",
+30,
+"handfuls"
+]
+],
+"Tofu spread": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"teaspoon",
+5,
+"teaspoons"
+]
+],
+"Tomato puree": [
+[
+"teaspoon",
+5,
+"teaspoons"
+],
+[
+"tablespoon",
+16,
+"tablespoons"
+]
+],
+"Tomatoes, stuffed with rice": [
+[
+"stuffed tomato",
+150,
+"stuffed tomatoes"
+],
+[
+"two stuffed tomatoes",
+300,
+"two stuffed tomatoes"
+]
+],
+"Tomatoes, stuffed with vegetables": [
+[
+"stuffed tomato",
+150,
+"stuffed tomatoes"
+],
+[
+"two stuffed tomatoes",
+300,
+"two stuffed tomatoes"
+]
+],
+"Treacle tart, homemade": [
+[
+"slice",
+90,
+"slices"
+],
+[
+"small slice",
+65,
+"small slices"
+]
+],
+"Truffles, mocha, homemade": [
+[
+"truffle",
+12,
+"truffles"
+]
+],
+"Truffles, rum, homemade": [
+[
+"truffle",
+12,
+"truffles"
+]
+],
+"Turkey, thighs, diced, casseroled, meat only": [
+[
+"portion",
+120,
+"portions"
+],
+[
+"serving spoon",
+60,
+"serving spoons"
+]
+],
+"Turkish delight, with nuts, homemade": [
+[
+"piece",
+15,
+"pieces"
+]
+],
+"Turkish delight, without nuts": [
+[
+"piece",
+15,
+"pieces"
+]
+],
+"Vine leaves, stuffed with rice": [
+[
+"vine leaf",
+35,
+"vine leaves"
+],
+[
+"portion (4)",
+140,
+"portions (4)"
+]
+],
+"Vinegar": [
+[
+"tablespoon",
+15,
+"tablespoons"
+],
+[
+"teaspoon",
+5,
+"teaspoons"
+]
+],
+"Wafers, plain ice cream wafers, not filled": [
+[
+"wafer",
+3,
+"wafers"
+],
+[
+"fan wafer",
+2,
+"fan wafers"
+]
+],
+"Welsh cakes, homemade": [
+[
+"welsh cake",
+40,
+"welsh cakes"
+]
+],
+"Welsh rarebit, homemade": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"two slices",
+200,
+"two slices"
+]
+],
+"Welsh rarebit, wholemeal, homemade": [
+[
+"slice",
+100,
+"slices"
+],
+[
+"two slices",
+200,
+"two slices"
+]
+],
+"Wiener schnitzel, homemade": [
+[
+"schnitzel",
+150,
+"schnitzels"
+],
+[
+"small schnitzel",
+110,
+"small schnitzels"
+]
+],
+"Wine, white, dry": [
+[
+"medium glass",
+175,
+"medium glasses"
+],
+[
+"small glass",
+125,
+"small glasses"
+],
+[
+"large glass",
+250,
+"large glasses"
+],
+[
+"bottle",
+750,
+"bottles"
+]
+],
+"Wine, white, sweet": [
+[
+"medium glass",
+175,
+"medium glasses"
+],
+[
+"small glass",
+125,
+"small glasses"
+],
+[
+"large glass",
+250,
+"large glasses"
+],
+[
+"bottle",
+750,
+"bottles"
+]
+],
+"Worcestershire sauce": [
+[
+"teaspoon",
+5,
+"teaspoons"
+],
+[
+"dash",
+1,
+"dashes"
+]
+],
+"Yogurt, whole milk, twin pot, not fruit": [
+[
+"pot",
+135,
+"pots"
+]
+],
+"Yogurt, whole milk, twin pot, thick and creamy with fruit": [
+[
+"pot",
+135,
+"pots"
+]
+],
+"Yogurt, whole milk, infant, fruit flavour": [
+[
+"pot",
+60,
+"pots"
+],
+[
+"teaspoon",
+5,
+"teaspoons"
+]
+]
+}
