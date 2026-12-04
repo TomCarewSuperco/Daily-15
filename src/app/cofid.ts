@@ -107,6 +107,59 @@ function fishUnits(n: string): FoodUnit[] {
   return [u("fillet", 140)];
 }
 
+/*
+ * Meat with the fat eaten or cut off. CoFID lists cuts as 'lean and fat' (as served), 'lean and fat,
+ * trimmed' (visible fat partly cut off) and 'lean' (all visible fat cut off); the app's own foods use
+ * ', fat trimmed'. Foods that differ only in that are one food with a fat choice.
+ */
+export type FatLevel = "eaten" | "partly" | "trimmed";
+const FAT_TOKEN = /, (lean and fat, trimmed|lean and fat|lean only|lean|fat trimmed)(?=,|$)/;
+
+export function fatLevel(name: string): { key: string; level: FatLevel } {
+  const m = FAT_TOKEN.exec(name);
+  if (!m) return { key: name, level: "eaten" };
+  const level: FatLevel = m[1] === "lean and fat" ? "eaten" : m[1] === "lean and fat, trimmed" ? "partly" : "trimmed";
+  return { key: name.replace(FAT_TOKEN, ""), level };
+}
+
+const familyCache = new WeakMap<readonly FoodItem[], Map<string, FoodItem[]>>();
+function families(pool: readonly FoodItem[]): Map<string, FoodItem[]> {
+  let m = familyCache.get(pool);
+  if (!m) {
+    m = new Map();
+    for (const f of pool) {
+      const k = fatLevel(f.name).key;
+      m.set(k, [...(m.get(k) ?? []), f]);
+    }
+    familyCache.set(pool, m);
+  }
+  return m;
+}
+
+const ORDER: FatLevel[] = ["eaten", "partly", "trimmed"];
+
+/** The fat choices for a food, eaten first, if it has more than one; else null. */
+export function fatOptions(name: string, ...pools: readonly FoodItem[][]): { level: FatLevel; food: FoodItem }[] | null {
+  const { key } = fatLevel(name);
+  const seen = new Map<FatLevel, FoodItem>();
+  for (const pool of pools) for (const f of families(pool).get(key) ?? []) {
+    const l = fatLevel(f.name).level;
+    if (!seen.has(l)) seen.set(l, f);
+  }
+  if (seen.size < 2) return null;
+  return ORDER.filter((l) => seen.has(l)).map((level) => ({ level, food: seen.get(level)! }));
+}
+
+/** Search shows each cut once, with the fat eaten; the trimmed versions are on the portion screen. */
+export function foldFat(results: FoodItem[], query: string, ...pools: readonly FoodItem[][]): FoodItem[] {
+  if (/\blean\b|trim/i.test(query)) return results;
+  return results.filter((f) => {
+    const { key, level } = fatLevel(f.name);
+    if (level === "eaten") return true;
+    return !pools.some((pool) => (families(pool).get(key) ?? []).some((g) => fatLevel(g.name).level === "eaten"));
+  });
+}
+
 export function unitsFor(name: string, unit: "g" | "ml", fiveADay: FiveADayKind | null, group = ""): FoodUnit[] {
   const n = name.toLowerCase();
   if (unit === "ml") {
@@ -274,9 +327,17 @@ export function unitsFor(name: string, unit: "g" | "ml", fiveADay: FiveADayKind 
   if (group.startsWith("M") && !/, raw\b/.test(n)) {
     if (/meatballs?/.test(n)) return [u("meatball", 30), u("portion of 5", 150, "portions of 5")];
     if (/mince/.test(n)) return [u("heaped tablespoon", 40), u("portion", 125)];
-    if (/chops?\b|cutlets?/.test(n)) return [u("chop", 130)];
+    // Cooked meat off the bone. Chops: thin-cut, standard and thick-cut pork; lamb chops are smaller.
+    if (/cutlets?/.test(n) && /lamb/.test(n)) return [u("cutlet", 35), u("portion of 3", 105, "portions of 3")];
+    if (/chops?\b/.test(n) && /lamb/.test(n)) return [u("chop", /chump/.test(n) ? 100 : 70), u("small chop", /chump/.test(n) ? 75 : 50), u("large chop", /chump/.test(n) ? 130 : 95)];
+    if (/chops?\b/.test(n)) return [u("chop", 120), u("thin-cut chop", 80), u("thick-cut chop", 185)];
     if (/gammon|bacon loin steak/.test(n)) return [u("steak", 150)];
-    if (/steak/.test(n) && !/braising|stewing|pudding|pie/.test(n)) return [u("steak", 200), u("small steak", 150)];
+    if (/steak/.test(n) && !/braising|stewing|pudding|pie|strips/.test(n)) {
+      // Beef steaks are sold by raw weight: an 8 oz raw sirloin grills to about 170 g.
+      if (/fillet steak/.test(n)) return [{ ...u("steak", 130), hint: "6 oz raw" }, { ...u("small steak", 100), hint: "5 oz raw" }, { ...u("large steak", 170), hint: "8 oz raw" }];
+      if (/beef|sirloin|rump|rib/.test(n)) return [{ ...u("steak", 170), hint: "8 oz raw" }, { ...u("small steak", 130), hint: "6 oz raw" }, { ...u("large steak", 215), hint: "10 oz raw" }];
+      return [u("steak", 120), u("small steak", 90), u("large steak", 160)];
+    }
     if (/chicken.*breast|breast.*chicken|turkey.*breast/.test(n) && !/coated|slices/.test(n)) return [u("breast", 150), u("small breast", 120, "small breasts"), u("large breast", 200, "large breasts")];
     if (/thigh/.test(n)) return [u("thigh", 75)];
     if (/drumstick|leg quarter/.test(n)) return [u(/leg quarter/.test(n) ? "leg quarter" : "drumstick", /leg quarter/.test(n) ? 200 : 60)];

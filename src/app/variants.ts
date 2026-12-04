@@ -207,6 +207,13 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    key: "mince", title: "Beef mince", question: "How much fat?", usual: 1,
+    options: [
+      ["5% (extra lean)", "Beef mince 5% fat, cooked"],
+      ["Regular, 15 to 20%", "Beef mince, regular, cooked"],
+    ],
+  },
+  {
     key: "salami", title: "Salami", question: KIND, usual: 0,
     options: [
       ["Pre-sliced, thin", "Salami, pre-sliced"],

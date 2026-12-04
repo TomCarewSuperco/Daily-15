@@ -9,7 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { scaleNutrients, sumNutrients, uid } from "../calc";
 import { extrasFor, FOOD_DB, formatQty, unitLayout, type FoodItem, type FoodUnit } from "../foods";
 import { useDaily15 } from "../store";
-import { COFID_CREDIT, correctQuery, dishUnitsFor, householdUnitsFor, loadCofid, loadCofidByCode, matchesAll, searchFoods, sumComponents, type Row } from "../cofid";
+import { COFID_CREDIT, fatOptions, foldFat, correctQuery, dishUnitsFor, householdUnitsFor, loadCofid, loadCofidByCode, matchesAll, searchFoods, sumComponents, type Row } from "../cofid";
 import { CUISINES, MEALS_OUT, SIZES, type EatingOutMeal } from "../eatingOut";
 import { flagsForFood, lifeStageOf } from "../pregnancy";
 import type { CustomFood, FiveADayKind, FoodEntry, Meal, Nutrients } from "../types";
@@ -128,7 +128,7 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
   const words = q.split(/\s+/).filter(Boolean);
   // Plural- and synonym-tolerant: 'eggs' finds 'Egg', 'ale' finds 'Beer, bitter'.
   const matches = (name: string) => matchesAll(name, q);
-  const dbResults = useMemo(() => (q ? searchFoods(FOOD_DB, q, 20) : []), [q]);
+  const dbResults = useMemo(() => (q ? foldFat(searchFoods(FOOD_DB, q, 24), q, FOOD_DB) : []), [q]);
   const [cofid, setCofid] = useState<FoodItem[] | null>(null);
   useEffect(() => {
     if (open && q.length >= 2 && !cofid) loadCofid().then(setCofid).catch(() => setCofid([]));
@@ -137,7 +137,7 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
   const dbRows = useMemo(() => collapse(dbResults, q, state.foods), [dbResults, q, state.foods]);
   const cofidResults = useMemo(() => {
     const covered = coveredBy(dbRows);
-    return cofid && q.length >= 2 ? searchFoods(cofid, q, 20).filter((f) => !covered(f.name)).slice(0, 15) : [];
+    return cofid && q.length >= 2 ? foldFat(searchFoods(cofid, q, 24), q, cofid).filter((f) => !covered(f.name)).slice(0, 15) : [];
   }, [cofid, q, dbRows]);
   const myFoods = (state.customFoods ?? []).filter((f) => !q || matches(f.name)).slice(0, q ? 20 : 8);
   const homemade = buildFor(q) ?? (q.length >= 4 ? buildFor(correctQuery(q, FOOD_DB)) : undefined);
@@ -436,6 +436,7 @@ export function PortionPicker({ pending, setPending }: { pending: Pending; setPe
       <ShotsPicker pending={pending} setPending={setPending} />
       <VegPicker pending={pending} setPending={setPending} />
       <VariantPicker pending={pending} setPending={setPending} />
+      <FatPicker pending={pending} setPending={setPending} />
       <StylePicker pending={pending} setPending={setPending} />
       {(pending.units.length > 1 || pending.baseUnit !== "serving") && (
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Measure">
@@ -458,6 +459,7 @@ export function PortionPicker({ pending, setPending }: { pending: Pending; setPe
                       >
                         <span className="block first-letter:uppercase">{size}</span>
                         <span className="block text-xs opacity-60">{u.g} {pending.baseUnit}</span>
+                        {u.hint && <span className="block text-[10px] opacity-60">{u.hint}</span>}
                       </button>
                     );
                   })}
@@ -684,6 +686,40 @@ function StylePicker({ pending, setPending }: { pending: Pending; setPending: (p
 }
 
 /** Versions of the same food that differ in calories, each shown at the amount it would log. */
+/** Fat on meat: eaten, partly trimmed or cut off, with the calories for this portion. */
+function FatPicker({ pending, setPending }: { pending: Pending; setPending: (p: Pending) => void }) {
+  const [cofid, setCofid] = useState<FoodItem[]>([]);
+  useEffect(() => {
+    let live = true;
+    loadCofid().then((c) => live && setCofid(c)).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  const opts = fatOptions(pending.name, FOOD_DB, cofid);
+  if (!opts) return null;
+  const LABEL = { eaten: "Eaten", partly: "Partly trimmed", trimmed: "Cut off" } as const;
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Fat">
+      <span className="text-sm">Fat</span>
+      {opts.map(({ level, food }) => {
+        const on = food.name === pending.name;
+        const target = on ? pending : switchTo(pending, food);
+        const kcal = Math.round((food.kcal * amountOf(target)) / food.per);
+        return (
+          <button
+            key={level}
+            role="radio"
+            aria-checked={on}
+            onClick={() => !on && setPending(switchTo(pending, food))}
+            className={`rounded-full border px-3 py-1.5 text-sm ${on ? "border-foreground bg-foreground text-background" : "bg-card"}`}
+          >
+            {LABEL[level]} <span className={on ? "opacity-80" : "text-muted-foreground"}>{kcal} kcal</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function VariantPicker({ pending, setPending }: { pending: Pending; setPending: (p: Pending) => void }) {
   const v = variantsFor(pending.name);
   if (!v) return null;

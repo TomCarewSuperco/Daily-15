@@ -93,3 +93,22 @@ test("fish come by the fillet, wing, steak or tin, and sizes sit in order", asyn
   assert.deepEqual(rows[0].kind === "sizes" && rows[0].items.map((x) => x.size), ["small", "regular", "large"]);
   assert.equal(rows[0].kind === "sizes" && skate[rows[0].items[1].i].name, "wing", "regular stays the default");
 });
+
+test("meat: fat eaten by default, with trimmed versions on the portion screen; steaks by raw weight", async () => {
+  const { FOOD_DB, unitLayout } = await import("../../src/app/foods");
+  const { fatOptions, foldFat, searchFoods, fatLevel } = await import("../../src/app/cofid");
+  const chop = FOOD_DB.find((f) => f.name === "Pork chop, grilled")!;
+  assert.equal(chop.kcal, 237, "lean and fat");
+  assert.deepEqual(fatOptions("Pork chop, grilled", FOOD_DB)!.map((o) => [o.level, Math.round(o.food.kcal)]), [["eaten", 237], ["trimmed", 194]]);
+  const rows = unitLayout(chop.units);
+  assert.deepEqual(rows[0].kind === "sizes" && rows[0].items.map((x) => `${x.size} ${chop.units[x.i].g}`), ["thin-cut 80", "standard 120", "thick-cut 185"]);
+  const steak = FOOD_DB.find((f) => f.name === "Sirloin steak, grilled")!;
+  assert.equal(steak.units[0].hint, "8 oz raw");
+  // Search shows each cut once; asking for lean shows the trimmed one.
+  const found = foldFat(searchFoods(FOOD_DB, "pork chop"), "pork chop", FOOD_DB).map((f) => f.name);
+  assert.ok(found.includes("Pork chop, grilled") && !found.includes("Pork chop, grilled, fat trimmed"), found.join(", "));
+  // CoFID naming: lean, lean and fat, lean and fat trimmed.
+  assert.deepEqual(fatLevel("Pork, leg joint, roasted, lean and fat, trimmed"), { key: "Pork, leg joint, roasted", level: "partly" });
+  assert.deepEqual(fatLevel("Lamb, rack of, lean, roasted"), { key: "Lamb, rack of, roasted", level: "trimmed" });
+  assert.equal(fatLevel("Beef, mince, raw, extra lean").level, "eaten", "extra lean mince is its own food");
+});

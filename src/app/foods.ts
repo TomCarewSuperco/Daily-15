@@ -7,6 +7,8 @@ export interface FoodUnit {
   plural: string;
   /** Grams, or millilitres for drinks, in one unit. */
   g: number;
+  /** A short note shown with the size, such as the raw weight a steak is sold by ('8 oz raw'). */
+  hint?: string;
 }
 
 export interface FoodItem extends Nutrients {
@@ -29,6 +31,21 @@ export interface FoodItem extends Nutrients {
 }
 
 const u = (name: string, g: number, plural = `${name}s`): FoodUnit => ({ name, plural, g });
+const uh = (name: string, g: number, hint: string, plural = `${name}s`): FoodUnit => ({ name, plural, g, hint });
+
+/*
+ * Meat by the piece as it's sold, in cooked weight of the part you eat (bone out). Steaks are sold by
+ * raw weight, so the size says it: an 8 oz (227 g) raw sirloin grills to about 170 g. Chops as thin-cut,
+ * standard and thick-cut. Typical UK supermarket and butcher sizes: estimates.
+ */
+const STEAK = (small: number, mid: number, large: number, oz: [number, number, number]): FoodUnit[] => [
+  uh("steak", mid, `${oz[1]} oz raw`),
+  uh("small steak", small, `${oz[0]} oz raw`),
+  uh("large steak", large, `${oz[2]} oz raw`),
+];
+const PORK_CHOP: FoodUnit[] = [u("chop", 120), u("thin-cut chop", 80), u("thick-cut chop", 185)];
+const LAMB_CHOP: FoodUnit[] = [u("chop", 70), u("small chop", 50), u("large chop", 95), u("cutlet", 35)];
+const ROAST: FoodUnit[] = [u("slice", 30), u("portion (3 slices)", 90, "portions"), u("large portion (5 slices)", 150, "large portions")];
 
 function food(name: string, unit: "g" | "ml", kcal: number, protein: number, carbs: number, fat: number, fibre: number, units: FoodUnit[] = [], typical?: number): FoodItem {
   return { name, per: 100, unit, kcal, protein, carbs, fat, fibre, units, typical: typical ?? units[0]?.g ?? 100 };
@@ -120,6 +137,8 @@ const BASE: FoodItem[] = [
   food("Chicken or turkey sausage, grilled", "g", 170, 17, 5, 9, 1, [u("sausage", 45), u("chipolata", 20)]),
   food("Venison sausage, grilled", "g", 165, 16, 7, 8, 1, [u("sausage", 45), u("chipolata", 20)]),
   food("Vegetarian sausage, grilled", "g", 179, 14.9, 9.2, 9.4, 2.6, [u("sausage", 45), u("chipolata", 20)]),
+  food("Bacon, back rasher, grilled, fat trimmed", "g", 214, 27, 0, 12.3, 0, [u("rasher", 20)]),
+  food("Bacon, streaky rasher, grilled", "g", 337, 23, 0, 26.9, 0, [u("rasher", 12)]),
   food("Bacon, back rasher, grilled", "g", 287, 23, 0, 22, 0, [u("rasher", 25)]),
   food("Ham, sliced", "g", 107, 18, 1.4, 3.3, 0, [u("slice", 15)]),
   // Kinds of ham slice. Wafer-thin and thick-cut are the same cooked ham, cut differently.
@@ -149,11 +168,35 @@ const BASE: FoodItem[] = [
   food("Chicken leg, roast, skin removed", "g", 176, 25.0, 0, 8.4, 0, [u("leg (thigh and drumstick)", 130, "legs (thigh and drumstick)")]),
   food("Chicken wing, roast, skin on", "g", 226, 24.8, 0, 14.1, 0, [u("whole wing", 30, "whole wings"), u("wing piece", 15, "wing pieces"), u("large whole wing", 45, "large whole wings")]),
   food("Chicken wing, roast, skin removed", "g", 164, 26.9, 0, 6.3, 0, [u("whole wing", 30, "whole wings"), u("wing piece", 15, "wing pieces"), u("large whole wing", 45, "large whole wings")]),
+  // Mince by fat: 5% (extra lean) and regular (around 15 to 20%), CoFID stewed values.
   food("Beef mince 5% fat, cooked", "g", 175, 27, 0, 7.5, 0, [u("portion", 125)]),
+  food("Beef mince, regular, cooked", "g", 209, 21.8, 0, 13.5, 0, [u("portion", 125)]),
   food("Turkey mince, cooked", "g", 165, 27, 0, 6, 0, [u("portion", 125)]),
   food("Beef burger, grilled", "g", 250, 23, 2, 17, 0, [u("burger", 90)]),
-  food("Sirloin steak, grilled", "g", 200, 29, 0, 9, 0, [u("steak", 200), u("small steak", 150)]),
-  food("Pork chop, grilled", "g", 230, 29, 0, 12, 0, [u("chop", 130)]),
+  // Steaks, chops and roasts with the fat eaten, and with it cut off (', fat trimmed'). CoFID 'lean and fat'
+  // and 'lean' values. The fat choice is on the portion screen.
+  food("Sirloin steak, grilled", "g", 213, 26, 0, 12.6, 0, STEAK(130, 170, 215, [6, 8, 10])),
+  food("Sirloin steak, grilled, fat trimmed", "g", 176, 27, 0, 7.7, 0, STEAK(130, 170, 215, [6, 8, 10])),
+  food("Rump steak, grilled", "g", 203, 29, 0, 9.4, 0, STEAK(130, 170, 215, [6, 8, 10])),
+  food("Rump steak, grilled, fat trimmed", "g", 177, 31, 0, 5.9, 0, STEAK(130, 170, 215, [6, 8, 10])),
+  food("Fillet steak, grilled", "g", 200, 31, 0, 9.5, 0, STEAK(100, 130, 170, [5, 6, 8])),
+  food("Fillet steak, grilled, fat trimmed", "g", 188, 31, 0, 8, 0, STEAK(100, 130, 170, [5, 6, 8])),
+  food("Pork chop, grilled", "g", 237, 33, 0, 11.5, 0, PORK_CHOP),
+  food("Pork chop, grilled, fat trimmed", "g", 194, 35, 0, 5.9, 0, PORK_CHOP),
+  food("Lamb chop, grilled", "g", 305, 26, 0, 22, 0, LAMB_CHOP),
+  food("Lamb chop, grilled, fat trimmed", "g", 213, 29, 0, 10.7, 0, LAMB_CHOP),
+  food("Lamb leg steak, grilled", "g", 231, 29, 0, 13.2, 0, [u("steak", 120), u("small steak", 90), u("large steak", 160)]),
+  food("Lamb leg steak, grilled, fat trimmed", "g", 198, 30, 0, 9, 0, [u("steak", 120), u("small steak", 90), u("large steak", 160)]),
+  food("Roast lamb, leg", "g", 240, 28, 0, 14.2, 0, ROAST),
+  food("Roast lamb, leg, fat trimmed", "g", 203, 30, 0, 9.4, 0, ROAST),
+  food("Roast lamb, shoulder", "g", 298, 24, 0, 22.1, 0, ROAST),
+  food("Roast lamb, shoulder, fat trimmed", "g", 218, 27, 0, 12.1, 0, ROAST),
+  food("Roast beef", "g", 222, 30, 0, 11.4, 0, ROAST),
+  food("Roast beef, fat trimmed", "g", 175, 33, 0, 5.1, 0, ROAST),
+  food("Roast pork, leg", "g", 261, 30, 0, 15.9, 0, ROAST),
+  food("Roast pork, leg, fat trimmed", "g", 186, 33, 0, 5.9, 0, ROAST),
+  food("Pork belly, roast", "g", 293, 25, 0, 21.4, 0, [u("slice", 50), u("portion", 150), u("small portion", 100), u("large portion", 200)]),
+  food("Gammon steak, grilled", "g", 199, 28, 0, 9.9, 0, [u("steak", 150), u("small steak", 110), u("large steak", 200)]),
   // Oily fish, with the skin eaten or left. CoFID lists flesh only; skin-on values add the skin and the
   // fat just under it (about 8% more energy, 12% more fat): the app's estimate.
   food("Salmon fillet, cooked, skin on", "g", 250, 24.5, 0, 16.4, 0, [u("fillet", 120), u("half fillet", 60, "half fillets")]),
@@ -959,23 +1002,28 @@ export type UnitRow = { kind: "sizes"; base: string; items: { i: number; size: s
 export function unitLayout(units: FoodUnit[]): UnitRow[] {
   const used = new Set<number>();
   const rows: UnitRow[] = [];
+  const SMALL = ["small", "thin-cut"];
+  const LARGE = ["large", "thick-cut"];
   units.forEach((x, i) => {
     if (used.has(i)) return;
-    const base = x.name.replace(/^(small|large|medium|regular) /, "");
-    const find = (size: string) => units.findIndex((y, j) => !used.has(j) && y.name === `${size} ${base}`);
+    const base = x.name.replace(/^(small|large|medium|regular|thin-cut|thick-cut) /, "");
+    const find = (sizes: string[]) => {
+      for (const size of sizes) {
+        const j = units.findIndex((y, k) => !used.has(k) && y.name === `${size} ${base}`);
+        if (j >= 0) return { i: j, size };
+      }
+      return null;
+    };
     const plain = units.findIndex((y, j) => !used.has(j) && (y.name === base || y.name === `medium ${base}` || y.name === `regular ${base}`));
-    const small = find("small");
-    const large = find("large");
-    if (plain < 0 || (small < 0 && large < 0)) {
+    const small = find(SMALL);
+    const large = find(LARGE);
+    if (plain < 0 || (!small && !large)) {
       used.add(i);
       rows.push({ kind: "one", i });
       return;
     }
-    const items = [
-      ...(small >= 0 ? [{ i: small, size: "small" }] : []),
-      { i: plain, size: "regular" },
-      ...(large >= 0 ? [{ i: large, size: "large" }] : []),
-    ];
+    const thin = small?.size === "thin-cut" || large?.size === "thick-cut";
+    const items = [...(small ? [small] : []), { i: plain, size: thin ? "standard" : "regular" }, ...(large ? [large] : [])];
     items.forEach((it) => used.add(it.i));
     rows.push({ kind: "sizes", base, items });
   });
@@ -984,7 +1032,7 @@ export function unitLayout(units: FoodUnit[]): UnitRow[] {
 
 export function withSizes(units: FoodUnit[], unit: "g" | "ml" | "serving"): FoodUnit[] {
   if (unit !== "g" || units.length === 0) return units;
-  if (units.some((x) => /\b(small|large|mini|giant|half|thick|regular|big)\b/.test(x.name))) return units;
+  if (units.some((x) => /\b(small|large|mini|giant|half|thick|thin|regular|big)\b/.test(x.name))) return units;
   const main = units.find((x) => SIZEABLE.test(x.name));
   if (!main) return units;
   const base = main.name.replace(/^medium /, "");
