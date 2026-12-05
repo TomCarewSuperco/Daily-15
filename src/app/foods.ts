@@ -1078,7 +1078,7 @@ export function withSizes(units: FoodUnit[], unit: "g" | "ml" | "serving"): Food
  * Measures checked food by food (src/app/data/measures.json): how each is eaten, served or sold
  * in the UK, with typical weights. They replace the measures the naming rules would give.
  */
-const CHECKED = MEASURES as Record<string, [string, number, string?][]>;
+const CHECKED = MEASURES as unknown as Record<string, [string, number, string?][]>;
 export function checkedUnits(name: string): FoodUnit[] | null {
   const m = CHECKED[name];
   return m ? m.map(([n, g, plural]) => ({ name: n, plural: plural ?? pluralOf(n), g })) : null;

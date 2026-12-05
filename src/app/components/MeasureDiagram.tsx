@@ -4,12 +4,22 @@ export type MeasureKey = keyof Pick<MeasurementEntry, "waistCm" | "chestCm" | "h
 
 /** Where to put the tape, one line each. */
 export const MEASURE_HOW: Record<MeasureKey, string> = {
-  waistCm: "Waist: halfway between your lowest rib and the top of your hip bone, often near the belly button. Stand relaxed and breathe out; don't pull your stomach in.",
+  waistCm: "Waist: halfway between your lowest rib and the top of your hip bone.",
   chestCm: "Chest: around the fullest part, just under the armpits, arms by your sides.",
   hipsCm: "Hips: around the widest part of your bottom, feet together.",
   armCm: "Upper arm: halfway between shoulder and elbow, arm hanging loose. Same arm each time.",
   thighCm: "Thigh: around the widest part, just below your bottom. Same leg each time.",
 };
+
+/** The waist is easy to get wrong, so it gets steps and a warning. */
+const WAIST_STEPS = [
+  "Press into your side to find the bottom of your lowest rib.",
+  "Find the top of your hip bone, the bony ridge at your side.",
+  "Put the tape halfway between them. For most people that's at or just above the belly button.",
+  "Keep it level all the way round. Breathe out normally; don't pull your stomach in.",
+];
+const WAIST_WARNING =
+  "Not the widest part of your stomach, and not over your love handles. Those sit lower and read a few centimetres higher, so the number won't match the health ranges or your earlier measurements.";
 
 /** Tape lines on a simple front-view outline: [x1, y1, x2, y2]. */
 const LINES: Record<MeasureKey, [number, number, number, number]> = {
@@ -26,9 +36,17 @@ const BODY =
 export function MeasureDiagram({ active }: { active: MeasureKey }) {
   return (
     <div className="flex items-center gap-3 rounded-xl bg-muted p-3">
-      <svg viewBox="20 6 80 184" className="h-48 w-auto shrink-0" role="img" aria-label="Where to measure">
+      <svg viewBox="8 6 92 184" className="h-48 w-auto shrink-0" role="img" aria-label="Where to measure">
         <circle cx="60" cy="20" r="11" className="fill-background stroke-muted-foreground" strokeWidth="1.2" />
         <path d={BODY} className="fill-background stroke-muted-foreground" strokeWidth="1.2" strokeLinejoin="round" />
+        {active === "waistCm" && (
+          <g className="fill-muted-foreground" fontSize="7">
+            <line x1="33" y1="70" x2="40" y2="70" strokeWidth="1" className="stroke-muted-foreground" />
+            <text x="29" y="72" textAnchor="end">rib</text>
+            <line x1="33" y1="91" x2="40" y2="91" strokeWidth="1" className="stroke-muted-foreground" />
+            <text x="29" y="93" textAnchor="end">hip</text>
+          </g>
+        )}
         {(Object.keys(LINES) as MeasureKey[]).map((k) => {
           const [x1, y1, x2, y2] = LINES[k];
           const on = k === active;
@@ -49,7 +67,17 @@ export function MeasureDiagram({ active }: { active: MeasureKey }) {
           );
         })}
       </svg>
-      <p className="text-sm" aria-live="polite">{MEASURE_HOW[active]}</p>
+      <div className="text-sm" aria-live="polite">
+        <p>{MEASURE_HOW[active]}</p>
+        {active === "waistCm" && (
+          <>
+            <ol className="mt-2 list-decimal space-y-1 pl-4">
+              {WAIST_STEPS.map((t) => <li key={t}>{t}</li>)}
+            </ol>
+            <p className="mt-2 rounded-lg border border-copper/40 bg-background p-2 font-medium">{WAIST_WARNING}</p>
+          </>
+        )}
+      </div>
     </div>
   );
 }
