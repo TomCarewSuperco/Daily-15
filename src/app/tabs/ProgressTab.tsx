@@ -125,6 +125,9 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
   };
   const halfHeight = Math.round((state.profile?.heightCm ?? 0) / 2);
   const whtr = latestWaist && state.profile && state.profile.heightCm > 0 && state.profile.age >= 18 && !lifeStageOf(state.profile) ? Math.round((latestWaist / state.profile.heightCm) * 100) / 100 : null;
+  // BMI from the weight trend, for adults outside pregnancy. NICE NG246 (2025) bands.
+  const bmi = fatWeight && state.profile && state.profile.heightCm > 0 && state.profile.age >= 18 && !lifeStageOf(state.profile) ? Math.round((fatWeight / (state.profile.heightCm / 100) ** 2) * 10) / 10 : null;
+  const bmiBand = bmi === null ? "" : bmi < 18.5 ? "underweight" : bmi < 25 ? "healthy weight" : bmi < 30 ? "overweight" : "obesity";
 
   return (
     <div className="space-y-4">
@@ -427,7 +430,12 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
                 Waist-to-height: <span className="font-semibold tabular-nums">{whtr.toFixed(2)}</span>.{" "}
                 {whtr < 0.5
                   ? "Under half your height, the healthy range."
-                  : `A waist under half your height (0.5) is the healthy range. That's ${formatLength(halfHeight, lengthUnit)} for you, about ${formatLength(Math.max(0.5, latestWaist! - halfHeight), lengthUnit)} from here.`}
+                  : `${whtr < 0.6 ? "NICE calls 0.5 to 0.59 increased health risk" : "NICE calls 0.6 or more high health risk"}. Under half your height (0.5) is the healthy range: ${formatLength(halfHeight, lengthUnit)} for you, about ${formatLength(Math.max(0.5, latestWaist! - halfHeight), lengthUnit)} from here.`}
+              </p>
+            )}
+            {bmi !== null && (
+              <p className="mt-3 rounded-xl bg-muted p-2.5 text-sm">
+                BMI: <span className="font-semibold tabular-nums">{bmi.toFixed(1)}</span>, in the {bmiBand} range (healthy is 18.5 to 24.9). BMI can't tell muscle from fat, so it reads high for people who lift. NICE suggests using it alongside waist-to-height. Lower thresholds apply for people of South Asian, Chinese, other Asian, Middle Eastern, Black African or African-Caribbean background.
               </p>
             )}
             {fat && (
@@ -443,16 +451,20 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
                 ) : (
                   <p className="mt-1">You're within the healthy range.</p>
                 )}
-                {fat.toLoseKg >= 1 && state.profile && Math.abs(state.profile.targetWeightKg - fat.targetWeightKg) >= 1 && (
+                {/* The estimate is five points out either way, so offer it as a target only when it differs clearly from the current one. */}
+                {fat.toLoseKg >= 1 && state.profile && (Math.abs(state.profile.targetWeightKg - fat.targetWeightKg) >= 2 ? (
                   <div className="mt-2 flex items-center gap-2">
                     <Button size="sm" variant="outline" onClick={() => applyEstimateTarget(fat.targetWeightKg)}>Make {fat.targetWeightKg} kg my target</Button>
-                    <span className="text-xs text-muted-foreground">Now {state.profile.targetWeightKg} kg</span>
+                    <span className="text-xs text-muted-foreground">Your target is {state.profile.targetWeightKg} kg</span>
                   </div>
-                )}
+                ) : (
+                  <p className="mt-1 text-xs text-muted-foreground">Close to your target of {state.profile.targetWeightKg} kg.</p>
+                ))}
                 <p className="mt-1.5 text-xs text-muted-foreground">Estimated from your waist, height and weight. It can be five points out either way; a DEXA scan measures it properly. Strength training means some change is muscle gained, so your waist may fall faster than the scales.</p>
               </div>
             )}
             <p className="mt-2 text-xs text-muted-foreground">Latest {formatDay(lastM.date)}. Measure every two to four weeks at the same point on the body.</p>
+            <p className="mt-2 text-xs text-muted-foreground">These figures are estimates to help you track change. They aren't a diagnosis or medical advice. The ranges come from NICE guidance and published research, and may not suit you if you're very muscular, pregnant, recovering from illness or have a medical condition. Talk to your GP about what they mean for you.</p>
           </>
         ) : (
           <Empty>Waist measurement often shows fat loss before the scales do.</Empty>
