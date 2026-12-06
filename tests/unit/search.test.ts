@@ -211,3 +211,14 @@ test("mulled drinks are found and counted as alcohol", () => {
   assert.equal(cider?.name, "Mulled cider");
   assert.ok((cider?.abv ?? 0) > 0);
 });
+
+test("shared plates split the table evenly, with a range", async () => {
+  const { shareOf } = await import("../../src/app/sharedPlates");
+  const r = shareOf([{ name: "Duck", count: 2, n: { kcal: 1150, protein: 55, carbs: 55, fat: 78, fibre: 6 } }, { name: "Bread", count: 1, n: { kcal: 500, protein: 10, carbs: 50, fat: 30, fibre: 3 } }], 5, "even");
+  assert.equal(r.tableKcal, 2800);
+  assert.equal(r.kcal, 560);
+  assert.ok(r.low < r.kcal && r.high > r.kcal);
+  assert.equal(shareOf([{ name: "Duck", count: 1, n: { kcal: 1000, protein: 0, carbs: 0, fat: 0, fibre: 0 } }], 2, "more").kcal, 625);
+  assert.equal(searchFoods(FOOD_DB, "fish fritter", 1)[0]?.name, "Fish fritters with aioli");
+  assert.equal(searchFoods(FOOD_DB, "bread", 1)[0]?.name, "White bread");
+});

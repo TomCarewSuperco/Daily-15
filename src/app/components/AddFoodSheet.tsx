@@ -11,6 +11,7 @@ import { extrasFor, FOOD_DB, formatQty, unitLayout, type FoodItem, type FoodUnit
 import { useDaily15 } from "../store";
 import { COFID_CREDIT, fatOptions, foldFat, correctQuery, dishUnitsFor, householdUnitsFor, loadCofid, loadCofidByCode, matchesAll, searchFoods, sumComponents, type Row } from "../cofid";
 import { CUISINES, MEALS_OUT, SIZES, type EatingOutMeal } from "../eatingOut";
+import { PLATES, SHARES, shareOf, type ShareId, type TableDish } from "../sharedPlates";
 import { flagsForFood, lifeStageOf } from "../pregnancy";
 import type { CustomFood, FiveADayKind, FoodEntry, Meal, Nutrients } from "../types";
 import { cameraAvailable, lookupBarcode, scanWithCamera, searchProducts, type OffProduct } from "./barcode";
@@ -1286,18 +1287,24 @@ function EatingOutStep({ onAdd }: { onAdd: (e: Omit<FoodEntry, "id" | "date" | "
   const [meal, setMeal] = useState<EatingOutMeal | null>(null);
   const [size, setSize] = useState<(typeof SIZES)[number]["id"]>("typical");
   const [sides, setSides] = useState<Set<string>>(new Set());
+  const [shared, setShared] = useState(false);
 
   useEffect(() => {
     loadCofidByCode().then(setRows).catch(() => setRows(new Map()));
   }, []);
 
+  if (shared) return <SharedPlatesStep onAdd={onAdd} onBack={() => setShared(false)} />;
   if (!rows) return <p className="text-sm text-muted-foreground">Loading</p>;
 
   if (!meal) {
     const list = MEALS_OUT.filter((m) => cuisine === "All" || m.cuisine === cuisine);
     return (
       <div className="space-y-3">
-        <p className="text-sm text-muted-foreground">Pick the closest dish. You'll choose sides and portion size next.</p>
+        <button onClick={() => setShared(true)} className="flex w-full items-center justify-between gap-3 rounded-xl border bg-card p-3 text-left text-sm">
+          <span><span className="font-medium">Shared plates</span><br /><span className="text-xs text-muted-foreground">Small plates or dishes split between the table</span></span>
+          <Plus className="h-4 w-4 shrink-0" />
+        </button>
+        <p className="text-sm text-muted-foreground">Or pick the closest dish. You'll choose sides and portion size next.</p>
         <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1">
           {["All", ...CUISINES].map((c) => (
             <button key={c} onClick={() => setCuisine(c)} className={`shrink-0 rounded-full border px-3 py-1 text-xs ${cuisine === c ? "border-foreground bg-foreground text-background" : "bg-card"}`}>{c}</button>
@@ -1346,6 +1353,98 @@ function EatingOutStep({ onAdd }: { onAdd: (e: Omit<FoodEntry, "id" | "date" | "
         <Button variant="outline" onClick={() => setMeal(null)}>Back</Button>
         <Button className="flex-1" onClick={() => onAdd({ name: meal.name, portion, ...n, estimated: true, ...(total.fiveADay ? { fiveADay: Math.round(total.fiveADay * 10) / 10, fiveADayKind: "fv" as const } : {}) })}>
           <Plus className="mr-1.5 h-4 w-4" />Add
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/*
+ * Shared plates: list what the table ordered and how many of each, how many people shared, and
+ * whether you ate about your share. Logs your part as one estimated entry, with the range.
+ * Drinks aren't split: each person logs their own.
+ */
+const PLATE_SET = new Set(PLATES.map((p) => p.name));
+function perUnit(f: FoodItem): TableDish["n"] {
+  const g = f.units[0]?.g ?? f.typical;
+  return scaleNutrients(f, g / f.per);
+}
+function SharedPlatesStep({ onAdd, onBack }: { onAdd: (e: Omit<FoodEntry, "id" | "date" | "meal">) => void; onBack: () => void }) {
+  const [q, setQ] = useState("");
+  const [dishes, setDishes] = useState<TableDish[]>([]);
+  const [people, setPeople] = useState(2);
+  const [share, setShare] = useState<ShareId>("even");
+  const [ownName, setOwnName] = useState("");
+  const [ownKcal, setOwnKcal] = useState<number | "">("");
+  const results = useMemo(() => {
+    if (q.trim().length < 2) return PLATES.slice(0, 0);
+    const found = searchFoods(FOOD_DB, q, 30);
+    // Sharing plates first, then everyday foods.
+    return [...found.filter((f) => PLATE_SET.has(f.name)), ...found.filter((f) => !PLATE_SET.has(f.name))].slice(0, 8);
+  }, [q]);
+  const add = (d: TableDish) => {
+    setDishes((cur) => {
+      const i = cur.findIndex((x) => x.name === d.name);
+      return i >= 0 ? cur.map((x, j) => (j === i ? { ...x, count: x.count + 1 } : x)) : [...cur, d];
+    });
+    setQ("");
+  };
+  const setCount = (name: string, count: number) => setDishes((cur) => (count <= 0 ? cur.filter((x) => x.name !== name) : cur.map((x) => (x.name === name ? { ...x, count } : x))));
+  const r = shareOf(dishes, people, share);
+  const label = (d: TableDish) => `${d.name.split(",")[0].replace(/ with .*/, "")}${d.count > 1 ? ` ×${d.count}` : ""}`;
+  const shareText = share === "even" ? `a ${people === 2 ? "half" : `1/${people}`} share` : SHARES.find((x) => x.id === share)!.label.toLowerCase().replace("my", "a");
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className="font-medium">Shared plates<Estimate /></p>
+        <p className="text-xs text-muted-foreground">Add everything the table ordered, then say how many shared it. Nobody can weigh small plates, so this is an estimate with a range.</p>
+      </div>
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add a dish: fritters, duck, bread" className="pl-9" aria-label="Add a dish" />
+      </div>
+      {results.length > 0 && (
+        <ul className="divide-y rounded-xl border">
+          {results.map((f) => {
+            const n = perUnit(f);
+            return <ResultRow key={f.name} name={f.name} detail={`About ${Math.round(n.kcal / 10) * 10} kcal a ${f.units[0]?.name ?? "portion"}`} onClick={() => add({ name: f.name, count: 1, n })} />;
+          })}
+        </ul>
+      )}
+      <details className="rounded-xl border p-3 text-sm">
+        <summary className="cursor-pointer">Not listed? Add your own figure</summary>
+        <div className="mt-2 flex gap-2">
+          <Input value={ownName} onChange={(e) => setOwnName(e.target.value)} placeholder="Dish" aria-label="Dish name" />
+          <Input type="number" inputMode="numeric" value={ownKcal} onChange={(e) => setOwnKcal(e.target.value === "" ? "" : Number(e.target.value))} placeholder="kcal" aria-label="Calories for the whole dish" className="w-24" />
+          <Button variant="outline" disabled={!ownName.trim() || !ownKcal} onClick={() => { add({ name: ownName.trim(), count: 1, n: { kcal: Number(ownKcal), protein: 0, carbs: 0, fat: 0, fibre: 0 } }); setOwnName(""); setOwnKcal(""); }}>Add</Button>
+        </div>
+      </details>
+      {dishes.length > 0 && (
+        <ul className="space-y-2" aria-label="The table's order">
+          {dishes.map((d) => (
+            <li key={d.name} className="flex items-center justify-between gap-3 rounded-xl border bg-card p-3 text-sm">
+              <span className="min-w-0"><span className="block truncate">{d.name}</span><span className="text-xs text-muted-foreground tabular-nums">{Math.round(d.n.kcal * d.count)} kcal</span></span>
+              <Stepper value={d.count} step={1} label={d.name} onChange={(v) => setCount(d.name, v)} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex items-center justify-between rounded-xl border bg-card p-3 text-sm">
+        <span>People sharing</span>
+        <Stepper value={people} step={1} label="people" onChange={(v) => setPeople(Math.max(1, v))} />
+      </div>
+      <Choice columns={3} value={share} onChange={setShare} options={SHARES.map((x) => ({ value: x.id, label: x.label }))} />
+      {dishes.length > 0 && (
+        <>
+          <p className="text-sm">The table: about <span className="font-semibold tabular-nums">{r.tableKcal.toLocaleString()}</span> kcal. Your part: about <span className="font-semibold tabular-nums">{r.kcal.toLocaleString()}</span> kcal, likely {r.low.toLocaleString()} to {r.high.toLocaleString()}.</p>
+          <NutrientGrid n={r.n} />
+        </>
+      )}
+      <p className="text-[11px] text-muted-foreground">Restaurant plates vary by about a quarter either way, mostly in butter, oil and cheese. Drinks aren't split: log your own from Search.</p>
+      <div className="flex gap-2">
+        <Button variant="outline" onClick={onBack}>Back</Button>
+        <Button className="flex-1" disabled={!dishes.length} onClick={() => onAdd({ name: "Shared plates", portion: `${shareText} of ${dishes.map(label).join(", ")}`, ...r.n, estimated: true })}>
+          <Plus className="mr-1.5 h-4 w-4" />Add my part
         </Button>
       </div>
     </div>

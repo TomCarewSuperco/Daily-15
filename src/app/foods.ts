@@ -1,6 +1,7 @@
 import type { FiveADayKind, Nutrients } from "./types";
 import CURATED from "./data/curated.json";
 import MEASURES from "./data/measures.json";
+import { PLATES } from "./sharedPlates";
 import { pluralOf } from "./plural";
 
 /** A household measure for a food, such as one large egg = 60 g. */
@@ -1084,7 +1085,14 @@ export function checkedUnits(name: string): FoodUnit[] | null {
   return m ? m.map(([n, g, plural]) => ({ name: n, plural: plural ?? pluralOf(n), g })) : null;
 }
 
-export const FOOD_DB: FoodItem[] = [...BASE, ...GENERATED].map((f) => {
+/** Small plates and sharing dishes (sharedPlates.ts), searchable on their own and by the plate. */
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const PLATE_FOODS: FoodItem[] = PLATES.filter((p) => !baseNames.has(p.name)).map((p) => {
+  const k = 100 / p.g;
+  return { ...food(p.name, "g", Math.round(p.kcal * k), r1(p.protein * k), r1(p.carbs * k), r1(p.fat * k), r1(p.fibre * k), [u("plate", p.g)]), satFat: r1(p.satFat * k), sugars: r1(p.sugars * k), salt: Math.round(p.salt * k * 100) / 100 };
+});
+
+export const FOOD_DB: FoodItem[] = [...BASE, ...GENERATED, ...PLATE_FOODS].map((f) => {
   const x = EXTRA[f.name];
   const caffeine = CAFFEINE[f.name] ?? f.caffeine;
   let item: FoodItem = caffeine ? { ...f, caffeine } : f;

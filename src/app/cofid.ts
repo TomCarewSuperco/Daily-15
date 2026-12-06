@@ -1,5 +1,7 @@
 import type { FoodItem, FoodUnit } from "./foods";
 import { checkedUnits, FOOD_DB, withSizes } from "./foods";
+import { PLATES } from "./sharedPlates";
+let plateNames: Set<string> | null = null;
 import type { FiveADayKind } from "./types";
 import { pluralOf } from "./plural";
 
@@ -777,6 +779,8 @@ function rank(foods: FoodItem[], words: string[], need: number, fuzzy = false): 
     if (/\bpepperoni\b/.test(name) && !/pepperoni|salami|pizza/.test(qtext)) score -= 10;
     if (/^(oat|soya|almond) milk/.test(name) && !/oat|soya|soy|almond|plant|vegan|dairy/.test(qtext)) score -= 3;
     if (/rice (cakes?|crackers?)/.test(name) && !/cake|cracker/.test(qtext)) score -= 10;
+    // Restaurant sharing plates come after the plain food: 'pate' finds liver pâté first.
+    if ((plateNames ??= new Set(PLATES.map((p) => fold(p.name)))).has(name) && !(words.length === 1 && forms(words[0]).some((x) => segment === x || segment === `${x}s`))) score -= 15;
     // The plain cooked staple ('White rice, cooked') before dishes that contain it.
     if (/^(white rice|pasta), cooked$|^white (bread|toast)$/.test(name)) score += 6;
     // 'Yogurt 10%': prefer foods whose fat per 100 g is close to the number, or whose name states it.
