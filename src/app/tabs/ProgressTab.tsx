@@ -464,6 +464,17 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
               </div>
             )}
             <p className="mt-2 text-xs text-muted-foreground">Latest {formatDay(lastM.date)}. Measure every two to four weeks at the same point on the body.</p>
+            <details className="mt-3 rounded-xl border p-3 text-sm">
+              <summary className="cursor-pointer font-medium">How these figures work</summary>
+              <div className="mt-2 space-y-2 text-muted-foreground">
+                <p><span className="font-medium text-foreground">Where to measure.</span> Halfway between your lowest rib and the top of your hip bone, level all the way round, after breathing out. Not the widest part of your stomach and not over your love handles: those read a few centimetres higher.</p>
+                <p><span className="font-medium text-foreground">Waist-to-height.</span> Your waist divided by your height. NICE (2025) calls under 0.5 healthy, 0.5 to 0.59 increased health risk and 0.6 or more high. It's less useful if your BMI is over 35.</p>
+                <p><span className="font-medium text-foreground">Waist alone.</span> The NHS gives a higher risk above 94 cm for men and 80 cm for women, and higher still above 102 cm and 88 cm.</p>
+                <p><span className="font-medium text-foreground">BMI.</span> Weight in kg divided by height in metres squared. Healthy is 18.5 to 24.9, with lower thresholds for some ethnic backgrounds. It can't tell muscle from fat, so use it with your waist.</p>
+                <p><span className="font-medium text-foreground">Body fat.</span> Estimated from waist and height with the relative fat mass formula (Woolcott and Bergman, 2018). It's a rough guide; only a scan such as DEXA measures it.</p>
+                <p><span className="font-medium text-foreground">How often.</span> A tape varies by about 1 cm, so measure every two to four weeks at the same spot and time of day, and compare like with like.</p>
+              </div>
+            </details>
             <p className="mt-2 text-xs text-muted-foreground">These figures are estimates to help you track change. They aren't a diagnosis or medical advice. The ranges come from NICE guidance and published research, and may not suit you if you're very muscular, pregnant, recovering from illness or have a medical condition. Talk to your GP about what they mean for you.</p>
           </>
         ) : (
