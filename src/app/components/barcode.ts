@@ -116,14 +116,27 @@ function drinkFields(p: RawProduct, name: string): Pick<OffProduct, "liquid" | "
   return { liquid: true, drink: kind, abv: listed > 0 && listed < 80 ? listed : TYPICAL_ABV[kind], ...(listed > 0 ? {} : { abvTypical: true }) };
 }
 
-function parse(p: RawProduct, fallbackCode = ""): OffProduct | null {
+/** A language prefix from Open Food Facts' tags, as in 'xx:frive' or 'en:salmon-pasta'. */
+const TAG = /^[a-z]{2}:/i;
+
+/** Turns a tag such as 'xx:salmon-casarecce' into 'Salmon casarecce'. Plain names are left alone. */
+export function untag(s: string): string {
+  if (!TAG.test(s)) return s;
+  const words = s.replace(TAG, "").replace(/[-_]+/g, " ").trim();
+  return words === words.toLowerCase() ? words.charAt(0).toUpperCase() + words.slice(1) : words;
+}
+
+export function parse(p: RawProduct, fallbackCode = ""): OffProduct | null {
   const n = p.nutriments ?? {};
   const kcal = num(n["energy-kcal_100g"]) || Math.round(num(n["energy_100g"]) / 4.184);
   const rawName = p.product_name_en || p.product_name || "";
-  const title = (typeof rawName === "string" ? rawName : rawName.en ?? Object.values(rawName)[0] ?? "").trim();
+  const title = untag((typeof rawName === "string" ? rawName : rawName.en ?? Object.values(rawName)[0] ?? "").trim());
   if (!title && !kcal) return null;
-  const brand = (Array.isArray(p.brands) ? p.brands[0] : typeof p.brands === "string" ? p.brands.split(",")[0] : undefined)?.trim();
-  const name = brand && !title.toLowerCase().startsWith(brand.toLowerCase()) ? `${brand} ${title}`.trim() : title;
+  const brands = (Array.isArray(p.brands) ? p.brands : typeof p.brands === "string" ? p.brands.split(",") : []).map((b) => b.trim()).filter(Boolean);
+  // Prefer a brand as typed over a taxonomy tag such as 'xx:frive'.
+  const rawBrand = brands.find((b) => !TAG.test(b)) ?? brands[0];
+  const brand = rawBrand ? untag(rawBrand) : undefined;
+  const name = brand && !title.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${title}`.trim() : title;
   return {
     code: p.code ?? fallbackCode,
     name: name || `Product ${fallbackCode}`,
