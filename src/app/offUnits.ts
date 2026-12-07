@@ -47,10 +47,20 @@ const FORMS: [RegExp, Form][] = [
   [/\b(biscuits?|cookies?|oatcakes?|crackers?|digestives?|rice cakes?|crispbreads?|breaks|thins)\b/g, { one: "biscuit", plural: "biscuits", g: 12 }],
   [/\b(crisps|popcorn|puffs|pretzels|tortilla chips|hula hoops|quavers|wotsits|skips)\b/g, { one: "bag", plural: "bags", g: 25 }],
   [/\b(bites|energy balls|protein balls)\b/g, { one: "pack", plural: "packs", g: 30 }],
+  // Boxed and wrapped chocolates: one piece, not a 100 g 'serving'. Weights are typical UK pieces.
+  [/\b(truffles?|pralines?|celebrations|heroes|roses|quality street|miniatures|chocolate selection|selection box)\b/g, { one: "chocolate", plural: "chocolates", g: 9 }],
   [/\b(muffins?|croissants?|pastr(y|ies)|brownies?|doughnuts?|donuts?|buns?|scones?)\b/g, { one: "piece", plural: "pieces", g: 70 }],
+];
+/** Named chocolates whose piece weight is known. They win over the general words, unless the name says it's a bar. */
+const PIECES: [RegExp, Form][] = [
+  [/\b(lindor|lindt (balls?|truffles?))\b/, { one: "truffle", plural: "truffles", g: 12.5 }],
+  [/\b(ferrero rocher|rocher)\b/, { one: "chocolate", plural: "chocolates", g: 12.5 }],
+  [/\braffaello\b/, { one: "chocolate", plural: "chocolates", g: 10 }],
 ];
 export function formOf(name: string): Form | null {
   const n = name.toLowerCase();
+  const piece = PIECES.find(([re]) => re.test(n));
+  if (piece && !/\bbars?\b/.test(n)) return piece[1];
   let best: Form | null = null;
   let at = -1;
   for (const [re, f] of FORMS) for (const m of n.matchAll(re)) if (m.index! > at) [best, at] = [f, m.index!];

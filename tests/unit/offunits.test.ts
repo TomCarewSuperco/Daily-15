@@ -44,3 +44,13 @@ test("the product's form decides its measures, whatever it's made of", () => {
   const fish = unitsFromOff({ name: "Mackerel in Olive Oil", packG: 125, quantity: "125 g" });
   assert.ok(!fish.some((x) => /spoon/.test(x.name)));
 });
+
+test("boxed chocolates start at one piece, not a 100 g serving", () => {
+  const lindor = unitsFromOff({ name: "Lindt Lindor Milk Chocolate", servingG: 100, packG: 100, quantity: "100 g" });
+  assert.deepEqual([lindor[0].name, lindor[0].g], ["truffle", 12.5]);
+  assert.ok(lindor.some((x) => x.name === "pack (100 g)"));
+  assert.equal(unitsFromOff({ name: "Lindor Milk Chocolate Truffles", packG: 200, quantity: "200 g" })[0].g, 12.5);
+  assert.equal(unitsFromOff({ name: "Ferrero Rocher", packG: 200, quantity: "200 g" })[0].name, "chocolate");
+  assert.equal(unitsFromOff({ name: "Cadbury Roses", packG: 290, quantity: "290 g" })[0].g, 9);
+  assert.equal(unitsFromOff({ name: "Lindor Milk Chocolate Bar", packG: 100, quantity: "100 g" })[0].name, "bar");
+});
