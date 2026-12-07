@@ -30,6 +30,7 @@ import { PremiumGate } from "../premium/Paywall";
 import { notificationPermission, requestNotificationPermission, scheduleReminders } from "../native/notifications";
 import { isNative } from "../native/platform";
 import { useHealthSync } from "../native/useHealthSync";
+import { legalUrl } from "../legal";
 import { PREGNANCY_MODE_ENABLED } from "../pregnancy";
 import { PreviewBadge } from "../components/PregnancyCard";
 import { clearStorage, emptyState, useDaily15 } from "../store";
@@ -392,8 +393,8 @@ export function ProfileTab() {
       </Card>
 
       <p className="flex gap-4 px-1 text-sm">
-        <a className="underline" href="./privacy.html" target="_blank" rel="noreferrer">Privacy policy</a>
-        <a className="underline" href="./support.html" target="_blank" rel="noreferrer">Support</a>
+        <a className="underline" href={legalUrl("privacy")} target="_blank" rel="noreferrer">Privacy policy</a>
+        <a className="underline" href={legalUrl("support")} target="_blank" rel="noreferrer">Support</a>
       </p>
       <p className="px-1 text-[11px] text-muted-foreground">Version {__APP_BUILD__}</p>
       <p className="px-1 pb-2 text-[11px] leading-relaxed text-muted-foreground">

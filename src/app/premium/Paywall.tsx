@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { toast } from "../notify";
 import { PREMIUM_FEATURES } from "./config";
 import { usePremium, type Plan } from "./PremiumProvider";
+import { legalUrl } from "../legal";
 
 /** The subscription sheet. Apple requires the price, period, renewal terms and links to the terms and privacy policy. */
 export function Paywall() {
@@ -64,7 +65,7 @@ export function Paywall() {
           <p className="text-[11px] leading-relaxed text-muted-foreground">
             Payment is taken from your Apple ID when you confirm. The subscription renews automatically unless you cancel at least 24 hours before the end of the current period, in your Apple ID's subscription settings. Any free trial ends when you subscribe.{" "}
             <a className="underline" href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noreferrer">Terms of use</a> ·{" "}
-            <a className="underline" href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>
+            <a className="underline" href={legalUrl("privacy")} target="_blank" rel="noreferrer">Privacy policy</a>
           </p>
         </div>
       </SheetContent>

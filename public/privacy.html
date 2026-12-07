@@ -33,19 +33,21 @@
   <thead><tr><th>Data</th><th>Examples</th><th>Where it's kept</th></tr></thead>
   <tbody>
     <tr><td>Account</td><td>Email address, password (stored only as a secure hash)</td><td>Your account</td></tr>
-    <tr><td>Profile</td><td>First name (optional), age, height, sex used for energy calculations, starting and target weight, fitness experience, activity level, goal, daily targets</td><td>Your account</td></tr>
+    <tr><td>Profile</td><td>First name (optional), age, height, sex used for energy calculations, starting and target weight, fitness experience, activity level, goal, daily targets, and whether you are pregnant or breastfeeding (optional, with a due date if you add one) so the app can switch off calorie targets and weight-loss advice</td><td>Your account</td></tr>
     <tr><td>Health and fitness</td><td>Weigh-ins, body measurements, food diary and nutrition, water, steps, distance, active minutes, workouts, sets and weights, streaks, reminders</td><td>Your account</td></tr>
     <tr><td>Apple Health data</td><td>If you connect it: steps, walking distance, active energy, exercise minutes, weight and workouts. Quarter also writes the weigh-ins you record to Apple Health.</td><td>Daily totals and imported workouts are copied into your account</td></tr>
     <tr><td>Progress photos</td><td>Photos you choose to add</td><td>Only on your device. Never uploaded.</td></tr>
+    <tr><td>Subscription</td><td>Whether you have an active subscription, the plan and when it renews or ends. We never see your card or payment details.</td><td>Apple and RevenueCat, linked to your account ID</td></tr>
     <tr><td>Technical</td><td>IP address, device and browser type, and request logs created when the app talks to our servers</td><td>Our hosting and database providers</td></tr>
   </tbody>
 </table>
-<p>We don't collect your location, contacts or advertising identifiers.</p>
+<p>We don't collect your location, contacts or advertising identifiers. The camera is used only to scan barcodes and take progress photos. Barcodes are read on your device, and the camera image isn't stored or sent anywhere.</p>
 
 <h2>How we use it and our legal basis</h2>
 <ul>
   <li>To provide the app: create and secure your account, save your entries, sync them between devices, calculate targets, streaks and weekly reports. Legal basis: performance of our contract with you (UK GDPR Article 6(1)(b)).</li>
-  <li>Health data: we process it only with your explicit consent (UK GDPR Article 9(2)(a)), given when you create an account. You can withdraw consent at any time by deleting your account, which deletes the data.</li>
+  <li>Health data: we process it only with your explicit consent (UK GDPR Article 9(2)(a)), given when you create an account, or when we ask again after this policy changes. You can withdraw consent at any time by deleting your account, which deletes the data. You can stop Apple Health sharing separately in the Health app.</li>
+  <li>Subscriptions: checking whether you have Premium and restoring purchases on a new device. Legal basis: contract.</li>
   <li>Service emails: account confirmation and password reset. Legal basis: contract.</li>
   <li>Security and fixing problems: using technical logs to keep the service running and protect it from abuse. Legal basis: our legitimate interests.</li>
 </ul>
@@ -62,8 +64,10 @@
   <thead><tr><th>Provider</th><th>What they do</th><th>Location</th></tr></thead>
   <tbody>
     <tr><td>Supabase</td><td>Account sign-in and the database that stores your account data</td><td>European Union (Ireland)</td></tr>
-    <tr><td>Vercel</td><td>Hosts the Quarter website and web app</td><td><span class="todo">[confirm hosting region and transfer safeguards]</span></td></tr>
+    <tr><td>Vercel</td><td>Hosts the Quarter website and web app, and passes food searches and barcodes on to Open Food Facts</td><td><span class="todo">[confirm hosting region and transfer safeguards]</span></td></tr>
     <tr><td><span class="todo">[email provider]</span></td><td>Sends confirmation and password reset emails</td><td><span class="todo">[location]</span></td></tr>
+    <tr><td>RevenueCat</td><td>Manages subscriptions bought through the App Store. It receives your account ID, not your email or health data.</td><td><span class="todo">[confirm location and transfer safeguards]</span></td></tr>
+    <tr><td>Apple</td><td>Takes payment for subscriptions and runs Apple Health, under Apple's own privacy policy</td><td><span class="todo">[confirm]</span></td></tr>
     <tr><td>Open Food Facts</td><td>When you search for a product or scan a barcode, the search term or barcode is sent to Open Food Facts. No account details are sent.</td><td>France</td></tr>
   </tbody>
 </table>

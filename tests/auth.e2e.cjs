@@ -13,7 +13,7 @@ function session(u) {
   const access_token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: u.id, email: u.email, role: 'authenticated', aud: 'authenticated', exp })}.sig`;
   return { access_token, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r-' + u.id, user: userObj(u) };
 }
-const userObj = (u) => ({ id: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString(), email_confirmed_at: u.confirmed ? new Date().toISOString() : null });
+const userObj = (u) => ({ id: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: u.meta || {}, created_at: new Date().toISOString(), email_confirmed_at: u.confirmed ? new Date().toISOString() : null });
 const who = (req) => { const t = (req.headers()['authorization'] || '').split(' ')[1] || ''; try { return JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString()).sub; } catch { return null; } };
 (async () => {
   const b = await chromium.launch();
@@ -27,7 +27,7 @@ const who = (req) => { const t = (req.headers()['authorization'] || '').split(' 
     if (u.pathname === '/auth/v1/signup') {
       if (users[body.email]) return json(422, { code: 'user_already_exists', msg: 'User already registered' });
       consentMeta = body.data;
-      const usr = users[body.email] = { id: 'u' + Object.keys(users).length, email: body.email, password: body.password, confirmed: !confirmMode };
+      const usr = users[body.email] = { id: 'u' + Object.keys(users).length, email: body.email, password: body.password, confirmed: !confirmMode, meta: body.data };
       return json(200, confirmMode ? userObj(usr) : session(usr));
     }
     if (u.pathname === '/auth/v1/token') {
@@ -41,6 +41,7 @@ const who = (req) => { const t = (req.headers()['authorization'] || '').split(' 
     if (u.pathname === '/auth/v1/user') {
       const id = who(req); const usr = Object.values(users).find((x) => x.id === id);
       if (m === 'PUT' && body.password) usr.password = body.password;
+      if (m === 'PUT' && body.data) usr.meta = { ...usr.meta, ...body.data };
       return json(200, userObj(usr));
     }
     if (u.pathname === '/rest/v1/user_state') {
@@ -177,6 +178,38 @@ const who = (req) => { const t = (req.headers()['authorization'] || '').split(' 
   ok('two devices: A sees B\'s weigh-in', await p.getByText('91.2').count() > 0);
   ok('two devices: B sees A\'s water', await pB.getByText(/0\.75 \//).count() > 0);
   await ctxB.close();
+
+  // Accounts without consent to the current privacy policy are asked before going further.
+  users['old@example.com'] = { id: 'old1', email: 'old@example.com', password: 'longenough1', confirmed: true, meta: { health_data_consent_at: '2026-01-01T00:00:00Z', privacy_policy_version: '2026-11' } };
+  users['older@example.com'] = { id: 'old2', email: 'older@example.com', password: 'longenough1', confirmed: true };
+  const ctxC = await b.newContext({ viewport: { width: 390, height: 844 } });
+  await ctxC.route('https://fake-d15.supabase.co/**', handler);
+  const pC = await ctxC.newPage();
+  pC.on('pageerror', (e) => errs.push(e.message));
+  for (const [email, choice] of [['old@example.com', 'agree'], ['older@example.com', 'out']]) {
+    await pC.goto(BASE);
+    await pC.getByLabel('Email').fill(email);
+    await pC.getByLabel('Password', { exact: true }).fill('longenough1');
+    await pC.getByRole('button', { name: 'Sign in' }).click();
+    await pC.getByRole('heading', { name: 'Your health data.' }).waitFor();
+    ok(`consent asked of ${email}`, true);
+    if (choice === 'agree') {
+      await pC.screenshot({ path: OUT + '/a5-consent.png' });
+      await pC.getByRole('button', { name: 'Agree and continue' }).click();
+      ok('consent needs the box ticked', await pC.getByRole('alert').textContent().then((t) => t.includes('Tick the box')));
+      await pC.getByRole('checkbox', { name: 'Consent to storing health data' }).click();
+      await pC.getByRole('button', { name: 'Agree and continue' }).click();
+      await pC.getByRole('button', { name: 'Get started' }).waitFor();
+      ok('agreeing records current consent and opens the app', users['old@example.com'].meta.privacy_policy_version !== '2026-11' && !!users['old@example.com'].meta.health_data_consent_at);
+      await pC.evaluate(() => localStorage.clear());
+      await ctxC.clearCookies();
+    } else {
+      await pC.getByRole('button', { name: 'Sign out' }).click();
+      await pC.getByRole('heading', { name: 'Show up every day.' }).waitFor();
+      ok('declining can sign out', !users['older@example.com'].meta);
+    }
+  }
+  await ctxC.close();
 
   // Delete account
   await p.getByRole('button', { name: 'Profile' }).click();

@@ -10,7 +10,7 @@ import { useHealthSync } from "./native/useHealthSync";
 import type { Intent, TabId } from "./nav";
 import { Daily15Provider, useDaily15 } from "./store";
 import { ActiveSessionProvider, useSession } from "./session";
-import { AuthScreen, ResetPasswordScreen } from "./tabs/Auth";
+import { AuthScreen, ConsentScreen, hasCurrentConsent, ResetPasswordScreen } from "./tabs/Auth";
 import { HomeTab } from "./tabs/HomeTab";
 import { Onboarding } from "./tabs/Onboarding";
 import { QuarterLogo } from "./components/Brand";
@@ -108,6 +108,7 @@ function AccountGate() {
   if (loading) return <Splash text="Signing in" />;
   if (session && recovering) return <ResetPasswordScreen />;
   if (!session) return <AuthScreen />;
+  if (!hasCurrentConsent(session.user.user_metadata)) return <ConsentScreen userId={session.user.id} />;
   return (
     <Daily15Provider key={session.user.id} userId={session.user.id}>
       <PremiumProvider>

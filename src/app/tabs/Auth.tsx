@@ -8,13 +8,21 @@ import { appUrl, supabase } from "../cloud/client";
 import { useAuth } from "../cloud/AuthProvider";
 import { toast } from "../notify";
 import { QuarterLogo } from "../components/Brand";
+import { legalUrl } from "../legal";
+import { clearStorage } from "../store";
 
 type Mode = "sign-in" | "register" | "forgot" | "check-email";
 
 export const MIN_PASSWORD = 8;
 
 /** Bump when the privacy policy changes in a way that needs fresh consent. */
-export const PRIVACY_VERSION = "2026-11";
+export const PRIVACY_VERSION = "2026-12";
+
+/** The consent record saved on the account when someone agrees. */
+const consentRecord = () => ({ health_data_consent_at: new Date().toISOString(), privacy_policy_version: PRIVACY_VERSION });
+
+/** True when the account has agreed to the current privacy policy. */
+export const hasCurrentConsent = (meta: Record<string, unknown> | undefined) => meta?.privacy_policy_version === PRIVACY_VERSION && !!meta?.health_data_consent_at;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -109,7 +117,7 @@ export function AuthScreen() {
         email: cleanEmail,
         password,
         // Record when explicit consent to store health data was given.
-        options: { emailRedirectTo: appUrl(), data: { health_data_consent_at: new Date().toISOString(), privacy_policy_version: PRIVACY_VERSION } },
+        options: { emailRedirectTo: appUrl(), data: consentRecord() },
       });
       if (err) return setError(message(err));
       // With email confirmation on, there's no session until the link is clicked.
@@ -215,7 +223,7 @@ export function AuthScreen() {
             <Checkbox checked={consent} onCheckedChange={(v) => setConsent(!!v)} className="mt-0.5" aria-label="Consent to storing health data" />
             <span>
               I agree to Quarter storing my health and fitness data, such as weight, food and activity, to provide the app. I can withdraw by deleting my account.{" "}
-              <a href="./privacy.html" target="_blank" rel="noreferrer" className="underline">Privacy policy</a>
+              <a href={legalUrl("privacy")} target="_blank" rel="noreferrer" className="underline">Privacy policy</a>
             </span>
           </label>
         )}
@@ -280,6 +288,80 @@ export function ResetPasswordScreen() {
   return (
     <Frame title="Choose a new password." intro="You're signed in from the reset link. Set a new password to finish.">
       <NewPasswordForm onDone={finishRecovery} />
+    </Frame>
+  );
+}
+
+/**
+ * Asks for explicit consent to store health data when the account has none for the current privacy
+ * policy: accounts made before consent was recorded, or after the policy changes (PRIVACY_VERSION).
+ */
+export function ConsentScreen({ userId }: { userId: string }) {
+  const [agreed, setAgreed] = useState(false);
+  const [busy, setBusy] = useState<"agree" | "out" | "delete" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const agree = async () => {
+    if (!agreed) return setError("Tick the box to agree, or sign out.");
+    setBusy("agree");
+    setError(null);
+    const { error: err } = await supabase!.auth.updateUser({ data: consentRecord() });
+    setBusy(null);
+    if (err) setError(message(err));
+  };
+
+  const signOut = async () => {
+    setBusy("out");
+    await supabase!.auth.signOut();
+    clearStorage(userId);
+  };
+
+  const deleteAccount = async () => {
+    setBusy("delete");
+    setError(null);
+    const { error: err } = await supabase!.functions.invoke("delete-account", { method: "POST" });
+    if (err) {
+      setBusy(null);
+      return setError("Couldn't delete your account. Check your connection and try again.");
+    }
+    clearStorage(userId);
+    await supabase!.auth.signOut();
+  };
+
+  return (
+    <Frame title="Your health data." intro="We've updated our privacy policy. Before you carry on, we need your agreement to store your health data.">
+      <div className="space-y-4">
+        <ul className="list-disc space-y-1.5 pl-5 text-sm">
+          <li>Quarter saves your weight, measurements, food diary, workouts and anything you connect from Apple Health to your account, so it can work out your targets and keep your devices in step.</li>
+          <li>Progress photos stay on this device.</li>
+          <li>We don't sell your data or use it for advertising.</li>
+          <li>You can withdraw at any time by deleting your account in Profile.</li>
+        </ul>
+        <label className="flex items-start gap-3 text-sm leading-snug">
+          <Checkbox checked={agreed} onCheckedChange={(v) => setAgreed(!!v)} className="mt-0.5" aria-label="Consent to storing health data" />
+          <span>
+            I agree to Quarter storing my health and fitness data to provide the app.{" "}
+            <a href={legalUrl("privacy")} target="_blank" rel="noreferrer" className="underline">Privacy policy</a>
+          </span>
+        </label>
+        <ErrorText>{error}</ErrorText>
+        <Button size="lg" className="w-full" disabled={!!busy} onClick={agree}>
+          {busy === "agree" ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Working" /> : "Agree and continue"}
+        </Button>
+        <Button variant="outline" className="w-full" disabled={!!busy} onClick={signOut}>Sign out</Button>
+        {confirmDelete ? (
+          <div className="space-y-2 rounded-xl bg-muted p-3 text-sm">
+            <p>This permanently deletes your account and everything saved to it. It can't be undone.</p>
+            <Button variant="destructive" className="w-full" disabled={!!busy} onClick={deleteAccount}>{busy === "delete" ? "Deleting" : "Delete my account and data"}</Button>
+            <Button variant="ghost" className="w-full" disabled={!!busy} onClick={() => setConfirmDelete(false)}>Cancel</Button>
+          </div>
+        ) : (
+          <button type="button" className="w-full text-center text-sm text-muted-foreground underline" onClick={() => setConfirmDelete(true)}>
+            Don't agree? Delete my account and data
+          </button>
+        )}
+      </div>
     </Frame>
   );
 }
