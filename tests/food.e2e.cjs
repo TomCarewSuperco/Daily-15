@@ -196,7 +196,7 @@ const product = (code, name, brand, kcal) => ({ code, product_name: name, brands
   await p.getByRole("button", { name: /Add all \(2\)/ }).click();
   await p.waitForTimeout(300);
   const plate = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).foods.filter((f) => f.name.startsWith("Chicken")).map((f) => `${f.name}|${f.portion}`));
-  const plateOk = plate.includes("Chicken breast, roast, skin on|1 slice (30 g)") && plate.includes("Chicken thigh, roast, skin removed|1 thigh (80 g)");
+  const plateOk = plate.includes("Chicken breast, roast, skin on|1 breast (150 g)") && plate.includes("Chicken thigh, roast, skin removed|1 thigh (80 g)");
   console.log(plateOk ? "PASS chicken parts, skin and a mixed plate" : `FAIL chicken parts, skin and a mixed plate (${JSON.stringify(plate)})`);
   if (!plateOk) process.exitCode = 1;
   // Homemade protein balls: tick ingredients, choose a ball size, save and log one ball.

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { unitsFor } from "../../src/app/cofid";
+import { FOOD_DB } from "../../src/app/foods";
 
 const first = (name: string, group: string, five: any = null, unit: "g" | "ml" = "g") => unitsFor(name, unit, five, group)[0];
 
@@ -136,4 +137,10 @@ test("checked measures replace the naming rules", async () => {
   assert.equal(get("Mince pies, retail").units[0].g, 60);
   assert.equal(get("Milk bread, homemade").unit, "g");
   assert.ok(!get("Treacle tart, homemade").units.some((u) => /spoon/.test(u.name)));
+});
+
+test("chicken parts start at one whole piece", () => {
+  for (const [name, first] of [["Chicken breast, roast, skin on", "breast"], ["Chicken breast, roast, skin removed", "breast"], ["Chicken thigh, roast, skin on", "thigh"], ["Chicken leg, roast, skin on", "leg (thigh and drumstick)"]]) {
+    assert.equal(FOOD_DB.find((f) => f.name === name)?.units[0].name, first, name);
+  }
 });
