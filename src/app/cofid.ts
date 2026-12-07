@@ -595,7 +595,8 @@ const forms = (w: string) => [...stems(w), ...(SYNONYMS[w] ?? [])];
 // One spelling for words with two, so 'yogurt' and 'yoghurt' match each other exactly.
 const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/yoghurt/g, "yogurt");
 /** Brand names joined with '&' ('Bio&Me') also match their parts ('bio me'). */
-const wordsOf = (name: string) => fold(name).split(/[^a-z0-9&]+/).filter(Boolean).flatMap((w) => (/\w&\w/.test(w) ? [w, ...w.split("&")] : [w]));
+// A '0.0%' drink is alcohol-free, so it answers 'alcohol free' and 'zero' searches.
+const wordsOf = (name: string) => fold(name.replace(/\b0\.0%/g, "0.0% alcohol free")).split(/[^a-z0-9&]+/).filter(Boolean).flatMap((w) => (/\w&\w/.test(w) ? [w, ...w.split("&")] : [w]));
 const hit = (nameWords: string[], w: string) => forms(w).some((x) => nameWords.some((nw) => nw.startsWith(x)));
 
 /** Small words that food names often leave out: 'gin and tonic', 'fish with chips'. */
@@ -612,6 +613,9 @@ const PHRASES: [RegExp, string][] = [
   [/\b(chocolate|choc)[- ]?(covered|coated)\b/, "chocolate"],
   [/\byog(h)?urt[- ]?(covered|coated)\b/, "yogurt coated"],
   [/\b(non[- ]?alcoholic|zero alcohol|no alcohol|alcohol[- ]free|0\.0%?)\b/, "alcohol free"],
+  // 'Zero' or 'cero' after a beer or cider means the alcohol-free version (Coke Zero stays as it is).
+  [/\b(lager|beer|ale|stout|cider|peroni|heineken|asahi|guinness|corona|moretti|stella|san miguel|madri|budweiser|bud|cobra|carling|coors|kronenbourg|1664|camden|becks|brewdog|estrella|kopparberg|old mout)\b(.*?)\s(zero|cero)\b/, "$1$2 alcohol free"],
+  [/\b(coke|coca[- ]?cola|cola|pepsi) (zero|max|diet|light)\b|\bdiet (coke|pepsi)\b/, "diet cola"],
   [/\b(noughty|naughty)\b/, "alcohol free sparkling wine"],
   [/\b(seedlip|lyre'?s|caleno)\b/, "alcohol free spirit"],
   [/\bmocktails?\b/, "virgin mojito alcohol free"],

@@ -567,6 +567,11 @@ const BASE: FoodItem[] = [
   // Popular beers by brand: averages of UK labels and brewers' figures, with their strength.
   food("Peroni Nastro Azzurro lager", "ml", 43, 0.4, 3.2, 0, 0, [u("bottle", 330), u("pint", 568), u("can", 440), u("large bottle", 620)]),
   food("Peroni Nastro Azzurro 0.0% lager", "ml", 19, 0.3, 4.1, 0, 0, [u("bottle", 330), u("pint", 568), u("can", 440), u("large bottle", 620)]),
+  // Alcohol-free versions: UK retailer and brewer figures per 100 ml (estimates, check the label).
+  food("Asahi Super Dry 0.0% alcohol-free lager", "ml", 25, 0.3, 6.1, 0, 0, [u("can", 330), u("bottle", 330), u("pint", 568)]),
+  food("Heineken 0.0% alcohol-free lager", "ml", 21, 0.3, 4.8, 0, 0, [u("bottle", 330), u("can", 330), u("pint", 568)]),
+  food("Guinness 0.0% alcohol-free stout", "ml", 17, 0.3, 3.8, 0, 0, [u("can", 440), u("pint", 568)]),
+  food("Lucky Saint alcohol-free lager", "ml", 16, 0.3, 3.5, 0, 0, [u("bottle", 330), u("can", 330), u("pint", 568)]),
   food("Stella Artois lager", "ml", 41, 0.4, 3.1, 0, 0, [u("bottle", 330), u("pint", 568), u("can", 440), u("large bottle", 620)]),
   food("Heineken lager", "ml", 42, 0.4, 3.2, 0, 0, [u("bottle", 330), u("pint", 568), u("can", 440), u("large bottle", 620)]),
   food("Corona lager", "ml", 42, 0.4, 3.4, 0, 0, [u("bottle", 330), u("pint", 568), u("can", 440), u("large bottle", 620)]),
@@ -686,6 +691,10 @@ const EXTRA: Record<string, Extra> = {
   "Mackerel, tinned in olive oil, drained": [4.5, 0, 0.8],
   "Peroni Nastro Azzurro lager": [0, 0, 0.01, null, 5.1],
   "Peroni Nastro Azzurro 0.0% lager": [0, 0, 0.01, null, 0],
+  "Asahi Super Dry 0.0% alcohol-free lager": [0, 0.9, 0.01, null, 0],
+  "Heineken 0.0% alcohol-free lager": [0, 1.3, 0.01, null, 0],
+  "Guinness 0.0% alcohol-free stout": [0, 1.2, 0.01, null, 0],
+  "Lucky Saint alcohol-free lager": [0, 1, 0.01, null, 0],
   "Stella Artois lager": [0, 0, 0.01, null, 4.6],
   "Heineken lager": [0, 0, 0.01, null, 5.0],
   "Corona lager": [0, 0, 0.01, null, 4.5],

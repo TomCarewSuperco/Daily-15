@@ -222,3 +222,14 @@ test("shared plates split the table evenly, with a range", async () => {
   assert.equal(searchFoods(FOOD_DB, "fish fritter", 1)[0]?.name, "Fish fritters with aioli");
   assert.equal(searchFoods(FOOD_DB, "bread", 1)[0]?.name, "White bread");
 });
+
+test("'zero' beers find the alcohol-free version, never the full-strength one", () => {
+  const top = (q: string) => searchFoods(FOOD_DB, q, 5).map((f) => f.name);
+  assert.equal(top("asahi zero")[0], "Asahi Super Dry 0.0% alcohol-free lager");
+  assert.equal(top("heineken zero")[0], "Heineken 0.0% alcohol-free lager");
+  assert.equal(top("peroni zero")[0], "Peroni Nastro Azzurro 0.0% lager");
+  assert.equal(top("stella zero")[0], "Alcohol-free beer");
+  for (const q of ["asahi zero", "heineken zero", "peroni zero", "stella zero"]) assert.ok(!top(q).some((n) => /lager$/.test(n) && !/0\.0|alcohol-free/.test(n)), q);
+  assert.equal(top("coke zero")[0], "Diet cola");
+  assert.equal(top("pepsi max")[0], "Diet cola");
+});
