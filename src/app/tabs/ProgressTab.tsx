@@ -150,6 +150,19 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
   // Waist-to-height ratio from the latest waist. Not shown in pregnancy or for under-18s, where it doesn't apply.
   const latestWaist = [...measurements].reverse().find((x) => x.waistCm)?.waistCm;
   const waistReadings = measurements.filter((m) => m.waistCm);
+  // Deleting a waist reading (one taken in the wrong place) keeps the rest of that day's measurements.
+  const [removing, setRemoving] = useState<string | null>(null);
+  const removingEntry = waistReadings.find((m) => (m.id ?? m.date) === removing) ?? null;
+  const deleteWaist = (entry: (typeof measurements)[number]) => {
+    update((s) => ({
+      ...s,
+      measurements: s.measurements
+        .map((m) => (m === entry || (entry.id ? m.id === entry.id : m.date === entry.date && m.waistCm === entry.waistCm) ? { ...m, waistCm: undefined } : m))
+        .filter((m) => m.waistCm || m.chestCm || m.hipsCm || m.armCm || m.thighCm),
+    }));
+    setRemoving(null);
+    toast.success(`Deleted the ${formatDay(entry.date, { day: "numeric", month: "short" })} waist reading`);
+  };
   const waistSpanDays = waistReadings.length > 1 ? Math.round((new Date(`${waistReadings[waistReadings.length - 1].date}T12:00:00`).getTime() - new Date(`${waistReadings[0].date}T12:00:00`).getTime()) / 86400000) : 0;
   const fatWeight = trendWeight(state.weights, todayKey()) ?? latestWeight(state);
   const fat = latestWaist && fatWeight && state.profile && !lifeStageOf(state.profile) ? bodyFat(state.profile, latestWaist, fatWeight) : null;
@@ -455,14 +468,31 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
             {latestWaist && <div className="mt-3"><WaistReminder /></div>}
             {waistReadings.length > 1 && (
               <div className="mt-3">
-                <div className="mb-1 text-xs text-muted-foreground">Waist readings</div>
+                <div className="mb-1 text-xs text-muted-foreground">Waist readings <span className="opacity-70">· tap one to delete it</span></div>
                 <div className="flex flex-wrap gap-1.5 text-xs tabular-nums">
-                  {waistReadings.slice(-6).map((m) => (
-                    <span key={m.id ?? m.date} className="rounded-full border px-2 py-0.5">
-                      {formatDay(m.date, { day: "numeric", month: "short" })}: {formatLength(m.waistCm!, lengthUnit)}
-                    </span>
-                  ))}
+                  {waistReadings.map((m) => {
+                    const k = m.id ?? m.date;
+                    return (
+                      <button
+                        key={k}
+                        className={`rounded-full border px-2 py-0.5 ${removing === k ? "border-foreground bg-foreground text-background" : ""}`}
+                        onClick={() => setRemoving(removing === k ? null : k)}
+                        aria-pressed={removing === k}
+                      >
+                        {formatDay(m.date, { day: "numeric", month: "short" })}: {formatLength(m.waistCm!, lengthUnit)}
+                      </button>
+                    );
+                  })}
                 </div>
+                {removingEntry && (
+                  <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-muted p-2.5 text-sm">
+                    <span>Delete the {formatDay(removingEntry.date, { day: "numeric", month: "short" })} waist reading? Other measurements from that day stay.</span>
+                    <span className="flex shrink-0 gap-1.5">
+                      <Button size="sm" variant="ghost" className="h-8" onClick={() => setRemoving(null)}>Cancel</Button>
+                      <Button size="sm" variant="destructive" className="h-8" onClick={() => deleteWaist(removingEntry)}>Delete</Button>
+                    </span>
+                  </div>
+                )}
                 {waistSpanDays < 14 && (
                   <p className="mt-1.5 text-xs text-muted-foreground">These are {waistSpanDays === 1 ? "a day" : `${waistSpanDays} days`} apart. A tape varies by about 1 cm between readings, so a real change shows after two to four weeks. The weekly review uses readings three to six weeks apart.</p>
                 )}

@@ -65,5 +65,16 @@ const seed = { version: 1, profile: { name: "", age: 40, sex: "male", heightCm: 
   const tgt = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).profile.targetWeightKg);
   console.log(tgt === 80 ? "PASS target weight set from the estimate" : `FAIL target weight set from the estimate (${tgt})`);
   if (tgt !== 80) process.exitCode = 1;
+  // Deleting an old waist reading taken in the wrong place keeps that day's other measurements.
+  const before = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).measurements);
+  const oldest = before.slice().sort((x, y) => x.date.localeCompare(y.date))[0];
+  await p.getByRole("button", { name: /^\d+ \w+: [\d.]+ in$/ }).first().click();
+  await p.getByRole("button", { name: "Delete", exact: true }).click();
+  await p.waitForTimeout(300);
+  const after = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).measurements);
+  const kept = after.find((m) => m.id === oldest.id);
+  const okDel = after.filter((m) => m.waistCm).length === before.filter((m) => m.waistCm).length - 1 && (!oldest.thighCm || (kept && kept.thighCm === oldest.thighCm && !kept.waistCm));
+  console.log(okDel ? "PASS delete a waist reading, keep the rest of that day" : `FAIL delete a waist reading (${JSON.stringify(after)})`);
+  if (!okDel) process.exitCode = 1;
   await b.close();
 })().catch((e) => { console.error("FAIL", e.message.slice(0, 300)); process.exit(1); });
