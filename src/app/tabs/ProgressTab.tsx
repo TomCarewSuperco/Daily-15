@@ -53,6 +53,24 @@ const words = (n: number) => (n >= 0 && n < 10 ? WORDS[n] : String(n));
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const tooltipStyle = { background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 };
 
+/** Chart tooltip: the weigh-in and trend for a day, and the projection only where there's no weigh-in. */
+function WeightTip({ active, payload }: { active?: boolean; payload?: { payload: { t: number; kg?: number; trend?: number; proj?: number } }[] }) {
+  const d = active && payload?.[0]?.payload;
+  if (!d) return null;
+  const rows: [string, number][] = [];
+  if (d.kg !== undefined) rows.push(["Weigh-in", d.kg]);
+  if (d.trend !== undefined) rows.push(["7-day trend", d.trend]);
+  if (d.kg === undefined && d.proj !== undefined) rows.push(["Projection", d.proj]);
+  return (
+    <div style={tooltipStyle} className="px-3 py-2">
+      <div className="mb-1">{new Date(d.t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: new Date(d.t).getFullYear() === new Date().getFullYear() ? undefined : "numeric" })}</div>
+      {rows.map(([name, v]) => (
+        <div key={name} className="tabular-nums">{name}: {v.toFixed(1)} kg</div>
+      ))}
+    </div>
+  );
+}
+
 /** Where the trend is heading and when it reaches the target, in words under the chart. */
 function ProjectionNote({ projection: pr, target }: { projection: NonNullable<ReturnType<typeof weightProjection>>; target: number }) {
   const when = pr.date ? new Date(`${pr.date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: pr.date.slice(0, 4) === todayKey().slice(0, 4) ? undefined : "numeric" }) : "";
@@ -132,7 +150,12 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
     const reaches = projection.date && projection.weeks! <= 26;
     const end = reaches ? projection.date! : addDays(today, 26 * 7);
     const endKg = reaches ? p.targetWeightKg : Math.round((projection.fromKg + dir * pace * 26) * 10) / 10;
-    return [...past, { t: tOf(today), proj: Math.round(projection.fromKg * 10) / 10 }, { t: tOf(end), proj: endKg }];
+    // The line starts at today's trend. If there's a weigh-in today, it joins that point so the
+    // tooltip shows the actual reading rather than a separate projection point.
+    const start = Math.round(projection.fromKg * 10) / 10;
+    const last = past[past.length - 1];
+    const head = last.date === today ? [...past.slice(0, -1), { ...last, proj: start }] : [...past, { t: tOf(today), proj: start }];
+    return [...head, { t: tOf(end), proj: endKg }];
   }, [series, projection, today, p.targetWeightKg]);
   // Date labels at the first weigh-in, today and the end of the projection.
   // Today's label is dropped when it would crowd the first one.
@@ -255,7 +278,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
                 <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} ticks={xTicks} interval={0} tick={AXIS} tickLine={false} axisLine={false} minTickGap={24} tickFormatter={(t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} />
                 <YAxis domain={[yMin, yMax]} tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
                 {!stage && <ReferenceLine y={p.targetWeightKg} stroke="hsl(var(--signal))" strokeDasharray="2 4" strokeWidth={1.5} label={{ value: "Target", position: "insideTopRight", fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />}
-                <Tooltip contentStyle={tooltipStyle} labelFormatter={(t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} formatter={(v: number, n: string) => [`${v.toFixed(1)} kg`, n === "trend" ? "7-day trend" : n === "proj" ? "Projection" : "Weigh-in"]} />
+                <Tooltip content={<WeightTip />} />
                 <Line dataKey="kg" stroke="none" isAnimationActive={false} dot={{ r: 4, fill: "hsl(var(--card))", stroke: "hsl(var(--muted-foreground))", strokeWidth: 1.5 }} activeDot={{ r: 5 }} />
                 <Line dataKey="trend" type="monotone" stroke="hsl(var(--electric))" strokeWidth={3.5} dot={false} />
                 {projection && <Line dataKey="proj" stroke="hsl(var(--electric))" strokeOpacity={0.6} strokeWidth={2} strokeDasharray="5 5" dot={false} connectNulls isAnimationActive={false} />}
