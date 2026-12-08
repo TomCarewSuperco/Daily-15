@@ -16,6 +16,8 @@ import {
   todayKey,
   totalActiveDays,
   trendWeight,
+  weightProjection,
+  PLAN_RATE,
   suggestTargets,
   uid,
   weeklyReport,
@@ -46,6 +48,27 @@ const WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "e
 const words = (n: number) => (n >= 0 && n < 10 ? WORDS[n] : String(n));
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const tooltipStyle = { background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 };
+
+/** Where the trend is heading and when it reaches the target, in words under the chart. */
+function ProjectionNote({ projection: pr, target }: { projection: NonNullable<ReturnType<typeof weightProjection>>; target: number }) {
+  const when = pr.date ? new Date(`${pr.date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: pr.date.slice(0, 4) === todayKey().slice(0, 4) ? undefined : "numeric" }) : "";
+  const goal = `${target.toFixed(1)} kg`;
+  const pace = pr.rate === null ? "" : `${pr.rate < 0 ? "losing" : "gaining"} ${Math.abs(pr.rate).toFixed(1)} kg a week`;
+  let text: string;
+  if (pr.basis === "trend") {
+    text = pr.weeks === null
+      ? `At your last four weeks' pace (${pace}), ${goal} is more than two years away.`
+      : `At your last four weeks' pace (${pace}), you'd reach ${goal} around ${when}, in about ${words(pr.weeks)} weeks.${Math.abs(pr.rate!) > 1 ? " That's faster than usually lasts, so expect it to slow." : ""}`;
+  } else {
+    const why = pr.rate === null
+      ? "There aren't enough weigh-ins yet to measure your pace: it takes four over two weeks."
+      : Math.abs(pr.rate) < 0.1
+        ? "Over the last four weeks your weight is about level overall, so the trend doesn't give a date yet."
+        : `Your trend has been ${pace} over the last four weeks, away from your target, so it doesn't give a date.`;
+    text = `${why} At ${PLAN_RATE} kg a week, ${goal} is about ${words(pr.weeks ?? 0)} weeks away, around ${when}. The dotted line shows that pace.`;
+  }
+  return <p className="mt-3 text-sm">{text}</p>;
+}
 
 export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearIntent: () => void }) {
   const { state, update } = useDaily15();
@@ -79,6 +102,22 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
     const from = addDays(today, -range);
     return all.filter((d) => d.date >= from);
   }, [state.weights, range, today]);
+  // Where the trend is heading, drawn to the target or 26 weeks ahead, whichever is sooner.
+  const projection = useMemo(() => (stage ? null : weightProjection(state.weights, today, p.targetWeightKg)), [state.weights, today, p.targetWeightKg, stage]);
+  const tOf = (d: string) => new Date(`${d}T12:00:00`).getTime();
+  const chartData = useMemo(() => {
+    const past = series.map((d) => ({ ...d, t: tOf(d.date) }));
+    if (!projection || !past.length) return past;
+    const pace = projection.basis === "trend" ? Math.abs(projection.rate!) : PLAN_RATE;
+    const dir = Math.sign(p.targetWeightKg - projection.fromKg);
+    // To the target on the date given in words, or 26 weeks along the line if it's further.
+    const reaches = projection.date && projection.weeks! <= 26;
+    const end = reaches ? projection.date! : addDays(today, 26 * 7);
+    const endKg = reaches ? p.targetWeightKg : Math.round((projection.fromKg + dir * pace * 26) * 10) / 10;
+    return [...past, { t: tOf(today), proj: Math.round(projection.fromKg * 10) / 10 }, { t: tOf(end), proj: endKg }];
+  }, [series, projection, today, p.targetWeightKg]);
+  // Date labels at the first weigh-in, today and the end of the projection.
+  const xTicks = projection && chartData.length > 2 ? [chartData[0].t, tOf(today), chartData[chartData.length - 1].t] : undefined;
   const yMin = Math.floor(Math.min(...(stage ? [] : [p.targetWeightKg]), ...series.map((s) => s.kg)) - 1);
   const yMax = Math.ceil(Math.max(...series.map((s) => s.kg), ...(stage ? [] : [p.targetWeightKg])) + 1);
 
@@ -156,9 +195,10 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
         </>
         )}
         <div className="mt-4 flex items-center justify-between">
-          <div className="flex gap-3 text-[11px] text-muted-foreground">
+          <div className="flex gap-2.5 whitespace-nowrap text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-muted-foreground/50" />Weigh-ins</span>
-            <span className="flex items-center gap-1"><span className="inline-block h-0.5 w-3 bg-foreground" />7-day trend</span>
+            <span className="flex items-center gap-1"><span className="inline-block h-0.5 w-3 bg-foreground" />{projection ? "Trend" : "7-day trend"}</span>
+            {projection && <span className="flex items-center gap-1"><span className="inline-block w-3 border-t-2 border-dashed border-foreground/60" />Projection</span>}
           </div>
           <div className="flex gap-1 text-xs">
             {([30, 90, 0] as const).map((r) => (
@@ -171,14 +211,15 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
         {series.length >= 2 ? (
           <div className="mt-2 h-48">
             <FitChart>
-              <ComposedChart data={series} margin={{ top: 8, right: 4, left: -24, bottom: 0 }}>
+              <ComposedChart data={chartData} margin={{ top: 8, right: projection ? 22 : 8, left: -24, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} minTickGap={24} />
+                <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} ticks={xTicks} interval={0} tick={AXIS} tickLine={false} axisLine={false} minTickGap={24} tickFormatter={(t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} />
                 <YAxis domain={[yMin, yMax]} tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
                 {!stage && <ReferenceLine y={p.targetWeightKg} stroke="hsl(var(--signal))" strokeDasharray="2 4" strokeWidth={1.5} label={{ value: "Target", position: "insideTopRight", fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />}
-                <Tooltip contentStyle={tooltipStyle} formatter={(v: number, n: string) => [`${v.toFixed(1)} kg`, n === "trend" ? "7-day trend" : "Weigh-in"]} />
+                <Tooltip contentStyle={tooltipStyle} labelFormatter={(t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} formatter={(v: number, n: string) => [`${v.toFixed(1)} kg`, n === "trend" ? "7-day trend" : n === "proj" ? "Projection" : "Weigh-in"]} />
                 <Line dataKey="kg" stroke="none" isAnimationActive={false} dot={{ r: 4, fill: "hsl(var(--card))", stroke: "hsl(var(--muted-foreground))", strokeWidth: 1.5 }} activeDot={{ r: 5 }} />
                 <Line dataKey="trend" type="monotone" stroke="hsl(var(--electric))" strokeWidth={3.5} dot={false} />
+                {projection && <Line dataKey="proj" stroke="hsl(var(--electric))" strokeOpacity={0.6} strokeWidth={2} strokeDasharray="5 5" dot={false} connectNulls isAnimationActive={false} />}
               </ComposedChart>
             </FitChart>
           </div>
@@ -189,6 +230,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
           <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">Weekly trend</div><div className="font-semibold tabular-nums">{fmtChange(weekly)}</div></div>
           <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">Monthly trend</div><div className="font-semibold tabular-nums">{fmtChange(monthly)}</div></div>
         </div>
+        {projection && <ProjectionNote projection={projection} target={p.targetWeightKg} />}
         <p className="mt-3 text-xs text-muted-foreground">
           {stage
             ? "Weight gain in pregnancy and changes while breastfeeding vary a lot. Your midwife will advise on what's right for you."

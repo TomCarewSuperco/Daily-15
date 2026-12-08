@@ -234,6 +234,48 @@ export function weightSeries(weights: WeightEntry[]) {
   }));
 }
 
+/** The steady pace used when the trend can't give a date: 0.5 kg a week, the low end of the usual 0.5 to 1 kg. */
+export const PLAN_RATE = 0.5;
+
+export interface WeightProjection {
+  /** Where the line starts: today's 7-day trend. */
+  fromKg: number;
+  /** Measured rate from the last four weeks, kg a week (negative is losing). Null without enough weigh-ins. */
+  rate: number | null;
+  /** The pace the line is drawn at: the measured rate when it heads for the target, else the plan pace. */
+  basis: "trend" | "plan";
+  /** Weeks to the target at that pace, and the date it lands. Null if more than two years away. */
+  weeks: number | null;
+  date: string | null;
+}
+
+/**
+ * Where the weight trend is heading. The rate is a straight-line fit to the last 28 days of weigh-ins,
+ * which needs at least four weigh-ins over at least 14 days: daily weight swings too much for less.
+ */
+export function weightProjection(weights: WeightEntry[], today: string, targetKg: number): WeightProjection | null {
+  const fromKg = trendWeight(weights, today);
+  if (fromKg === null || Math.abs(fromKg - targetKg) < 0.3) return null;
+  const since = addDays(today, -28);
+  const recent = sortedWeights(weights).filter((w) => w.date >= since && w.date <= today);
+  const day = (d: string) => Math.round((new Date(`${d}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000);
+  let rate: number | null = null;
+  if (recent.length >= 4 && day(recent[0].date) <= -14) {
+    const xs = recent.map((w) => day(w.date));
+    const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+    const my = recent.reduce((a, w) => a + w.kg, 0) / recent.length;
+    const sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+    rate = sxx ? Math.round((xs.reduce((a, x, i) => a + (x - mx) * (recent[i].kg - my), 0) / sxx) * 7 * 100) / 100 : null;
+  }
+  const toward = Math.sign(targetKg - fromKg);
+  // The measured pace counts if it heads for the target at 0.1 kg a week or more.
+  const basis = rate !== null && Math.sign(rate) === toward && Math.abs(rate) >= 0.1 ? "trend" : "plan";
+  const pace = basis === "trend" ? Math.abs(rate!) : PLAN_RATE;
+  const weeks = Math.abs(targetKg - fromKg) / pace;
+  if (weeks > 104) return { fromKg, rate, basis, weeks: null, date: null };
+  return { fromKg, rate, basis, weeks: Math.round(weeks), date: addDays(today, Math.round(weeks * 7)) };
+}
+
 /* ---------- Activity, streaks and consistency ---------- */
 
 export function workoutsOn(state: AppState, date: string): Workout[] {
