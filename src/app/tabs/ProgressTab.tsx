@@ -27,6 +27,7 @@ import {
 import { Choice, Field, NumField } from "../components/Field";
 import { StepsDialog, WeightDialog } from "../components/QuickLog";
 import { WorkoutForm, type WorkoutSeed } from "../components/WorkoutForm";
+import { WhyProtein } from "../components/WhyProtein";
 import { MeasureDiagram, WaistReminder, type MeasureKey } from "../components/MeasureDiagram";
 import { ACTIVITY_KINDS, activityWeek, STRENGTH_DAYS, weeklyActivity } from "../activity";
 import { formatLength, formatLengthChange, fromCm, toCm, type LengthUnit } from "../units";
@@ -715,8 +716,10 @@ function PhotosCard() {
 function ReviewList({ title, items, commit }: { title?: string; items: ReviewPoint[]; commit?: boolean }) {
   const { state, update } = useDaily15();
   const active = activeCommitments(state);
+  const [why, setWhy] = useState(false);
   return (
     <div className="mt-4">
+      {state.profile && <WhyProtein open={why} onOpenChange={setWhy} profile={state.profile} />}
       {title && <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</p>}
       <ul className="mt-1.5 space-y-2.5">
         {items.map((it) => (
@@ -725,6 +728,7 @@ function ReviewList({ title, items, commit }: { title?: string; items: ReviewPoi
             {it.focus && <span className="ml-1.5 rounded bg-note px-1.5 py-0.5 align-middle text-[10px] uppercase tracking-wide text-note-foreground">Focus</span>}
             {it.detail && <p className="mt-0.5 text-muted-foreground">{it.detail}</p>}
             {commit && it.action && <p className="mt-1 text-sm">Try: {it.action}.</p>}
+            {(it.id === "protein" || it.id === "protein-spread") && <button className="mt-1 block text-xs font-medium underline" onClick={() => setWhy(true)}>Why protein matters</button>}
             {commit && (active.some((c) => c.text === (it.action ?? it.text)) ? (
               <span className="mt-1 inline-block text-xs font-medium text-[hsl(var(--d15-done))]">Committed for this week</span>
             ) : active.length < MAX_COMMITMENTS ? (
