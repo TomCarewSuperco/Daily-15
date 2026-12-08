@@ -27,7 +27,7 @@ import {
 import { Choice, Field, NumField } from "../components/Field";
 import { StepsDialog, WeightDialog } from "../components/QuickLog";
 import { WorkoutForm, type WorkoutSeed } from "../components/WorkoutForm";
-import { MeasureDiagram, type MeasureKey } from "../components/MeasureDiagram";
+import { MeasureDiagram, WaistReminder, type MeasureKey } from "../components/MeasureDiagram";
 import { ACTIVITY_KINDS, activityWeek, STRENGTH_DAYS, weeklyActivity } from "../activity";
 import { formatLength, formatLengthChange, fromCm, toCm, type LengthUnit } from "../units";
 import { Card, CardHeading, Empty, Stat } from "../components/Section";
@@ -452,6 +452,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
                 );
               })}
             </div>
+            {latestWaist && <div className="mt-3"><WaistReminder /></div>}
             {waistReadings.length > 1 && (
               <div className="mt-3">
                 <div className="mb-1 text-xs text-muted-foreground">Waist readings</div>

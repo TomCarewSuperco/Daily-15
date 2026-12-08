@@ -36,37 +36,7 @@ const BODY =
 export function MeasureDiagram({ active }: { active: MeasureKey }) {
   return (
     <div className="flex items-center gap-3 rounded-xl bg-muted p-3">
-      <svg viewBox="8 6 92 184" className="h-48 w-auto shrink-0" role="img" aria-label="Where to measure">
-        <circle cx="60" cy="20" r="11" className="fill-background stroke-muted-foreground" strokeWidth="1.2" />
-        <path d={BODY} className="fill-background stroke-muted-foreground" strokeWidth="1.2" strokeLinejoin="round" />
-        {active === "waistCm" && (
-          <g className="fill-muted-foreground" fontSize="7">
-            <line x1="33" y1="70" x2="40" y2="70" strokeWidth="1" className="stroke-muted-foreground" />
-            <text x="29" y="72" textAnchor="end">rib</text>
-            <line x1="33" y1="91" x2="40" y2="91" strokeWidth="1" className="stroke-muted-foreground" />
-            <text x="29" y="93" textAnchor="end">hip</text>
-          </g>
-        )}
-        {(Object.keys(LINES) as MeasureKey[]).map((k) => {
-          const [x1, y1, x2, y2] = LINES[k];
-          const on = k === active;
-          // Torso lines run a little past the body, like a tape; limb lines stay on the limb.
-          const over = k === "armCm" || k === "thighCm" ? 0.5 : 2;
-          return (
-            <line
-              key={k}
-              x1={x1 - over}
-              y1={y1}
-              x2={x2 + over}
-              y2={y2}
-              strokeLinecap="round"
-              strokeWidth={on ? 3 : 1.5}
-              strokeDasharray={on ? undefined : "2 2.5"}
-              className={on ? "stroke-copper" : "stroke-muted-foreground/50"}
-            />
-          );
-        })}
-      </svg>
+      <Figure active={active} className="h-48 w-auto shrink-0" />
       <div className="text-sm" aria-live="polite">
         <p>{MEASURE_HOW[active]}</p>
         {active === "waistCm" && (
@@ -78,6 +48,64 @@ export function MeasureDiagram({ active }: { active: MeasureKey }) {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+function Figure({ active, className, mini = false }: { active: MeasureKey; className: string; mini?: boolean }) {
+  return (
+  // The small version shows the torso only, with the waist line alone and larger labels.
+  <svg viewBox={mini ? "22 34 76 74" : "8 6 92 184"} className={className} role="img" aria-label={active === "waistCm" ? "Torso with the waist tape halfway between the lowest rib and the top of the hip bone" : "Where to measure"}>
+      <circle cx="60" cy="20" r="11" className="fill-background stroke-muted-foreground" strokeWidth="1.2" />
+      <path d={BODY} className="fill-background stroke-muted-foreground" strokeWidth="1.2" strokeLinejoin="round" />
+      {active === "waistCm" && mini && (
+        // Inside the torso, clear of the arm: dashed marks at the rib and hip, labelled.
+        <g className="fill-muted-foreground" fontSize="8">
+          <line x1="41" y1="70" x2="79" y2="70" strokeWidth="0.8" strokeDasharray="1.5 1.5" className="stroke-muted-foreground" />
+          <text x="60" y="67.5" textAnchor="middle">lowest rib</text>
+          <line x1="41" y1="91" x2="81" y2="91" strokeWidth="0.8" strokeDasharray="1.5 1.5" className="stroke-muted-foreground" />
+          <text x="60" y="98.5" textAnchor="middle">hip bone</text>
+        </g>
+      )}
+      {active === "waistCm" && !mini && (
+        <g className="fill-muted-foreground" fontSize="7">
+          <line x1="33" y1="70" x2="40" y2="70" strokeWidth="1" className="stroke-muted-foreground" />
+          <text x="29" y="72" textAnchor="end">rib</text>
+          <line x1="33" y1="91" x2="40" y2="91" strokeWidth="1" className="stroke-muted-foreground" />
+          <text x="29" y="93" textAnchor="end">hip</text>
+        </g>
+      )}
+      {(Object.keys(LINES) as MeasureKey[]).filter((k) => !mini || k === active).map((k) => {
+        const [x1, y1, x2, y2] = LINES[k];
+        const on = k === active;
+        // Torso lines run a little past the body, like a tape; limb lines stay on the limb.
+        const over = k === "armCm" || k === "thighCm" ? 0.5 : 2;
+        return (
+          <line
+            key={k}
+            x1={x1 - over}
+            y1={y1}
+            x2={x2 + over}
+            y2={y2}
+            strokeLinecap="round"
+            strokeWidth={on ? 3 : 1.5}
+            strokeDasharray={on ? undefined : "2 2.5"}
+            className={on ? "stroke-copper" : "stroke-muted-foreground/50"}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+/** A small reminder of where the waist goes, for the Measurements card. */
+export function WaistReminder() {
+  return (
+    <div className="flex items-center gap-3 rounded-xl bg-muted p-2.5">
+      <Figure active="waistCm" mini className="h-24 w-auto shrink-0" />
+      <p className="text-xs leading-relaxed">
+        <span className="font-medium">Measure your waist at the same spot each time:</span> halfway between your lowest rib and the top of your hip bone. Not the widest part of your stomach or over your love handles, which read a few centimetres higher.
+      </p>
     </div>
   );
 }
