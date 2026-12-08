@@ -8,6 +8,7 @@ import {
   formatDay,
   lastNDays,
   limitsFor,
+  maintenanceCalories,
   sumNutrients,
   todayKey,
   trendWeight,
@@ -94,6 +95,31 @@ const STRENGTH = new Set(["Weight training", "Circuit training", "HIIT", "Pilate
 const round = (n: number, dp = 0) => Math.round(n * 10 ** dp) / 10 ** dp;
 const kg = (n: number) => `${Math.abs(n).toFixed(1)} kg`;
 const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+/** 3.5 as 'three and a half', 1 as 'a day'. */
+const daysWords = (n: number) => {
+  const h = Math.round(n * 2) / 2;
+  const whole = Math.floor(h);
+  if (h === 0.5) return "half a day";
+  if (h === 1) return "a full day";
+  return `${whole < 10 ? NUM[whole] : whole}${h > whole ? " and a half" : ""} days`;
+};
+
+/**
+ * One day far above the rest. A single big day is easy to miss in a weekly average, and on a moderate
+ * deficit it can cancel several days of progress. Threshold: 700 kcal above both the other days' mean
+ * and the target. Wording for review by a dietitian.
+ */
+export function bigDay(state: AppState, days: string[], targetKcal: number): { d: string; kcal: number; over: number; others: number } | null {
+  const logged = days.map((d) => ({ d, kcal: sumNutrients(foodsOn(state, d)).kcal })).filter((x) => x.kcal > 0);
+  if (logged.length < 4) return null;
+  const top = logged.reduce((a, b) => (b.kcal > a.kcal ? b : a));
+  const rest = logged.filter((x) => x !== top);
+  const others = rest.reduce((t2, x) => t2 + x.kcal, 0) / rest.length;
+  if (top.kcal - others < 700 || top.kcal - targetKcal < 700) return null;
+  return { d: top.d, kcal: top.kcal, over: top.kcal - targetKcal, others };
+}
+
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 function topContributors(state: AppState, days: string[], field: "kcal" | Extra, n = 3): string[] {
@@ -507,7 +533,27 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
     const top = topContributors(state, foodDays, "kcal");
     add(lessOf, { id: "calories", priority: 55, text: `Calories: averaged ${fmt(avgKcal)} against ${fmt(t.calories)}`, action: "A smaller portion of one big-calorie food each day", detail: top.length ? `Most came from ${list(top)}. Smaller portions of one of these would close most of the gap.` : undefined });
   }
-  if (weekend.length >= 1 && weekday.length >= 3 && mean(weekend) > mean(weekday) + 300) {
+  const big = enoughFood ? bigDay(state, basisDays, t.calories) : null;
+  if (big) {
+    const dayName = formatDay(big.d, { weekday: "long" });
+    const lastWeek = bigDay(state, lastNDays(7, addDays(end, -7)), t.calories);
+    const again = lastWeek && formatDay(lastWeek.d, { weekday: "long" }) === dayName;
+    const deficit = losing ? maintenanceCalories(p, trendNow ?? p.startWeightKg) - t.calories : 0;
+    const cancelled = deficit >= 150 ? big.over / deficit : 0;
+    const top = topContributors(state, [big.d], "kcal");
+    const drinks = foodsOn(state, big.d).filter((f) => (f.alcoholUnits ?? 0) > 0).reduce((t2, f) => t2 + f.kcal, 0);
+    add(lessOf, {
+      id: "big-day",
+      priority: losing ? (cancelled >= 2 || again ? 68 : 52) : 40,
+      text: `${dayName}: ${fmt(big.kcal)} kcal, ${fmt(big.over)} over your target${again ? ", the second week running" : ""}`,
+      action: `Plan ${dayName}: a normal breakfast and lunch, water between drinks`,
+      detail:
+        (cancelled >= 0.5 ? `Your target is about ${fmt(deficit)} kcal a day under what you're estimated to burn, so that one day used up about ${daysWords(cancelled)} of the week's progress. ` : "") +
+        (top.length ? `Most came from ${list(top)}${drinks >= 300 ? `, with ${fmt(drinks)} kcal from drinks` : ""}. ` : "") +
+        "Big days are normal and worth keeping. What makes them smaller: a normal, protein-rich breakfast and lunch, because saving up means arriving hungry and eating more. Decide in advance what the occasion is for. Alternate drinks with water. Then go straight back to normal the next day. Cutting hard to make up for it tends to set up the next big day.",
+    });
+  }
+  if (!(big && isWeekend(big.d)) && weekend.length >= 1 && weekday.length >= 3 && mean(weekend) > mean(weekday) + 300) {
     add(lessOf, { id: "weekend", priority: 45, text: `Weekend eating: ${fmt(mean(weekend) - mean(weekday))} kcal a day more than weekdays`, action: "Plan one weekend meal in advance", detail: "Plan one weekend meal in advance and keep the rest close to your weekday pattern." });
   }
   if (avgSat !== null && avgSat > limits.satFatG) {

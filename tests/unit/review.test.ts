@@ -245,3 +245,22 @@ test("age 70 adds balance; a woman of 52 gets bone advice and two strength days"
   assert.ok(ids.includes("calcium"), ids.join(", "));
   assert.match([rw.tryThis, ...rw.moreIdeas].find((x) => x?.id === "strength")!.detail!, /menopause/);
 });
+
+test("one big day is called out with what it cost, ahead of the weekend average", () => {
+  const s = make({ kgPerWeek: -0.6, kcal: 1900, calories: 2000 });
+  const big = day(2);
+  s.foods.push({ id: `big${++id}`, date: big, meal: "dinner", name: "Pizza", portion: "1", kcal: 1300, protein: 50, carbs: 150, fat: 50, fibre: 8, estimated: false });
+  s.foods.push({ id: `big${++id}`, date: big, meal: "dinner", name: "Lager", portion: "4", kcal: 800, protein: 0, carbs: 60, fat: 0, fibre: 0, alcoholUnits: 9, estimated: false });
+  const r = weeklyReview(s, END);
+  const pt = [...r.lessOf, ...(r.moreIdeas ?? []), r.tryThis].find((x) => x?.id === "big-day");
+  assert.ok(pt, "big day flagged");
+  assert.match(pt!.text, /4,000 kcal, 2,000 over your target/);
+  assert.match(pt!.detail!, /used up about .* days? of the week's progress/);
+  assert.match(pt!.detail!, /pizza/);
+  assert.ok(!r.lessOf.some((x) => x.id === "weekend") || ![0, 6].includes(new Date(`${big}T12:00:00`).getDay()));
+});
+
+test("an even week has no big day", () => {
+  const r = weeklyReview(make({ kgPerWeek: -0.6, kcal: 1900, calories: 2000 }), END);
+  assert.ok(![...r.lessOf, r.tryThis].some((x) => x?.id === "big-day"));
+});
