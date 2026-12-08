@@ -58,20 +58,33 @@ function ProjectionNote({ projection: pr, target }: { projection: NonNullable<Re
   const when = pr.date ? new Date(`${pr.date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: pr.date.slice(0, 4) === todayKey().slice(0, 4) ? undefined : "numeric" }) : "";
   const goal = `${target.toFixed(1)} kg`;
   const pace = pr.rate === null ? "" : `${pr.rate < 0 ? "losing" : "gaining"} ${Math.abs(pr.rate).toFixed(1)} kg a week`;
+  // Under four weeks of weigh-ins, name the start date rather than claim four weeks.
+  const short = pr.since !== undefined && pr.since > addDays(todayKey(), -25);
+  const over = short ? `since ${new Date(`${pr.since}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : "over the last four weeks";
+  const basis = short ? `At your pace since ${new Date(`${pr.since}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : "At your last four weeks' pace";
   let text: string;
+  let note = "";
   if (pr.basis === "trend") {
     text = pr.weeks === null
-      ? `At your last four weeks' pace (${pace}), ${goal} is more than two years away.`
-      : `At your last four weeks' pace (${pace}), you'd reach ${goal} around ${when}, in about ${words(pr.weeks)} weeks.${Math.abs(pr.rate!) > 1 ? " That's faster than usually lasts, so expect it to slow." : ""}`;
+      ? `${basis} (${pace}), ${goal} is more than two years away.`
+      : `${basis} (${pace}), you'd reach ${goal} around ${when}, in about ${words(pr.weeks)} weeks.${Math.abs(pr.rate!) > 1 ? " That's faster than usually lasts, so expect it to slow." : ""}`;
+    note = short
+      ? "The date updates with every weigh-in. Early weeks include water as well as fat, so expect it to move a little later."
+      : "The date updates with every weigh-in, from your last four weeks. Loss usually slows near the end, so the final kilos may take longer than the line shows.";
   } else {
     const why = pr.rate === null
       ? "There aren't enough weigh-ins yet to measure your pace: it takes four over two weeks."
       : Math.abs(pr.rate) < 0.1
-        ? "Over the last four weeks your weight is about level overall, so the trend doesn't give a date yet."
-        : `Your trend has been ${pace} over the last four weeks, away from your target, so it doesn't give a date.`;
+        ? `${cap(over)} your weight is about level overall, so the trend doesn't give a date yet.`
+        : `Your trend has been ${pace} ${over}, away from your target, so it doesn't give a date.`;
     text = `${why} At ${PLAN_RATE} kg a week, ${goal} is about ${words(pr.weeks ?? 0)} weeks away, around ${when}. The dotted line shows that pace.`;
   }
-  return <p className="mt-3 text-sm">{text}</p>;
+  return (
+    <>
+      <p className="mt-3 text-sm">{text}</p>
+      {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
+    </>
+  );
 }
 
 export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearIntent: () => void }) {
@@ -122,7 +135,13 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
     return [...past, { t: tOf(today), proj: Math.round(projection.fromKg * 10) / 10 }, { t: tOf(end), proj: endKg }];
   }, [series, projection, today, p.targetWeightKg]);
   // Date labels at the first weigh-in, today and the end of the projection.
-  const xTicks = projection && chartData.length > 2 ? [chartData[0].t, tOf(today), chartData[chartData.length - 1].t] : undefined;
+  // Today's label is dropped when it would crowd the first one.
+  const xTicks = projection && chartData.length > 2
+    ? (() => {
+        const first = chartData[0].t, last = chartData[chartData.length - 1].t, now = tOf(today);
+        return (now - first) / (last - first) < 0.18 ? [first, last] : [first, now, last];
+      })()
+    : undefined;
   const yMin = Math.floor(Math.min(...(stage ? [] : [p.targetWeightKg]), ...series.map((s) => s.kg)) - 1);
   const yMax = Math.ceil(Math.max(...series.map((s) => s.kg), ...(stage ? [] : [p.targetWeightKg])) + 1);
 
@@ -283,7 +302,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
         </div>
         <p className="mt-1 text-sm">
           {goal.counted >= goal.target ? "Weekly activity goal met. " : `${goal.target - goal.counted} minutes to go. `}
-          Strength on {words(goal.strengthDays)} of {words(STRENGTH_DAYS)} days{goal.strengthDays >= STRENGTH_DAYS ? ": done." : "."}
+          {goal.strengthDays > STRENGTH_DAYS ? `Strength on ${words(goal.strengthDays)} days, over the ${words(STRENGTH_DAYS)}-day goal.` : `Strength on ${words(goal.strengthDays)} of ${words(STRENGTH_DAYS)} days${goal.strengthDays >= STRENGTH_DAYS ? ": done." : "."}`}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           {goal.vigorous} vigorous minutes count double, plus {goal.moderate} moderate.{goal.light ? ` ${goal.light} light minutes help too, but don't count towards the goal.` : ""} Your 15 counts as vigorous and as strength; light and recovery modes count as moderate.

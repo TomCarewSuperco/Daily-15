@@ -253,6 +253,8 @@ export interface WeightProjection {
   /** Weeks to the target at that pace, and the date it lands. Null if more than two years away. */
   weeks: number | null;
   date: string | null;
+  /** First weigh-in the measured rate uses: four weeks ago at most, later for a newer user. */
+  since?: string;
 }
 
 /**
@@ -262,8 +264,8 @@ export interface WeightProjection {
 export function weightProjection(weights: WeightEntry[], today: string, targetKg: number): WeightProjection | null {
   const fromKg = trendWeight(weights, today);
   if (fromKg === null || Math.abs(fromKg - targetKg) < 0.3) return null;
-  const since = addDays(today, -28);
-  const recent = sortedWeights(weights).filter((w) => w.date >= since && w.date <= today);
+  const windowStart = addDays(today, -28);
+  const recent = sortedWeights(weights).filter((w) => w.date >= windowStart && w.date <= today);
   const day = (d: string) => Math.round((new Date(`${d}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000);
   let rate: number | null = null;
   if (recent.length >= 4 && day(recent[0].date) <= -14) {
@@ -278,8 +280,9 @@ export function weightProjection(weights: WeightEntry[], today: string, targetKg
   const basis = rate !== null && Math.sign(rate) === toward && Math.abs(rate) >= 0.1 ? "trend" : "plan";
   const pace = basis === "trend" ? Math.abs(rate!) : PLAN_RATE;
   const weeks = Math.abs(targetKg - fromKg) / pace;
-  if (weeks > 104) return { fromKg, rate, basis, weeks: null, date: null };
-  return { fromKg, rate, basis, weeks: Math.round(weeks), date: addDays(today, Math.round(weeks * 7)) };
+  const since = recent[0]?.date;
+  if (weeks > 104) return { fromKg, rate, basis, weeks: null, date: null, since };
+  return { fromKg, rate, basis, weeks: Math.round(weeks), date: addDays(today, Math.round(weeks * 7)), since };
 }
 
 /* ---------- Activity, streaks and consistency ---------- */
