@@ -13,7 +13,7 @@ const seed = { version: 1, profile: { name: "", age: 40, sex: "male", heightCm: 
   await p.getByRole("navigation").getByRole("button", { name: "Progress", exact: true }).click();
   await p.getByText("Measurements", { exact: true }).locator("xpath=..").getByRole("button", { name: "Add" }).click();
   const d = p.getByRole("dialog");
-  const waist = (await d.getByText(/^Waist: halfway between your lowest rib/).count()) === 1 && (await d.getByText(/^Not the widest part of your stomach, and not over your love handles/).count()) === 1 && (await d.getByRole("img", { name: "Where to measure" }).count()) === 1;
+  const waist = (await d.getByText(/^Waist: halfway between your lowest rib/).count()) === 1 && (await d.getByText(/^Not the widest part of your stomach, and not over your love handles/).count()) === 1 && (await d.getByRole("img", { name: /^Torso with the waist tape/ }).count()) === 1;
   const waistOnly = (await d.getByRole("spinbutton").count()) === 1;
   await d.getByRole("spinbutton").first().fill("95");
   await d.getByRole("button", { name: /More measurements/ }).click();
