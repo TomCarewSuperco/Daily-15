@@ -13,6 +13,7 @@ import {
   formatDay,
   lastNDays,
   latestWeight,
+  startWeight,
   todayKey,
   totalActiveDays,
   trendWeight,
@@ -90,8 +91,9 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
   }, [intent, clearIntent]);
 
   const today = todayKey();
-  const current = latestWeight(state) ?? p.startWeightKg;
-  const change = Math.round((current - p.startWeightKg) * 10) / 10;
+  const start = startWeight(state) ?? p.startWeightKg;
+  const current = latestWeight(state) ?? start;
+  const change = Math.round((current - start) * 10) / 10;
   const remaining = Math.round((current - p.targetWeightKg) * 10) / 10;
   const trendNow = trendWeight(state.weights, today);
   const trend7 = trendWeight(state.weights, addDays(today, -7));
@@ -197,14 +199,14 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
         <CardHeading action={<Button size="sm" variant="outline" className="h-8" onClick={() => setWeightOpen(true)}><Scale className="mr-1 h-3.5 w-3.5" />Weigh in</Button>}>Weight</CardHeading>
         {stage ? (
           <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
-            <div><div className="text-[11px] text-muted-foreground">Start</div><div className="font-semibold">{p.startWeightKg.toFixed(1)}</div></div>
+            <div><div className="text-[11px] text-muted-foreground">Start</div><div className="font-semibold">{start.toFixed(1)}</div></div>
             <div><div className="text-[11px] text-muted-foreground">Current</div><div className="font-semibold">{current.toFixed(1)}</div></div>
             <div><div className="text-[11px] text-muted-foreground">Change</div><div className="font-semibold">{change > 0 ? "+" : change < 0 ? "−" : ""}{Math.abs(change).toFixed(1)}</div></div>
           </div>
         ) : (
         <>
         <div className="grid grid-cols-4 gap-2 text-center tabular-nums">
-          <div><div className="text-[11px] text-muted-foreground">Start</div><div className="font-semibold">{p.startWeightKg.toFixed(1)}</div></div>
+          <div><div className="text-[11px] text-muted-foreground">Start</div><div className="font-semibold">{start.toFixed(1)}</div></div>
           <div><div className="text-[11px] text-muted-foreground">Current</div><div className="font-semibold">{current.toFixed(1)}</div></div>
           <div><div className="text-[11px] text-muted-foreground">{change <= 0 ? "Lost" : "Gained"}</div><div className="font-semibold">{Math.abs(change).toFixed(1)}</div></div>
           <div><div className="text-[11px] text-muted-foreground">To target</div><div className="font-semibold">{Math.abs(remaining).toFixed(1)}</div></div>

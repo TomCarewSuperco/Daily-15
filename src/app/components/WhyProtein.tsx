@@ -1,5 +1,8 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { Profile } from "../types";
+import { EXAMPLE_DAYS, MAINS, dayTotal } from "../proteinDays";
+
+const g = (n: number) => `${Math.round(n)} g`;
 
 /** Protein in everyday breakfasts, from the app's own food figures. */
 const BREAKFASTS: [string, number][] = [
@@ -20,7 +23,7 @@ export function WhyProtein({ open, onOpenChange, profile }: { open: boolean; onO
   const base = Math.round(profile.targets.proteinG / perKg);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Why protein matters</DialogTitle>
           <DialogDescription>
@@ -62,6 +65,53 @@ export function WhyProtein({ open, onOpenChange, profile }: { open: boolean; onO
               </tbody>
             </table>
             <p className="mt-1 text-muted-foreground">Combine two to get there: skyr with a scoop of whey, or porridge made with milk and a boiled egg on the side.</p>
+          </section>
+          <section>
+            <h3 className="font-semibold">Protein at lunch and dinner</h3>
+            <table className="mt-1 w-full tabular-nums">
+              <tbody>
+                {MAINS.map((m) => (
+                  <tr key={m.label} className="border-t">
+                    <td className="py-1 pr-2">{m.label}</td>
+                    <td className="py-1 text-right">{g(m.protein)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-1 text-muted-foreground">Meat and fish give the most per portion. Beans, lentils and tofu count, but you need more of them, so pair them with eggs or dairy.</p>
+          </section>
+          <section>
+            <h3 className="font-semibold">What a high-protein day looks like</h3>
+            <p className="mt-1 text-muted-foreground">
+              Three examples of about 140 to 150 g, at 1,800 to 1,950 kcal. To fit your calorie target, change the potatoes, rice, bread and oil and keep the protein foods.
+            </p>
+            <div className="mt-2 space-y-2">
+              {EXAMPLE_DAYS.map((d) => {
+                const total = dayTotal(d);
+                return (
+                  <details key={d.title} className="rounded-lg border px-3 py-2">
+                    <summary className="flex cursor-pointer items-baseline justify-between gap-2 font-medium">
+                      <span>{d.title}</span>
+                      <span className="text-xs font-normal tabular-nums text-muted-foreground">{g(total.protein)} protein · {(Math.round(total.kcal / 10) * 10).toLocaleString("en-GB")} kcal</span>
+                    </summary>
+                    <p className="mt-1 text-muted-foreground">{d.note}</p>
+                    <table className="mt-1 w-full tabular-nums">
+                      <tbody>
+                        {d.meals.map((m) => (
+                          <tr key={m.meal} className="border-t align-top">
+                            <td className="py-1 pr-2">
+                              <div className="text-xs font-semibold text-muted-foreground">{m.meal}</div>
+                              {m.items.map((x, i) => (i ? x.label[0].toLowerCase() + x.label.slice(1) : x.label)).join(", ")}
+                            </td>
+                            <td className="whitespace-nowrap py-1 text-right">{g(m.items.reduce((s, x) => s + x.protein, 0))}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </details>
+                );
+              })}
+            </div>
           </section>
           <p className="text-xs text-muted-foreground">
             General guidance, not medical or dietetic advice. If you have kidney disease or another medical condition, talk to your GP before eating more protein.

@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { ACTIVITY_LABELS, GOAL_LABELS, latestWeight, limitsFor, suggestTargets, todayKey } from "../calc";
+import { ACTIVITY_LABELS, GOAL_LABELS, latestWeight, startWeight, limitsFor, suggestTargets, todayKey } from "../calc";
 import { REMINDER_LABELS } from "../data";
 import { Choice, Field, NumField } from "../components/Field";
 import { Card, CardHeading } from "../components/Section";
@@ -94,6 +94,14 @@ export function ProfileTab() {
       if (affectsTargets && !next.targetsCustomised) next.targets = suggestTargets(next, latestWeight(s) ?? next.startWeightKg);
       return { ...s, profile: next };
     });
+  // The start is the first weigh-in, so editing it here changes that entry too.
+  const setStart = (kg: number) => {
+    setProfile({ startWeightKg: kg });
+    update((s) => {
+      const first = [...s.weights].sort((a, b) => a.date.localeCompare(b.date))[0];
+      return first ? { ...s, weights: s.weights.map((w) => (w.id === first.id ? { ...w, kg } : w)) } : s;
+    });
+  };
   const setTarget = (k: keyof Targets, v: number | "") =>
     update((s) => ({ ...s, profile: { ...s.profile!, targetsCustomised: true, targets: { ...s.profile!.targets, [k]: typeof v === "number" ? v : 0 } } }));
   const recalc = () => {
@@ -194,7 +202,7 @@ export function ProfileTab() {
           <div className="grid grid-cols-2 gap-3">
             <NumField label="Age" value={p.age} onChange={(v) => typeof v === "number" && setProfile({ age: v })} suffix="yrs" />
             <NumField label="Height" value={p.heightCm} onChange={(v) => typeof v === "number" && setProfile({ heightCm: v })} suffix="cm" />
-            <NumField label="Starting weight" value={p.startWeightKg} onChange={(v) => typeof v === "number" && setProfile({ startWeightKg: v })} suffix="kg" step={0.1} />
+            <NumField label="Starting weight" value={startWeight(state) ?? p.startWeightKg} onChange={(v) => typeof v === "number" && setStart(v)} suffix="kg" step={0.1} />
             <NumField label="Target weight" value={p.targetWeightKg} onChange={(v) => typeof v === "number" && setProfile({ targetWeightKg: v })} suffix="kg" step={0.1} />
           </div>
           <Field label="Sex used for energy calculations">

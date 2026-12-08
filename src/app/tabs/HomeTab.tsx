@@ -10,6 +10,7 @@ import {
   isRestDay,
   lastNDays,
   latestWeight,
+  startWeight,
   restAdvice,
   sumNutrients,
   todayKey,
@@ -56,7 +57,7 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
   const streakNow = streakInfo(state);
   const streak = streakNow.current;
   const weight = latestWeight(state);
-  const change = weight !== null ? Math.round((weight - p.startWeightKg) * 10) / 10 : null;
+  const change = weight !== null ? Math.round((weight - (startWeight(state) ?? p.startWeightKg)) * 10) / 10 : null;
   const stage = lifeStageOf(p);
   // Today's kind of day: the one in progress, else the suggestion.
   const suggestion = suggestDay(state, today);

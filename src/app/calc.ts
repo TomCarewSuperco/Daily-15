@@ -217,6 +217,12 @@ export function latestWeight(state: AppState): number | null {
   return w.length ? w[w.length - 1].kg : state.profile?.startWeightKg ?? null;
 }
 
+/** Starting weight: the earliest weigh-in, so deleting a mistaken first entry moves the start. Falls back to the profile. */
+export function startWeight(state: AppState): number | null {
+  const w = sortedWeights(state.weights);
+  return w.length ? w[0].kg : state.profile?.startWeightKg ?? null;
+}
+
 /** Average of weigh-ins in the seven days ending on `date`. Smooths daily water and food swings. */
 export function trendWeight(weights: WeightEntry[], date: string): number | null {
   const start = addDays(date, -6);
@@ -560,7 +566,7 @@ export function weeklyReport(state: AppState, end = todayKey()): WeeklyReport {
   else if (activeDays > 0) achievements.push(`Showed up on ${activeDays} ${activeDays === 1 ? "day" : "days"}. Every one counts.`);
   if (stepGoalDays >= 4) achievements.push(`Hit your step target on ${stepGoalDays} days.`);
   if (proteinDays >= 4) achievements.push(`Protein target met on ${proteinDays} days.`);
-  if (weightChange !== null && weightChange < 0 && state.profile && state.profile.targetWeightKg < state.profile.startWeightKg)
+  if (weightChange !== null && weightChange < 0 && state.profile && state.profile.targetWeightKg < (startWeight(state) ?? state.profile.startWeightKg))
     achievements.push(`Trend weight down ${Math.abs(weightChange).toFixed(1)} kg.`);
   if (foodDays.length >= 6) achievements.push("Food logged on almost every day.");
 
