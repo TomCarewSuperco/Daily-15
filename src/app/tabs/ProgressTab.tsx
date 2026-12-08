@@ -21,6 +21,8 @@ import {
   suggestTargets,
   uid,
   weeklyReport,
+  isActiveDay,
+  type WeeklyReport,
   weightSeries,
   activeMinutesOn,
 } from "../calc";
@@ -38,7 +40,7 @@ import { evidence, evidenceHeadline } from "../evidence";
 import { PremiumGate } from "../premium/Paywall";
 import { activeCommitments, addCommitment, finishedCommitments, MAX_COMMITMENTS } from "../commitments";
 import type { MeasurementEntry } from "../types";
-import { weeklyReview, type ReviewPoint } from "../review";
+import { programmeStart, weeklyReview, type ReviewPoint } from "../review";
 import { bodyFat } from "../bodyfat";
 import { FitChart } from "../components/FitChart";
 import { lifeStageOf, pregnancyReview } from "../pregnancy";
@@ -187,6 +189,8 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
       <header className="pt-2">
         <h1 className="text-4xl">Progress</h1>
       </header>
+
+      {!stage && <SinceStart />}
 
       {/* Weight */}
       <Card>
@@ -417,30 +421,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
         </Card>
         )}
 
-        <Card>
-          <CardHeading>Week in numbers</CardHeading>
-          <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-semibold tabular-nums">{report.goalCompletion}%</span>
-            <span className="text-sm text-muted-foreground">of daily goals met</span>
-          </div>
-          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-            {([
-              ["Workouts", report.workoutsCompleted],
-              ["Exercise minutes", report.exerciseMinutes],
-              ["Average steps", report.avgSteps?.toLocaleString("en-GB") ?? "—"],
-              ["Average calories", report.avgCalories?.toLocaleString("en-GB") ?? "—"],
-              ["Average protein", report.avgProtein !== null ? `${report.avgProtein} g` : "—"],
-              ["Weight trend", fmtChange(report.weightChange)],
-              ...report.measurementChanges.map((m) => [`${m.label[0].toUpperCase()}${m.label.slice(1)}`, formatLengthChange(m.change, lengthUnit)]),
-            ] as [string, string | number][]).map(([k, v]) => (
-              <div key={k} className="flex justify-between border-b pb-1">
-                <dt className="text-muted-foreground">{k}</dt>
-                <dd className="tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-3 text-[11px] text-muted-foreground">Goal completion counts four daily goals: being active, steps, calories within target and protein.</p>
-        </Card>
+        <WeekGoals report={report} />
       </div>
 
       {/* Measurements */}
@@ -709,6 +690,94 @@ function PhotosCard() {
           </div>
         </>
       )}
+    </Card>
+  );
+}
+
+/**
+ * What has built up since the first day: numbers that only go up, so the first weeks feel like
+ * progress even while weight is still settling.
+ */
+function SinceStart() {
+  const { state } = useDaily15();
+  const from = programmeStart(state);
+  if (!from) return null;
+  const today = todayKey();
+  const span = Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${from}T12:00:00`).getTime()) / 86400000) + 1;
+  if (span < 3) return null;
+  const days = Array.from({ length: span }, (_, i) => addDays(from, i));
+  const fifteens = days.filter((d) => state.routineLogs[d]?.finished).length;
+  const active = days.filter((d) => isActiveDay(state, d)).length;
+  const km = Math.round(days.reduce((n, d) => { const a = state.activity[d]; return n + (a?.distanceKm ?? (a?.steps ? a.steps * 0.00078 : 0)); }, 0));
+  const foodDays = new Set(state.foods.filter((f) => f.date >= from && !f.rough).map((f) => f.date)).size;
+  const weeks = Math.floor(span / 7);
+  const when = weeks >= 2 ? `${cap(words(weeks))} weeks in` : `Day ${span}`;
+  const tiles: [string, string][] = [
+    [String(fifteens), fifteens === 1 ? "daily 15 done" : "daily 15s done"],
+    [`${active} of ${span}`, "days active"],
+    [km.toLocaleString("en-GB"), "km walked"],
+    [String(foodDays), foodDays === 1 ? "day of food logged" : "days of food logged"],
+  ];
+  return (
+    <Card>
+      <CardHeading>Since you started</CardHeading>
+      <p className="text-sm">
+        <span className="font-semibold">{when}</span>, since {formatDay(from, { day: "numeric", month: "long" })}.
+        {span < 28 && " Weight takes about four weeks to show a reliable trend, so judge these first weeks on what you've done. That's what changes the scales later."}
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {tiles.map(([n, label]) => (
+          <div key={label} className="rounded-xl bg-muted p-2.5">
+            <div className="text-xl font-semibold tabular-nums">{n}</div>
+            <div className="text-[11px] text-muted-foreground">{label}</div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+/** The four daily goals for the review week, day by day, so it's clear which were met and when. */
+function WeekGoals({ report }: { report: WeeklyReport }) {
+  const { state } = useDaily15();
+  const t = state.profile?.targets;
+  const rows: { key: "active" | "steps" | "calories" | "protein"; label: string; detail: string | null }[] = [
+    { key: "active", label: "Active", detail: "your 15 or a logged workout" },
+    { key: "steps", label: "Steps", detail: t ? `${t.steps.toLocaleString("en-GB")} or more${report.avgSteps !== null ? `, averaged ${report.avgSteps.toLocaleString("en-GB")}` : ""}` : null },
+    { key: "calories", label: "Calories", detail: t ? `within ${t.calories.toLocaleString("en-GB")} kcal${report.avgCalories !== null ? `, averaged ${report.avgCalories.toLocaleString("en-GB")}` : ""}` : null },
+    { key: "protein", label: "Protein", detail: t ? `${t.proteinG} g or close${report.avgProtein !== null ? `, averaged ${report.avgProtein} g` : ""}` : null },
+  ];
+  const met = (k: (typeof rows)[number]["key"]) => report.goalDays.filter((d) => d[k] === true).length;
+  const total = rows.reduce((n, r) => n + met(r.key), 0);
+  return (
+    <Card>
+      <CardHeading>Daily goals</CardHeading>
+      <p className="text-sm">
+        <span className="font-semibold tabular-nums">{total} of 28</span> met from {formatDay(report.start, { day: "numeric", month: "short" })} to {formatDay(report.end, { day: "numeric", month: "short" })}: four goals a day for seven days.
+      </p>
+      <div className="mt-3 space-y-2.5">
+        {rows.map((r) => (
+          <div key={r.key}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="w-16 text-sm font-medium">{r.label}</span>
+              <span className="flex flex-1 justify-center gap-1.5" aria-label={`${r.label}: met on ${met(r.key)} of 7 days`}>
+                {report.goalDays.map((d) => {
+                  const v = d[r.key];
+                  return (
+                    <span key={d.date} className="flex flex-col items-center gap-0.5" title={formatDay(d.date)}>
+                      <span className={`h-3.5 w-3.5 rounded-full ${v === true ? "bg-[hsl(var(--d15-done))]" : v === false ? "border-2 border-muted-foreground/40" : "border-2 border-dashed border-muted-foreground/20"}`} />
+                      <span className="text-[9px] text-muted-foreground">{formatDay(d.date, { weekday: "narrow" })}</span>
+                    </span>
+                  );
+                })}
+              </span>
+              <span className="w-12 text-right text-sm tabular-nums">{met(r.key)} of 7</span>
+            </div>
+            {r.detail && <p className="text-[11px] text-muted-foreground">{r.detail}</p>}
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-[11px] text-muted-foreground">Filled: met. Ring: missed. Dashed: nothing logged that day.</p>
     </Card>
   );
 }

@@ -491,6 +491,11 @@ export interface WeeklyReport {
   weightChange: number | null;
   measurementChanges: { label: string; change: number }[];
   goalCompletion: number;
+  /** Each day's four goals: true met, false missed, null when there's nothing logged to judge it. */
+  goalDays: { date: string; active: boolean; steps: boolean | null; calories: boolean | null; protein: boolean | null }[];
+  activeDays: number;
+  calorieDays: number;
+  proteinDays: number;
   achievements: string[];
   suggestions: string[];
 }
@@ -533,6 +538,18 @@ export function weeklyReport(state: AppState, end = todayKey()): WeeklyReport {
   }
 
   // Four equally weighted daily goals: move, steps, calories, protein.
+  const goalDays = days.map((d) => {
+    const steps = state.activity[d]?.steps ?? 0;
+    const logged = foodDays.includes(d);
+    const n = logged ? sumNutrients(foodsOn(state, d)) : null;
+    return {
+      date: d,
+      active: isActiveDay(state, d),
+      steps: t && steps > 0 ? steps >= t.steps : null,
+      calories: t && n ? n.kcal <= t.calories * 1.05 : null,
+      protein: t && n ? n.protein >= t.proteinG * 0.9 : null,
+    };
+  });
   const possible = 7 * 4;
   const hit = activeDays + stepGoalDays + calorieDays + proteinDays;
   const goalCompletion = Math.round((hit / possible) * 100);
@@ -568,6 +585,10 @@ export function weeklyReport(state: AppState, end = todayKey()): WeeklyReport {
     weightChange,
     measurementChanges,
     goalCompletion,
+    goalDays,
+    activeDays,
+    calorieDays,
+    proteinDays,
     achievements,
     suggestions: suggestions.slice(0, 3),
   };
