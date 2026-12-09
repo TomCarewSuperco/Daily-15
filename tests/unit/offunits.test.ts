@@ -54,3 +54,11 @@ test("boxed chocolates start at one piece, not a 100 g serving", () => {
   assert.equal(unitsFromOff({ name: "Cadbury Roses", packG: 290, quantity: "290 g" })[0].g, 9);
   assert.equal(unitsFromOff({ name: "Lindor Milk Chocolate Bar", packG: 100, quantity: "100 g" })[0].name, "bar");
 });
+
+test("houmous in any spelling: spoon, dip, wrap, then shares of the pot; label serving rounded", () => {
+  const units = unitsFromOff({ name: "Asda Humous", servingG: 51.67, packG: 200, quantity: "200 g" });
+  assert.deepEqual(units.map((x) => x.name), ["tablespoon", "dipping portion", "spread in a wrap or sandwich", "quarter pot (200 g)", "half pot (200 g)", "pot (200 g)"]);
+  const odd = unitsFromOff({ name: "Tesco Reduced Fat Houmous", servingG: 41.5, packG: 300, quantity: "300g" });
+  assert.equal(odd.find((x) => x.name === "label serving")?.g, 42);
+  assert.equal(unitsFromOff({ name: "Sabra Hommus snack pot", packG: 60 }).at(-1)?.name, "snack pot (60 g)");
+});

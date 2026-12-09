@@ -258,7 +258,9 @@ const BASE: FoodItem[] = [
   food("Chickpeas, tinned, drained", "g", 120, 7, 17, 2.4, 6, [u("half tin", 120, "half tins"), u("tablespoon", 30)]),
   food("Kidney beans, tinned, drained", "g", 100, 7, 15, 0.5, 6, [u("half tin", 120, "half tins")]),
   food("Lentils, cooked", "g", 116, 9, 20, 0.4, 7.9, [u("portion", 150), u("tablespoon", 40)]),
-  food("Hummus", "g", 280, 7, 13, 22, 6, [u("tablespoon", 30)]),
+  food("Hummus", "g", 280, 7, 13, 22, 6, [u("tablespoon", 30), u("dipping portion", 60), u("spread in a wrap or sandwich", 25, "spreads in a wrap or sandwich"), u("quarter of a 200 g pot", 50, "quarters of a 200 g pot"), u("half a 200 g pot", 100, "halves of a 200 g pot")]),
+  // Reduced-fat houmous: the app's estimate from typical UK supermarket labels, about a third less fat.
+  food("Hummus, reduced fat", "g", 220, 7.5, 13, 15, 6, [u("tablespoon", 30), u("dipping portion", 60), u("spread in a wrap or sandwich", 25, "spreads in a wrap or sandwich"), u("quarter of a 200 g pot", 50, "quarters of a 200 g pot"), u("half a 200 g pot", 100, "halves of a 200 g pot")]),
 
   // Carbohydrates
   food("White rice, cooked", "g", 130, 2.7, 28, 0.3, 0.4, [u("portion", 180), u("takeaway portion", 300), u("heaped tablespoon", 30)]),
@@ -752,6 +754,7 @@ const EXTRA: Record<string, Extra> = {
   "Kidney beans, tinned, drained": [0.1, 1, 0.3, "pulses"],
   "Lentils, cooked": [0.1, 0.8, 0.01, "pulses"],
   Hummus: [2, 0.8, 0.9],
+  "Hummus, reduced fat": [1.4, 0.8, 0.9],
   "White rice, cooked": [0.1, 0, 0],
   "Brown rice, cooked": [0.2, 0.3, 0],
   "Pasta, cooked": [0.2, 0.6, 0],

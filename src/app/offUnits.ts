@@ -1,4 +1,4 @@
-import { dishUnitsFor, householdUnitsFor } from "./cofid";
+import { dishUnitsFor, fold, HOUMOUS, householdUnitsFor } from "./cofid";
 import type { FoodUnit } from "./foods";
 import { pluralOf } from "./plural";
 
@@ -68,7 +68,9 @@ export function formOf(name: string): Form | null {
 }
 
 export function unitsFromOff(listing: { name: string; servingG?: number | null; packG?: number | null; quantity?: string | null; liquid?: boolean; drink?: string }): FoodUnit[] {
-  const p = onePerPack(listing);
+  const p = { ...onePerPack(listing) };
+  // '51.67 g' from a label's 'per quarter pot': whole grams read better.
+  if (p.servingG && p.servingG >= 10) p.servingG = Math.round(p.servingG);
   if (p.liquid || p.drink) return drinkUnits(p);
   const units: FoodUnit[] = [];
   // A small single pack (a snack bag, a bar) is the serving people think in: offer it first.
@@ -83,6 +85,17 @@ export function unitsFromOff(listing: { name: string; servingG?: number | null; 
     else if (servingOk && p.servingG! <= 80) units.push({ name: "serving", plural: "servings", g: p.servingG! });
     else units.push({ name: form.one, plural: form.plural, g: form.g });
     if (p.packG && !singlePack && p.packG <= 500 && form.one !== "bar") units.push({ name: `pack (${label})`, plural: `packs (${label})`, g: p.packG });
+    return units;
+  }
+  // Dips in a tub: the spoon first, then shares of the pot. A label serving like 51.67 g means little.
+  if (HOUMOUS.test(fold(p.name)) || /\b(dip|tzatziki|guacamole)\b/i.test(p.name)) {
+    units.push(...householdUnitsFor(p.name));
+    if (p.packG && p.packG >= 100 && p.packG <= 1000) {
+      const pot = p.quantity && /\d\s*(g|kg)\b/i.test(p.quantity) ? p.quantity : `${p.packG} g`;
+      if (p.packG >= 150) units.push(u(`quarter pot (${pot})`, Math.round(p.packG / 4), `quarter pots (${pot})`));
+      units.push(u(`half pot (${pot})`, Math.round(p.packG / 2), `half pots (${pot})`), u(`pot (${pot})`, p.packG, `pots (${pot})`));
+    } else if (p.packG && p.packG < 100) units.push(u(`snack pot (${p.packG} g)`, p.packG, `snack pots (${p.packG} g)`));
+    if (servingOk && !units.some((x) => Math.abs(x.g - p.servingG!) < 3)) units.push(u("label serving", Math.round(p.servingG!)));
     return units;
   }
   if (singlePack) units.push({ name: `pack (${p.quantity ?? `${p.packG} g`})`, plural: `packs (${p.quantity ?? `${p.packG} g`})`, g: p.packG! });

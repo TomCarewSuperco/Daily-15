@@ -26,6 +26,9 @@ const DISH: FoodUnit[] = [u("serving spoon", 80), u("portion", 200), u("large po
 /** Foods not eaten as listed (dry mixes, raw dried pulses, fat only, weighed with peel): grams only. */
 const NOT_AS_EATEN = /weighed whole|weighed as whole|as purchased|\bpowder\b|granules|uncooked|undiluted|concentrate|\bdry\b(?![- ]?(fried|cured|roasted))|fat only|rind only|fat, average|^dripping|^lard|^suet|dried, raw/;
 
+/** Hummus in all its supermarket spellings: houmous (Tesco, Sainsbury's), humous (Asda), hommus, houmus. */
+export const HOUMOUS = /\b(hummus|houmous|humous|hommus|houmus|hoummos|humus)\b/;
+
 /**
  * Spoons and other kitchen measures for branded products, guessed from the
  * product name (Open Food Facts gives only a serving and pack size).
@@ -34,7 +37,9 @@ const NOT_AS_EATEN = /weighed whole|weighed as whole|as purchased|\bpowder\b|gra
 export function householdUnitsFor(name: string): FoodUnit[] {
   const n = fold(name);
   if (/yog(h)?urt|skyr|quark|fromage frais|cottage cheese|creme fraiche|soured cream|labneh/.test(n)) return [u("heaped tablespoon", 30), u("level tablespoon", 15)];
-  if (/hummus|houmous|guacamole|tzatziki|taramasalata|\bdip\b|salsa|pesto/.test(n)) return [u("tablespoon", 30)];
+  // Houmous is eaten by the spoon, in a wrap or as a dip. Every UK spelling counts.
+  if (HOUMOUS.test(n)) return [u("tablespoon", 30), u("dipping portion", 60), u("spread in a wrap or sandwich", 25, "spreads in a wrap or sandwich")];
+  if (/guacamole|tzatziki|taramasalata|\bdip\b|salsa|pesto/.test(n)) return [u("tablespoon", 30)];
   // Cereals before spreads and syrups: golden syrup porridge is a bowl.
   if (/\boats\b|porridge|oat so simple|granola|muesli|cereal|\bflakes\b|\bbran\b/.test(n)) return [u("bowl", 40), u("tablespoon", 10)];
   if (/(peanut|nut|almond|cashew|hazelnut|chocolate) (butter|spread)|nutella|biscoff spread|\bjam\b|marmalade|honey|syrup|lemon curd/.test(n)) return [u("teaspoon", 7), u("tablespoon", 20)];
@@ -327,7 +332,7 @@ export function unitsFor(name: string, unit: "g" | "ml", fiveADay: FiveADayKind 
   if (/doner kebabs?, meat only/.test(n)) return [u("portion", 150)];
   if (/skin, (casseroled|roasted)/.test(n)) return [u("portion", 30)];
   if (/caviar|\broe\b/.test(n)) return [u("tablespoon", 15), u("portion", 100)];
-  if (/taramasalata|hummus|houmous|guacamole|tzatziki/.test(n)) return [u("tablespoon", 30)];
+  if (/taramasalata|guacamole|tzatziki/.test(n) || HOUMOUS.test(n)) return [u("tablespoon", 30)];
   if (/pesto/.test(n)) return [u("tablespoon", 15)];
   if (/burger/.test(n)) return [u("burger", /with bun/.test(n) ? 200 : 100)];
   if (/^sausages?/.test(n)) return [u("sausage", 45)];
@@ -579,6 +584,9 @@ const SYNONYMS: Record<string, string[]> = {
   gummies: ["gums", "jellies"],
   hummus: ["hummus", "houmous"],
   houmous: ["hummus", "houmous"],
+  humous: ["hummus", "houmous"],
+  hommus: ["hummus", "houmous"],
+  houmus: ["hummus", "houmous"],
   coffee: ["coffee", "latte", "flat", "cappuccino", "americano", "espresso", "mocha", "cortado", "macchiato"],
   coffees: ["coffee", "latte", "flat", "cappuccino", "americano", "espresso", "mocha", "cortado", "macchiato"],
   oatmilk: ["oat"],
@@ -593,7 +601,7 @@ const forms = (w: string) => [...stems(w), ...(SYNONYMS[w] ?? [])];
 
 /** Matches the start of a word in the name, so 'ale' doesn't find 'Wensleydale'. */
 // One spelling for words with two, so 'yogurt' and 'yoghurt' match each other exactly.
-const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/yoghurt/g, "yogurt");
+export const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/yoghurt/g, "yogurt");
 /** Brand names joined with '&' ('Bio&Me') also match their parts ('bio me'). */
 // A '0.0%' drink is alcohol-free, so it answers 'alcohol free' and 'zero' searches.
 const wordsOf = (name: string) => fold(name.replace(/\b0\.0%/g, "0.0% alcohol free")).split(/[^a-z0-9&]+/).filter(Boolean).flatMap((w) => (/\w&\w/.test(w) ? [w, ...w.split("&")] : [w]));
