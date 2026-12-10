@@ -30,6 +30,10 @@ export interface Demo {
   b: Pose;
   /** Seconds for one full A to B to A cycle. */
   period: number;
+  /** A pose passed through between A and B, such as the airborne moment of a hop. */
+  mid?: Pose;
+  /** Share of each half-cycle spent still at A and at B, so each end position reads. Default 0.05. */
+  hold?: number;
   prop?: Prop;
   /** Front view rather than side view. */
   front?: boolean;
@@ -43,6 +47,19 @@ const stand: Pose = {
 };
 
 const pose = (base: Pose, over: Partial<Pose>): Pose => ({ ...base, ...over });
+
+/** The same pose seen from the other side: in a front view, left and right swap. */
+const mirror = (q: Pose): Pose => {
+  const m = (pt: Pt): Pt => [120 - pt[0], pt[1]];
+  return { h: m(q.h), s: m(q.s), p: m(q.p), fe: m(q.be), fh: m(q.bh), be: m(q.fe), bh: m(q.fh), fk: m(q.bk), ff: m(q.bf), bk: m(q.fk), bf: m(q.ff) };
+};
+
+/** Skater landing, front view: on the right leg with the knee bent, the left foot swept behind it off the floor, arms swung across. */
+const skaterLand: Pose = {
+  h: [81, 30], s: [79, 41], p: [73, 63],
+  fe: [95, 36], fh: [104, 28], be: [75, 53], bh: [86, 60],
+  fk: [88, 76], ff: [91, 92], bk: [79, 80], bf: [101, 86],
+};
 
 const fours: Pose = {
   h: [86, 61], s: [76, 66], p: [46, 70],
@@ -184,16 +201,16 @@ export const DEMOS: Record<string, Demo> = {
     a: { h: [60, 13], s: [60, 24], p: [60, 52], fe: [66, 36], fh: [68, 48], be: [54, 36], bh: [52, 48], fk: [62, 72], ff: [62, 92], bk: [58, 72], bf: [58, 92] },
     b: { h: [60, 13], s: [60, 24], p: [60, 51], fe: [70, 16], fh: [77, 5], be: [50, 16], bh: [43, 5], fk: [68, 71], ff: [75, 91], bk: [52, 71], bf: [45, 91] },
   },
-  // Step wide to one side, the trailing foot crossing behind, then the other way.
+  // Bound side to side like a speed skater. Each landing holds for a beat on one bent leg, the other
+  // foot swept behind it and off the floor, arms swung across; between them the figure is in the air.
   skaterStep: {
-    // Front view: bound from side to side. Land on one bent leg, the other foot swept behind it off
-    // the floor, arms swinging across like a skater; then push off to the other side.
-    period: 1.8,
+    period: 2.4,
+    hold: 0.3,
     front: true,
-    a: { h: [80, 23], s: [78, 33], p: [75, 58], fe: [70, 42], fh: [63, 49], be: [86, 41], bh: [93, 34], fk: [84, 74], ff: [88, 92], bk: [70, 74], bf: [80, 85] },
-    b: { h: [40, 23], s: [42, 33], p: [45, 58], fe: [34, 41], fh: [27, 34], be: [50, 42], bh: [57, 49], fk: [50, 74], ff: [40, 85], bk: [36, 74], bf: [32, 92] },
+    a: skaterLand,
+    mid: { h: [60, 8], s: [60, 19], p: [60, 44], fe: [70, 29], fh: [73, 39], be: [50, 29], bh: [47, 39], fk: [69, 58], ff: [63, 72], bk: [51, 58], bf: [57, 72] },
+    b: mirror(skaterLand),
   },
-
 
   // Staggered stance, alternate straight punches.
   shadowBox: {

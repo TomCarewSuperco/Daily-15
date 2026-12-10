@@ -3,6 +3,12 @@ import { demoFor, type Demo, type Held, type Pose, type Prop, type Pt } from "./
 
 const KEYS: (keyof Pose)[] = ["h", "s", "p", "c", "fe", "fh", "be", "bh", "fk", "ff", "bk", "bf"];
 
+/** Where the figure is at t (0 is A, 1 is B), through the middle pose when there is one. */
+function poseAt(demo: Demo, t: number): Pose {
+  if (!demo.mid) return lerpPose(demo.a, demo.b, t);
+  return t < 0.5 ? lerpPose(demo.a, demo.mid, t * 2) : lerpPose(demo.mid, demo.b, t * 2 - 1);
+}
+
 function lerpPose(a: Pose, b: Pose, t: number): Pose {
   const out = {} as Pose;
   for (const k of KEYS) {
@@ -100,8 +106,9 @@ function reducedMotion() {
   }
 }
 
-export function DemoFigure({ demo, animate = true, className = "", label }: { demo: Demo; animate?: boolean; className?: string; label?: string }) {
-  const [t, setT] = useState(animate && !reducedMotion() ? 0 : 1);
+export function DemoFigure({ demo, animate = true, className = "", label, at }: { demo: Demo; animate?: boolean; className?: string; label?: string; /** A fixed point in the move, 0 to 1, for stills. */ at?: number }) {
+  const [tState, setT] = useState(animate && !reducedMotion() ? 0 : 1);
+  const t = at ?? tState;
   const frame = useRef<number>();
 
   useEffect(() => {
@@ -109,8 +116,9 @@ export function DemoFigure({ demo, animate = true, className = "", label }: { de
     const start = performance.now();
     const loop = (now: number) => {
       const phase = ((now - start) / 1000 / demo.period) % 1;
-      // Ease in and out, with a short pause at each end.
-      const x = Math.min(1, Math.max(0, (0.5 - 0.5 * Math.cos(phase * 2 * Math.PI) - 0.05) / 0.9));
+      // Ease in and out, with a pause at each end.
+      const hold = demo.hold ?? 0.05;
+      const x = Math.min(1, Math.max(0, (0.5 - 0.5 * Math.cos(phase * 2 * Math.PI) - hold) / (1 - 2 * hold)));
       setT(x);
       frame.current = requestAnimationFrame(loop);
     };
@@ -122,8 +130,8 @@ export function DemoFigure({ demo, animate = true, className = "", label }: { de
     <svg viewBox="0 -6 120 106" className={className} role="img" aria-label={label}>
       <line x1={2} y1={92.5} x2={118} y2={92.5} className="stroke-[hsl(var(--border))]" strokeWidth={1.5} />
       {demo.prop && <PropShape prop={demo.prop} />}
-      <Figure pose={lerpPose(demo.a, demo.b, t)} front={demo.front} />
-      {demo.held && <Equipment held={demo.held} pose={lerpPose(demo.a, demo.b, t)} front={demo.front} />}
+      <Figure pose={poseAt(demo, t)} front={demo.front} />
+      {demo.held && <Equipment held={demo.held} pose={poseAt(demo, t)} front={demo.front} />}
     </svg>
   );
 }

@@ -69,7 +69,7 @@ export const SUBSTITUTES: Omit<RoutineExercise, "id">[] = [
   { name: "Bird dog", kind: "time", amount: 30, instructions: "On all fours, extend the opposite arm and leg. Hold briefly, return and switch sides. Keep your back flat." },
   { name: "Dead bug", kind: "time", amount: 30, instructions: "Lie on your back, arms up, knees at 90 degrees. Lower the opposite arm and leg slowly, keeping your lower back on the floor." },
   { name: "Jumping jacks", kind: "time", amount: 30, instructions: "Jump your feet out while raising your arms, then return. Step side to side for a low-impact version." },
-  { name: "Skater steps", kind: "time", amount: 30, instructions: "Step wide to one side and bring the other foot behind you, then step back the other way. Add a small hop to make it harder, or keep it low impact." },
+  { name: "Skater steps", kind: "time", amount: 30, instructions: "Like a speed skater. Hop sideways onto your right foot, bending the knee, and sweep your left foot behind your right ankle without putting it down. Swing your arms across. Then push off to the left and land on your left foot. To keep it low impact, step instead of hopping and tap the back foot down." },
   { name: "Shadow boxing", kind: "time", amount: 30, instructions: "Feet staggered, hands up by your chin. Throw alternate straight punches at shoulder height, turning through your hips, and stay light on your feet." },
   { name: "Mountain climbers", kind: "time", amount: 30, instructions: "Start in a high plank, hands under shoulders. Drive one knee towards your chest, then switch legs quickly, keeping your hips level. Slow it to a step for an easier version." },
   { name: "Burpees", kind: "reps", amount: 8, instructions: "Squat, put your hands on the floor and jump or step your feet back to a plank. Jump or step them back in, stand and reach up. Leave out the jump to make it easier." },
@@ -127,7 +127,7 @@ export const WARM_UP_STEPS: Record<string, ExerciseStep[]> = {
   "Warm-up: march, star jumps and skaters": [
     { name: "March or brisk walk", instructions: "March on the spot, knees to hip height, arms swinging." },
     { name: "Jumping jacks", instructions: "Star jumps at a steady pace. Step side to side for a low-impact version." },
-    { name: "Skater steps", instructions: "Step or hop side to side, swinging your arms across. Build up the pace." },
+    { name: "Skater steps", instructions: "Like a speed skater: hop sideways onto one foot, sweep the other foot behind it without putting it down, then push off back the other way. Swing your arms across. Step instead of hopping to start, and build up the pace." },
   ],
 };
 
