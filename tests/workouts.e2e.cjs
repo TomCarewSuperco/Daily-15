@@ -152,6 +152,12 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   await p.getByRole("listitem").filter({ hasText: /^Goblet squat/ }).click();
   ok("gym exercise swapped mid-session", (await p.getByRole("heading", { name: "Goblet squat" }).count()) === 1);
   await p.getByRole("button", { name: "Close" }).click();
+  // A gym session was logged today, so the card opens on Gym: it offers the next session and starts with the warm-up.
+  ok("gym day opens after a gym session today", (await p.getByRole("tab", { name: "Gym", selected: true }).count()) === 1);
+  await p.getByRole("button", { name: "Start gym session" }).click();
+  ok("gym day starts with the warm-up", (await p.getByText("Warm up first").count()) === 1);
+  await p.getByRole("button", { name: "Cancel" }).click();
+  await p.getByRole("tab", { name: "Strength" }).click();
   await p.getByRole("button", { name: /Start guided workout|Continue guided workout|Go again/ }).first().click();
   await p.getByRole("button", { name: "Next exercise" }).click();
   const before15 = await p.locator("h2").first().textContent();
@@ -183,4 +189,4 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   console.log(R.join("\n")); console.log("errors:", errs);
   if (R.some((r) => r.startsWith("FAIL")) || errs.length) process.exitCode = 1;
   await b.close();
-})().catch((e) => { console.error("FAIL", e.message.split("\n")[0]); process.exit(1); });
+})().catch((e) => { console.error("FAIL", e.stack.split("\n").slice(0,8).join("\n")); process.exit(1); });
