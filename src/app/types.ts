@@ -119,6 +119,8 @@ export interface RoutineSettings {
   hidden?: string[];
   /** Swap history by slot id: each exercise's score goes up when swapped in and down when swapped out. */
   swapScore?: Record<string, Record<string, number>>;
+  /** The gym session last picked for a gym day: a My workouts id or a ready-made id. */
+  gym?: string;
 }
 
 export type Intensity = "light" | "moderate" | "intense";

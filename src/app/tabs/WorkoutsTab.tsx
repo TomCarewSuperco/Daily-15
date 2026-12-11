@@ -13,7 +13,8 @@ import { Card, CardHeading, Empty } from "../components/Section";
 import { WorkoutForm, type WorkoutSeed } from "../components/WorkoutForm";
 import { NotTodaySheet } from "../components/NotTodaySheet";
 import { clearInProgress, loadInProgress } from "../components/GymPlayer";
-import { sessionMinutes } from "../gym";
+import { describeLast, lastTimeFor, sessionMinutes } from "../gym";
+import { gymChoices, suggestGym, type GymChoice } from "../gymDay";
 import { EQUIPMENT_LABELS, findExercise, PREBUILT, type Equipment } from "../exercises";
 import type { Intent } from "../nav";
 import { useDaily15 } from "../store";
@@ -42,6 +43,9 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
   const mode: RoutineMode = modeFor(kind, short);
   const setMode = (m: RoutineMode) => { setKind(kindOf(m) ?? "strength"); setShort(isShort(m)); };
   const [breathOpen, setBreathOpen] = useState(false);
+  // A gym session in place of the 15. Opens on Gym when one was done today and the 15 wasn't.
+  const gymToday = state.workouts.some((w) => w.date === today && /weight training/i.test(w.category));
+  const [gymDay, setGymDay] = useState(gymToday && !log?.finished);
   const strengthMode = mode === "standard" || mode === "light";
   // Workouts run above the tabs, so they carry on while you log food or check progress.
   const { active, startRoutine, startGym } = useSession();
@@ -132,7 +136,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
       <Card>
         <CardHeading
           action={
-            log?.finished ? <span className="text-xs font-medium text-[hsl(var(--d15-done))]">Done today</span> : <span className="text-xs text-muted-foreground">{done.size} of {list.length}</span>
+            log?.finished || (gymDay && gymToday) ? <span className="text-xs font-medium text-[hsl(var(--d15-done))]">Done today</span> : gymDay ? null : <span className="text-xs text-muted-foreground">{done.size} of {list.length}</span>
           }
         >
           Your 15
@@ -143,14 +147,23 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
             <span className="text-muted-foreground">{suggestion.reason}</span>
           </p>
         )}
-        <div className="mb-3 grid grid-cols-4 gap-1 rounded-xl bg-muted p-1 text-sm" role="tablist" aria-label="Kind of day">
+        <div className="mb-3 grid grid-cols-5 gap-1 rounded-xl bg-muted p-1 text-[13px]" role="tablist" aria-label="Kind of day">
           {DAY_KINDS.map((d) => (
-            <button key={d.kind} role="tab" aria-selected={kind === d.kind} className={`relative rounded-lg py-1.5 ${kind === d.kind ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`} onClick={() => setKind(d.kind)}>
+            <button key={d.kind} role="tab" aria-selected={!gymDay && kind === d.kind} className={`relative rounded-lg py-1.5 ${!gymDay && kind === d.kind ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`} onClick={() => { setKind(d.kind); setGymDay(false); }}>
               {d.label}
               {!log?.finished && suggestion.kind === d.kind && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-signal" aria-label="suggested" />}
             </button>
           ))}
+          <button role="tab" aria-selected={gymDay} className={`rounded-lg py-1.5 ${gymDay ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`} onClick={() => setGymDay(true)}>
+            Gym
+          </button>
         </div>
+        {gymDay ? (
+          <GymDay onStart={(c) => {
+            setSettings({ gym: c.id });
+            startGym({ name: c.name, category: c.category, intensity: c.intensity, exercises: c.exercises, offerSave: !c.mine });
+          }} />
+        ) : (<>
         {kind !== "recovery" && (
           <label className="mb-2 flex items-center justify-between text-sm">
             <span>Short version</span>
@@ -244,6 +257,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
           <Play className="mr-1.5 h-4 w-4" />
           {log?.finished && log.mode === mode ? "Go again" : done.size > 0 ? "Continue guided workout" : "Start guided workout"}
         </Button>
+        </>)}
         {!log?.finished && (
           restToday ? (
             <p className="mt-2 text-center text-sm text-muted-foreground">
@@ -530,4 +544,61 @@ function SwapDialog({ exercise, onClose, onPick }: { exercise: RoutineExercise |
 
 function levelLabel(level: number): string {
   return level === 0 ? "Standard" : level > 0 ? `+${level}` : String(level);
+}
+
+
+/** Gym day: pick today's session, see what's in it and how it went last time, then start. */
+function GymDay({ onStart }: { onStart: (c: GymChoice) => void }) {
+  const { state } = useDaily15();
+  const choices = useMemo(() => gymChoices(state), [state.templates]); // eslint-disable-line react-hooks/exhaustive-deps
+  const suggested = useMemo(() => suggestGym(state), [state.templates, state.workouts, state.routineSettings]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [id, setId] = useState(suggested.id);
+  const [picking, setPicking] = useState(false);
+  const pick = choices.find((c) => c.id === id) ?? choices[0];
+  if (!pick) return null;
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">A warm-up, then your gym session, guided set by set. It counts as today's strength.</p>
+      <div className="rounded-xl bg-muted/50 p-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="font-medium">{pick.name}</div>
+            <div className="text-xs text-muted-foreground">About {sessionMinutes(pick.rows, pick.category) + 8} min with the warm-up · {pick.rows.length} exercises{pick.mine ? " · My workouts" : ""}</div>
+          </div>
+          <Button variant="outline" size="sm" className="h-8 shrink-0" onClick={() => setPicking((p) => !p)} aria-expanded={picking}>Change</Button>
+        </div>
+        {id === suggested.id && <p className="mt-1 text-xs text-muted-foreground">{suggested.reason}</p>}
+        {picking ? (
+          <ul className="mt-2 max-h-72 divide-y overflow-y-auto rounded-lg bg-card px-3" aria-label="Gym sessions">
+            {choices.map((c) => (
+              <li key={c.id}>
+                <button className="flex w-full items-center justify-between gap-2 py-2 text-left" onClick={() => { setId(c.id); setPicking(false); }} aria-pressed={c.id === id}>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-1.5 text-sm font-medium">{c.mine && <Star className="h-3.5 w-3.5 fill-copper text-copper" />}{c.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{c.rows.map((r) => r[0]).join(", ")}</span>
+                  </span>
+                  {c.id === id && <span className="text-xs font-medium">Chosen</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ol className="mt-2 space-y-1 text-sm">
+            {pick.rows.map(([name, sets, reps], i) => {
+              const last = lastTimeFor(state.workouts, name);
+              return (
+                <li key={name + i} className="flex justify-between gap-2">
+                  <span>{name}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{last ? `last: ${describeLast(last)}` : `${sets} × ${reps}`}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
+      <Button className="w-full" size="lg" onClick={() => onStart(pick)}>
+        <Play className="mr-1.5 h-4 w-4" />Start gym session
+      </Button>
+    </div>
+  );
 }
