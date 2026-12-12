@@ -99,8 +99,9 @@ export function maintenanceCalories(p: TargetInput, weightKg = p.startWeightKg):
  * capped at 20% of maintenance and never below a floor. These are starting
  * points and are labelled as estimates in the UI.
  */
-export function suggestTargets(p: TargetInput, weightKg = p.startWeightKg): Targets {
-  const tdee = maintenanceCalories(p, weightKg);
+export function suggestTargets(p: TargetInput, weightKg = p.startWeightKg, maintenance?: number): Targets {
+  // Maintenance measured from the user's own food and weight data replaces the formula when given.
+  const tdee = maintenance ?? maintenanceCalories(p, weightKg);
   let calories = tdee;
   if (p.goal === "lose-fat" || p.goal === "lose-weight") {
     calories = tdee - Math.min(500, tdee * 0.2);

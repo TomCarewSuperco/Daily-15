@@ -17,7 +17,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { ACTIVITY_LABELS, GOAL_LABELS, latestWeight, startWeight, limitsFor, suggestTargets, todayKey } from "../calc";
+import { ACTIVITY_LABELS, GOAL_LABELS, latestWeight, startWeight, limitsFor, todayKey } from "../calc";
+import { energyBalance, targetsFor } from "../energy";
 import { REMINDER_LABELS } from "../data";
 import { Choice, Field, NumField } from "../components/Field";
 import { Card, CardHeading } from "../components/Section";
@@ -91,7 +92,10 @@ export function ProfileTab() {
     update((s) => {
       const next = { ...s.profile!, ...patch };
       const affectsTargets = ["age", "sex", "heightCm", "targetWeightKg", "activityLevel", "goal", "startWeightKg"].some((k) => k in patch);
-      if (affectsTargets && !next.targetsCustomised) next.targets = suggestTargets(next, latestWeight(s) ?? next.startWeightKg);
+      if (affectsTargets && !next.targetsCustomised) {
+        const t = targetsFor(s, next);
+        Object.assign(next, { targets: t.targets, calorieBasis: t.basis });
+      }
       return { ...s, profile: next };
     });
   // The start is the first weigh-in, so editing it here changes that entry too.
@@ -102,11 +106,15 @@ export function ProfileTab() {
       return first ? { ...s, weights: s.weights.map((w) => (w.id === first.id ? { ...w, kg } : w)) } : s;
     });
   };
+  const energy = state.profile ? energyBalance(state) : null;
   const setTarget = (k: keyof Targets, v: number | "") =>
     update((s) => ({ ...s, profile: { ...s.profile!, targetsCustomised: true, targets: { ...s.profile!.targets, [k]: typeof v === "number" ? v : 0 } } }));
   const recalc = () => {
-    update((s) => ({ ...s, profile: { ...s.profile!, targetsCustomised: false, targets: suggestTargets(s.profile!, latestWeight(s) ?? s.profile!.startWeightKg) } }));
-    toast.success("Targets recalculated from your current weight");
+    update((s) => {
+      const t = targetsFor(s);
+      return { ...s, profile: { ...s.profile!, targetsCustomised: false, targets: t.targets, calorieBasis: t.basis } };
+    });
+    toast.success(energy?.status === "ready" ? "Targets recalculated from your measured burn and current weight" : "Targets recalculated from your current weight");
   };
 
   const exportData = () => {
@@ -229,7 +237,7 @@ export function ProfileTab() {
       <Card>
         <CardHeading action={<Button variant="ghost" size="sm" className="h-8 text-xs" onClick={recalc}><RefreshCw className="mr-1 h-3 w-3" />Recalculate</Button>}>Daily targets</CardHeading>
         <div className="grid grid-cols-2 gap-3">
-          <NumField label="Calories" value={p.targets.calories} onChange={(v) => setTarget("calories", v)} suffix="kcal" step={10} />
+          <NumField label="Calories" value={p.targets.calories} onChange={(v) => setTarget("calories", v)} suffix="kcal" step={10} hint={p.lifeStage ? undefined : p.targetsCustomised ? "Set by hand" : p.calorieBasis === "measured" ? "Based on your data" : "Formula estimate"} />
           <NumField label="Protein" value={p.targets.proteinG} onChange={(v) => setTarget("proteinG", v)} suffix="g" />
           <NumField label="Carbohydrate" value={p.targets.carbsG} onChange={(v) => setTarget("carbsG", v)} suffix="g" />
           <NumField label="Fat" value={p.targets.fatG} onChange={(v) => setTarget("fatG", v)} suffix="g" />
@@ -243,6 +251,7 @@ export function ProfileTab() {
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
           {p.targetsCustomised ? "You've set these by hand, so changing your details won't overwrite them. " : "Suggested from your details and updated when they change. "}
+          {energy?.status === "ready" && `Measured from your food log and weight trend, you burn about ${energy.used.toLocaleString("en-GB")} kcal a day (likely ${energy.low!.toLocaleString("en-GB")} to ${energy.high!.toLocaleString("en-GB")}). `}
           Calorie targets are estimates. Recalculate every five kilos or so. Check targets with a GP or registered dietitian if you have a medical condition.
         </p>
       </Card>

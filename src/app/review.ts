@@ -19,6 +19,7 @@ import { lifeStageOf } from "./pregnancy";
 import { formatLength } from "./units";
 import { STRENGTH_DAYS, weeklyActivity } from "./activity";
 import { kindOf } from "./data";
+import { energyBalance } from "./energy";
 
 /** How many days of each kind of 15 this week. */
 export function dayMix(state: AppState, days: string[]): Partial<Record<"strength" | "pilates" | "yoga" | "recovery", number>> {
@@ -293,6 +294,10 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
     to.push({ id: pt.id, text: pt.text, detail: pt.detail, focus: isFocus, priority: pt.priority + (isFocus ? FOCUS_BOOST : 0), ...(pt.action ? { action: pt.action } : {}) });
   };
 
+  // Maintenance measured from the user's own log and weight trend, when there's enough of both.
+  const energy = losing || p.goal === "build-muscle" || p.goal === "maintain" ? energyBalance(state, addDays(end, 1)) : null;
+  const measuredBurn = energy?.status === "ready" ? energy : null;
+  const burnLine = measuredBurn ? ` From your food log and weight trend, you burn about ${fmt(measuredBurn.used)} kcal a day (likely ${fmt(measuredBurn.low!)} to ${fmt(measuredBurn.high!)}).` : "";
   const enoughFood = foodDays.length >= MIN_FOOD_DAYS && realDays.length >= 2;
   const enoughForTarget = realDays.length >= MIN_FOOD_DAYS;
   if (estimatedDays.length) notes.push(`${estimatedDays.length} of 7 days ${estimatedDays.length === 1 ? "was" : "were"} estimated rather than logged, so treat the food advice as approximate.`);
@@ -334,7 +339,7 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
         if (!recentlyAdjusted) {
           adjustment = {
             text: `Raise your target to ${fmt(t.calories + STEP_KCAL)} kcal`,
-            reason: "Losing more than 1% of body weight a week makes it harder to keep muscle and stick with the plan. A little more food, ideally protein, slows it to a steadier rate.",
+            reason: `Losing more than 1% of body weight a week makes it harder to keep muscle and stick with the plan. A little more food, ideally protein, slows it to a steadier rate.${burnLine}`,
             change: { calories: t.calories + STEP_KCAL },
           };
         }
@@ -358,7 +363,7 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
             if (next < t.calories) {
               adjustment = {
                 text: `Lower your target to ${fmt(next)} kcal`,
-                reason: `Your needs may be lower than estimated, or have fallen as you've lost weight. A small change of ${fmt(t.calories - next)} kcal is enough. Adding about 2,000 steps a day instead would have a similar effect.`,
+                reason: `${measuredBurn ? `Your log and weight trend put your burn at about ${fmt(measuredBurn.used)} kcal a day, close to what you're eating.` : "Your needs may be lower than estimated, or have fallen as you've lost weight."} A small change of ${fmt(t.calories - next)} kcal is enough. Adding about 2,000 steps a day instead would have a similar effect.`,
                 change: { calories: next },
               };
             } else {
@@ -549,7 +554,7 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
     const dayName = formatDay(big.d, { weekday: "long" });
     const lastWeek = bigDay(state, lastNDays(7, addDays(end, -7)), t.calories);
     const again = lastWeek && formatDay(lastWeek.d, { weekday: "long" }) === dayName;
-    const deficit = losing ? maintenanceCalories(p, trendNow ?? p.startWeightKg) - t.calories : 0;
+    const deficit = losing ? (measuredBurn?.used ?? maintenanceCalories(p, trendNow ?? p.startWeightKg)) - t.calories : 0;
     const cancelled = deficit >= 150 ? big.over / deficit : 0;
     const top = topContributors(state, [big.d], "kcal");
     const drinks = foodsOn(state, big.d).filter((f) => (f.alcoholUnits ?? 0) > 0).reduce((t2, f) => t2 + f.kcal, 0);
@@ -559,7 +564,7 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
       text: `${dayName}: ${fmt(big.kcal)} kcal, ${fmt(big.over)} over your target${again ? ", the second week running" : ""}`,
       action: `Plan ${dayName}: a normal breakfast and lunch, water between drinks`,
       detail:
-        (cancelled >= 0.5 ? `Your target is about ${fmt(deficit)} kcal a day under what you're estimated to burn, so that one day used up about ${daysWords(cancelled)} of the week's progress. ` : "") +
+        (cancelled >= 0.5 ? `Your target is about ${fmt(deficit)} kcal a day under what ${measuredBurn ? "your log and weight trend say you burn" : "you're estimated to burn"}, so that one day used up about ${daysWords(cancelled)} of the week's progress. ` : "") +
         (top.length ? `Most came from ${list(top)}${drinks >= 300 ? `, with ${fmt(drinks)} kcal from drinks` : ""}. ` : "") +
         "Big days are normal and worth keeping. What makes them smaller: a normal, protein-rich breakfast and lunch, because saving up means arriving hungry and eating more. Decide in advance what the occasion is for. Alternate drinks with water. Then go straight back to normal the next day. Cutting hard to make up for it tends to set up the next big day.",
     });

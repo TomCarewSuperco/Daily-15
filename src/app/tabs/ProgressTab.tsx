@@ -19,7 +19,6 @@ import {
   trendWeight,
   weightProjection,
   PLAN_RATE,
-  suggestTargets,
   uid,
   weeklyReport,
   isActiveDay,
@@ -46,6 +45,8 @@ import { bodyFat } from "../bodyfat";
 import { FitChart } from "../components/FitChart";
 import { lifeStageOf, pregnancyReview } from "../pregnancy";
 import { PreviewBadge } from "../components/PregnancyCard";
+import { EnergyCard } from "../components/EnergyCard";
+import { targetsFor } from "../energy";
 
 const AXIS = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
 const WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
@@ -221,7 +222,10 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
   const applyEstimateTarget = (kg: number) => {
     update((s) => {
       const next = { ...s.profile!, targetWeightKg: kg };
-      if (!next.targetsCustomised) next.targets = suggestTargets(next, latestWeight(s) ?? next.startWeightKg);
+      if (!next.targetsCustomised) {
+        const t = targetsFor(s, next);
+        Object.assign(next, { targets: t.targets, calorieBasis: t.basis });
+      }
       return { ...s, profile: next };
     });
     toast.success(`Target weight set to ${kg} kg. It updates here as your measurements change; set it in Profile any time.`);
@@ -319,6 +323,8 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
           </details>
         )}
       </Card>
+
+      {!stage && <EnergyCard />}
 
       {/* All activity: the daily 15, strength, cardio and walking together. */}
       <Card>

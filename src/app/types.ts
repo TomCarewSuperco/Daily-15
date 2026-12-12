@@ -57,6 +57,8 @@ export interface Profile {
   targets: Targets;
   /** True once the user has edited targets by hand, so goal changes don't overwrite them. */
   targetsCustomised: boolean;
+  /** Where the calorie target came from: the formula, or maintenance measured from the user's own data. */
+  calorieBasis?: "formula" | "measured";
   /** When the user last accepted a calorie change from the weekly review. */
   adjustedAt?: string;
   /** Pregnancy or breastfeeding. Switches off calorie targets and weight-loss advice. */
