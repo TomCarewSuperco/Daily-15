@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { todayKey, uid } from "../calc";
+import { latestWeight, todayKey, uid } from "../calc";
+import { estimateRunKcal, isRunOrWalk, RUN_STYLES, TALK_TEST, type RunStyle } from "../running";
 import { lastTimeFor, planSession, sessionMinutes } from "../gym";
 import { DISTANCE_CATEGORIES, STRENGTH_CATEGORIES, WORKOUT_CATEGORIES } from "../data";
 import { ExerciseDemo } from "../demos/ExerciseDemo";
@@ -46,6 +47,10 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const [intensity, setIntensity] = useState<Intensity>("moderate");
   const [distance, setDistance] = useState<number | "">("");
   const [floors, setFloors] = useState<number | "">("");
+  const [setting, setSetting] = useState<"outdoors" | "treadmill">("outdoors");
+  const [incline, setIncline] = useState<number | "">("");
+  const [climb, setClimb] = useState<number | "">("");
+  const [runStyle, setRunStyle] = useState<RunStyle>("steady");
   const [kcalBurned, setKcalBurned] = useState<number | "">("");
   const [rest, setRest] = useState<number | "">("");
   const [exercises, setExercises] = useState<ExerciseEntry[]>([]);
@@ -68,6 +73,10 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
     setDate(w?.date ?? todayKey());
     setDistance(w?.distanceKm ?? "");
     setFloors(w?.floors ?? "");
+    setSetting(w?.setting ?? "outdoors");
+    setIncline(w?.inclinePct ?? "");
+    setClimb(w?.climbM ?? "");
+    setRunStyle(w?.runStyle ?? "steady");
     setKcalBurned(w?.kcalBurned ?? "");
     setRest(w?.restSec ?? "");
     setNotes(w?.notes ?? "");
@@ -76,6 +85,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
     load(w, seed?.template);
     if (seed?.category && !w) {
       setCategory(seed.category);
+      if (seed.category === "Running") setIntensity("intense");
       setSource("blank");
       setExercises([]);
     }
@@ -84,6 +94,11 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const showDistance = DISTANCE_CATEGORIES.has(category) && !asTemplate;
   /** Opened to log a swim, ride or class rather than a gym session. */
   const activity = !!seed?.category && !editing;
+  const runWalk = isRunOrWalk(category) && !asTemplate;
+  const weightKg = latestWeight(state) ?? 0;
+  const estimate = runWalk && typeof duration === "number"
+    ? estimateRunKcal({ category, durationMin: duration, distanceKm: typeof distance === "number" ? distance : undefined, inclinePct: setting === "treadmill" && typeof incline === "number" ? incline : undefined, climbM: setting === "outdoors" && typeof climb === "number" ? climb : undefined, runStyle: category === "Running" ? runStyle : undefined }, weightKg)
+    : null;
   const pace = showDistance && typeof distance === "number" && distance > 0 && typeof duration === "number" && duration > 0 ? duration / distance : null;
   const setEx = (i: number, fn: (e: ExerciseEntry) => ExerciseEntry) => setExercises((xs) => xs.map((x, j) => (j === i ? fn(x) : x)));
   const prebuilt = useMemo(() => PREBUILT.filter((w) => equipment === "all" || w.equipment === equipment), [equipment]);
@@ -116,6 +131,8 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
       intensity,
       distanceKm: showDistance && typeof distance === "number" ? distance : undefined,
       ...(category === "Stair climber" && typeof floors === "number" && floors > 0 ? { floors } : {}),
+      ...(runWalk ? { setting, ...(setting === "treadmill" && typeof incline === "number" && incline > 0 ? { inclinePct: incline } : {}), ...(setting === "outdoors" && typeof climb === "number" && climb > 0 ? { climbM: climb } : {}) } : {}),
+      ...(category === "Running" ? { runStyle } : {}),
       ...(typeof kcalBurned === "number" && kcalBurned > 0 ? { kcalBurned } : {}),
       restSec: typeof rest === "number" ? rest : undefined,
       exercises: cleaned,
@@ -214,6 +231,23 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
               <Field label={asTemplate ? "Name" : "Name (optional)"}>
                 <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Upper body, Parkrun" />
               </Field>
+              {category === "Running" && !asTemplate && (
+                <Field label="Kind of run">
+                  <Choice columns={2} value={runStyle} onChange={(v) => { setRunStyle(v); setIntensity(RUN_STYLES.find((r) => r.value === v)!.intensity); }} options={RUN_STYLES.map((r) => ({ value: r.value, label: r.label }))} />
+                </Field>
+              )}
+              {runWalk && (
+                <div className="grid grid-cols-2 items-end gap-3">
+                  <Field label="Where">
+                    <Choice columns={2} value={setting} onChange={setSetting} options={[{ value: "outdoors", label: "Outdoors" }, { value: "treadmill", label: "Treadmill" }]} />
+                  </Field>
+                  {setting === "treadmill" ? (
+                    <NumField label="Incline" value={incline} onChange={setIncline} suffix="%" step={0.5} />
+                  ) : (
+                    <NumField label="Climb (optional)" value={climb} onChange={setClimb} suffix="m" step={5} />
+                  )}
+                </div>
+              )}
               {!asTemplate && (
                 <div className="grid grid-cols-2 gap-3">
                   <NumField label="Duration" value={duration} onChange={setDuration} suffix="min" />
@@ -229,7 +263,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
               {!asTemplate && (
                 <div className="grid grid-cols-2 gap-3">
                   {category === "Stair climber" && <NumField label="Floors" value={floors} onChange={setFloors} suffix="floors" />}
-                  <NumField label="Calories burned" value={kcalBurned} onChange={setKcalBurned} suffix="kcal" />
+                  <NumField label="Calories burned" value={kcalBurned} onChange={setKcalBurned} suffix="kcal" hint={estimate && kcalBurned === "" ? `About ${estimate.toLocaleString("en-GB")} kcal, estimated from ${typeof distance === "number" && distance > 0 ? "pace, " : ""}${setting === "treadmill" && incline ? "incline, " : climb ? "climb, " : ""}time and your weight` : undefined} />
                 </div>
               )}
               {!asTemplate && typeof kcalBurned === "number" && kcalBurned > 0 && (
@@ -238,6 +272,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
               <Field label="Intensity">
                 <Choice columns={3} value={intensity} onChange={setIntensity} options={[{ value: "light", label: "Light" }, { value: "moderate", label: "Moderate" }, { value: "intense", label: "Intense" }]} />
               </Field>
+              {!asTemplate && <p className="-mt-2 text-xs text-muted-foreground">{TALK_TEST[intensity]}</p>}
 
               {(asTemplate || STRENGTH_CATEGORIES.has(category) || exercises.some((e) => e.name.trim())) && (
               <div className="space-y-3">

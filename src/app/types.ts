@@ -145,6 +145,12 @@ export interface Workout {
   durationMin: number;
   intensity: Intensity;
   distanceKm?: number;
+  /** Runs and walks: outdoors or on a treadmill, the treadmill's incline, or metres climbed outdoors. */
+  setting?: "outdoors" | "treadmill";
+  inclinePct?: number;
+  climbM?: number;
+  /** Runs: steady, run and walk, intervals, or a race. */
+  runStyle?: "steady" | "run-walk" | "intervals" | "race";
   /** Floors climbed, for stair climbers. */
   floors?: number;
   /** Calories burned as shown by the machine or a watch. For the record only: not added to the food budget. */

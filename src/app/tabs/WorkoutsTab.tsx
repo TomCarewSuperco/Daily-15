@@ -466,6 +466,9 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
                     <div className="text-xs text-muted-foreground">
                       {formatDay(w.date)} · {w.category} · {w.durationMin} min
                       {w.distanceKm ? ` · ${w.distanceKm} km` : ""}
+                      {w.distanceKm && w.durationMin && /Running|Walking/.test(w.category) ? ` · ${formatPace(w.durationMin / w.distanceKm)}` : ""}
+                      {w.runStyle && w.runStyle !== "steady" ? ` · ${w.runStyle === "run-walk" ? "run and walk" : w.runStyle === "race" ? "race" : "intervals"}` : ""}
+                      {w.setting === "treadmill" ? ` · treadmill${w.inclinePct ? ` at ${w.inclinePct}%` : ""}` : w.climbM ? ` · ${w.climbM} m climb` : ""}
                       {w.floors ? ` · ${w.floors} floors` : ""}
                       {w.kcalBurned ? ` · ${w.kcalBurned} kcal` : ""}
                       {w.exercises.length ? ` · ${((n) => `${n} ${n === 1 ? "set" : "sets"}`)(w.exercises.reduce((s, e) => s + e.sets.length, 0))}` : ""}
