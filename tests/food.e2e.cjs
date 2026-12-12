@@ -262,14 +262,24 @@ const product = (code, name, brand, kcal) => ({ code, product_name: name, brands
   await p.getByRole("button", { name: "Add to lunch" }).click();
   await p.getByPlaceholder(/Search foods/).fill("espresso martini");
   await p.getByRole("button", { name: /^Espresso martini/ }).first().click();
-  await p.getByRole("radio", { name: /^Extra shot/ }).click();
+  await p.getByRole("radio", { name: /^Triple/ }).click();
   await p.getByRole("button", { name: /^Add/ }).last().click();
   await p.waitForTimeout(300);
   const drinks = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).foods.filter((x) => /^Gin and slimline|^Espresso martini/.test(x.name)).map((x) => ({ n: x.name, k: x.kcal, u: x.alcoholUnits })));
   const gin = drinks.find((d) => d.n === "Gin and slimline tonic, double");
-  const em = drinks.find((d) => d.n === "Espresso martini, extra shot");
+  const em = drinks.find((d) => d.n === "Espresso martini, triple");
   const okDrinks = gin && gin.k === 113 && Math.abs(gin.u - 2) < 0.1 && em && em.u > 3;
   console.log(okDrinks ? "PASS spirit measure and mixer, cocktail extra shot" : `FAIL spirit measure and mixer, cocktail extra shot (${JSON.stringify(drinks)})`);
+  // Bloody Mary with no vodka is logged as a Virgin Mary, with no alcohol.
+  await p.getByRole("button", { name: "Add to lunch" }).click();
+  await p.getByPlaceholder(/Search foods/).fill("bloody mary");
+  await p.getByRole("button", { name: /^Bloody Mary/ }).first().click();
+  await p.getByRole("radio", { name: /^None/ }).click();
+  await p.getByRole("button", { name: /^Add/ }).last().click();
+  await p.waitForTimeout(300);
+  const vm = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).foods.find((x) => x.name === "Virgin Mary"));
+  console.log(vm && !vm.alcoholUnits && vm.kcal < 40 ? "PASS Bloody Mary with no vodka logs as a Virgin Mary" : `FAIL Bloody Mary with no vodka logs as a Virgin Mary (${JSON.stringify(vm)})`);
+  if (!(vm && !vm.alcoholUnits && vm.kcal < 40)) process.exitCode = 1;
   if (!okDrinks) process.exitCode = 1;
   // Cheese board: tick cheeses and crackers, logged as one plate.
   await p.getByRole("button", { name: "Add to lunch" }).click();

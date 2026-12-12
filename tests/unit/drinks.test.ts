@@ -36,3 +36,23 @@ test("an extra shot adds 25 ml of spirit: 56 kcal and a unit", () => {
   const units = (ml: number, abv: number) => (ml * abv) / 1000;
   assert.ok(Math.abs(units(r.ml, r.abv) - units(110, 24) - 1) < 0.02);
 });
+
+test("Bloody Mary: none is a Virgin Mary with no alcohol, single and triple either side of the usual double", async () => {
+  const { shotOptions } = await import("../../src/app/drinks");
+  const o = shotOptions("Bloody Mary");
+  assert.deepEqual(o.map((x) => x.label), ["None", "Single", "Double", "Triple"]);
+  assert.equal(o[0].name, "Virgin Mary");
+  // A 210 ml Bloody Mary of about 132 kcal with 50 ml of vodka at about 9% ABV.
+  const none = withShots({ kcal: 132, protein: 1, carbs: 5, fat: 0, fibre: 1 }, 210, 9.5, -2);
+  assert.equal(none.abv, 0);
+  assert.equal(none.ml, 160);
+  assert.ok(none.n.kcal > 10 && none.n.kcal < 30, String(none.n.kcal));
+  assert.deepEqual(shotOptions("Cosmopolitan").map((x) => x.label), ["As made", "Extra shot", "Two extra shots"]);
+  assert.ok(!shotOptions("Margarita").some((x) => x.label === "None"), "triple sec stays, so no alcohol-free option");
+});
+
+test("Virgin Mary is in search", async () => {
+  const { searchFoods } = await import("../../src/app/cofid");
+  const { FOOD_DB } = await import("../../src/app/foods");
+  assert.equal(searchFoods(FOOD_DB, "virgin mary")[0].name, "Virgin Mary");
+});

@@ -20,7 +20,7 @@ import { Choice, Field, NumField } from "./Field";
 import { Estimate } from "./Section";
 import { unitsFromOff } from "../offUnits";
 import { cooked, lastVegCook, rememberVegCook, VEG_COOK, vegCookingFor, type VegCook } from "../vegCooking";
-import { COCKTAIL_SPIRIT, MEASURES, MIXER_AMOUNTS, MIXERS, parseSpirit, rememberedSpirit, rememberSpirit, spiritDrink, spiritName, SPIRITS, withShots, type SpiritChoice } from "../drinks";
+import { COCKTAIL_SPIRIT, shotOptions, MEASURES, MIXER_AMOUNTS, MIXERS, parseSpirit, rememberedSpirit, rememberSpirit, spiritDrink, spiritName, SPIRITS, withShots, type SpiritChoice } from "../drinks";
 import { batchOf, bowlParts, BUILDS, buildFor, INGREDIENTS, partsOf, piecesFrom, remember, startingPoint, toCustomFood, type Amounts, type Build, type Part } from "../homemade";
 import { amountsFor, companionFor, companionFood, lastChoice, rememberChoice, switchOption, type CompanionChoice } from "../companions";
 import { amountOf, collapse, coveredBy, currentUnitsFor, refreshUnits, restyle, STYLE_LABELS, styleable, styledName, switchTo, variantsFor, type Option, type Style } from "../variants";
@@ -587,30 +587,21 @@ function SpiritPicker({ pending, setPending }: { pending: Pending; setPending: (
   );
 }
 
-/** Cocktails: as listed, or with one or two extra shots. */
+/** Cocktails: how much spirit, from none (a Virgin Mary) to a triple, or extra shots on the recipe. */
 function ShotsPicker({ pending, setPending }: { pending: Pending; setPending: (p: Pending) => void }) {
   const original = pending.shots ?? { extra: 0, base: pending.base, per: pending.per, units: pending.units, abv: pending.abv ?? 0, name: pending.name };
-  const spirit = COCKTAIL_SPIRIT[original.name];
+  const info = COCKTAIL_SPIRIT[original.name];
   const drinkUnit = original.units.find((u) => u.name === "drink");
-  if (!spirit || !drinkUnit || pending.baseUnit !== "ml") return null;
+  if (!info || !drinkUnit || pending.baseUnit !== "ml") return null;
+  const options = shotOptions(original.name);
   const set = (extra: number) => {
     if (extra === 0) return setPending({ ...pending, name: original.name, base: original.base, per: original.per, units: original.units, unitIdx: original.units.indexOf(drinkUnit), abv: original.abv, shots: undefined });
     const one = scaleNutrients(original.base, drinkUnit.g / original.per);
     const r = withShots(one, drinkUnit.g, original.abv, extra);
-    setPending({ ...pending, name: `${original.name}, ${extra === 1 ? "extra shot" : "two extra shots"}`, base: r.n, per: r.ml, units: [{ name: "drink", plural: "drinks", g: r.ml }], unitIdx: 0, abv: r.abv, shots: { ...original, extra } });
+    const name = options.find((o) => o.extra === extra)?.name ?? original.name;
+    setPending({ ...pending, name, base: r.n, per: r.ml, units: [{ name: "drink", plural: "drinks", g: r.ml }], unitIdx: 0, abv: r.abv, shots: { ...original, extra } });
   };
-  return (
-    <Chips
-      label="How strong?"
-      value={pending.shots?.extra ?? 0}
-      options={[
-        { value: 0, label: "As made" },
-        { value: 1, label: "Extra shot", hint: `+25 ml ${spirit.toLowerCase()}` },
-        { value: 2, label: "Two extra shots" },
-      ]}
-      onChange={set}
-    />
-  );
+  return <Chips label={`How much ${info.spirits ? "spirit" : info.spirit.toLowerCase()}?`} value={pending.shots?.extra ?? 0} options={options.map((o) => ({ value: o.extra, label: o.label, hint: o.hint }))} onChange={set} />;
 }
 
 /** Cooked vegetables: steamed, with butter, in oil or with bacon, each at the amount it would log. */

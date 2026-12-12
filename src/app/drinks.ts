@@ -116,21 +116,47 @@ export function rememberSpirit(c: SpiritChoice) {
   }
 }
 
-/** Cocktails and the spirit an extra shot adds. */
-export const COCKTAIL_SPIRIT: Record<string, Spirit> = {
-  Mojito: "Rum",
-  Margarita: "Tequila",
-  Cosmopolitan: "Vodka",
-  "Espresso martini": "Vodka",
-  "Bloody Mary": "Vodka",
-  "Long Island iced tea": "Vodka",
+/**
+ * Cocktails: the spirit an extra shot adds, how much the recipe holds (scripts/mixed-drinks.json),
+ * and the alcohol-free version where the spirit is the only alcohol in it.
+ */
+export const COCKTAIL_SPIRIT: Record<string, { spirit: Spirit; ml: number; virgin?: string; spirits?: boolean }> = {
+  Mojito: { spirit: "Rum", ml: 50, virgin: "Virgin mojito" },
+  Margarita: { spirit: "Tequila", ml: 50 },
+  Cosmopolitan: { spirit: "Vodka", ml: 40 },
+  "Espresso martini": { spirit: "Vodka", ml: 50 },
+  "Bloody Mary": { spirit: "Vodka", ml: 50, virgin: "Virgin Mary" },
+  // Five spirits, 15 ml each.
+  "Long Island iced tea": { spirit: "Vodka", ml: 75, spirits: true },
 };
+
+/** The strength choices for a cocktail: shots added (or taken away) from the recipe, with names. */
+export function shotOptions(name: string): { extra: number; label: string; hint: string; name: string }[] {
+  const c = COCKTAIL_SPIRIT[name];
+  if (!c) return [];
+  const what = c.spirits ? "spirits" : c.spirit.toLowerCase();
+  if (c.ml === 50) {
+    return [
+      ...(c.virgin ? [{ extra: -2, label: "None", hint: c.virgin, name: c.virgin }] : []),
+      { extra: -1, label: "Single", hint: "25 ml", name: `${name}, single` },
+      { extra: 0, label: "Double", hint: `50 ml, the usual`, name },
+      { extra: 1, label: "Triple", hint: `75 ml`, name: `${name}, triple` },
+    ];
+  }
+  return [
+    { extra: 0, label: "As made", hint: `${c.ml} ml ${what}`, name },
+    { extra: 1, label: "Extra shot", hint: `${c.ml + SHOT_ML} ml`, name: `${name}, extra shot` },
+    { extra: 2, label: "Two extra shots", hint: `${c.ml + 2 * SHOT_ML} ml`, name: `${name}, two extra shots` },
+  ];
+}
 
 export const SHOT_ML = 25;
 
-/** Adds extra 25 ml shots of spirit to a drink: nutrients for the new volume and its strength. */
+/** Adds (or, negative, takes away) 25 ml shots of spirit: nutrients for the new volume and its strength. */
 export function withShots(n: Nutrients, ml: number, abv: number, extra: number): { n: Nutrients; ml: number; abv: number } {
   const add = extra * SHOT_ML;
   const total = ml + add;
-  return { n: { ...n, kcal: Math.round(n.kcal + add * SPIRIT_KCAL) }, ml: total, abv: Math.round(((abv * ml + SPIRIT_ABV * add) / total) * 10) / 10 };
+  // Taking shots away (a single, or none) can't take out more alcohol than there was.
+  const strength = Math.max(0, Math.round(((abv * ml + SPIRIT_ABV * add) / total) * 10) / 10);
+  return { n: { ...n, kcal: Math.max(0, Math.round(n.kcal + add * SPIRIT_KCAL)) }, ml: total, abv: strength < 0.5 ? 0 : strength };
 }

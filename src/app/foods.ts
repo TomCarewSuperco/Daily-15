@@ -559,6 +559,8 @@ const BASE: FoodItem[] = [
   food("Alcohol-free gin and tonic", "ml", 19, 0, 4.6, 0, 0, [u("drink", 200)]),
   food("Alcohol-free gin and slimline tonic", "ml", 1, 0, 0.2, 0, 0, [u("drink", 200)]),
   food("Virgin mojito", "ml", 30, 0, 7.5, 0, 0, [u("glass", 250)]),
+  // Tomato juice with lemon, Worcestershire sauce and celery salt: a Bloody Mary without the vodka.
+  food("Virgin Mary", "ml", 14, 0.7, 3, 0, 0.5, [u("drink", 160)]),
   food("Ginger beer", "ml", 40, 0, 10, 0, 0, [u("can", 330)]),
   food("Elderflower pressé", "ml", 30, 0, 7.5, 0, 0, [u("bottle", 275)]),
   // Lager: typical UK label values. CoFID 2021 lists no carbohydrate for lager, which puts it
@@ -1011,6 +1013,7 @@ const EXTRA: Record<string, Extra> = {
   "Alcohol-free gin and tonic": [0, 4.6, 0.01, null],
   "Alcohol-free gin and slimline tonic": [0, 0.2, 0.01, null],
   "Virgin mojito": [0, 7, 0.01, null],
+  "Virgin Mary": [0, 2.8, 0.6, null],
   "Ginger beer": [0, 9.8, 0.02, null],
   "Elderflower pressé": [0, 7, 0.01, null],
   "White wine": [0, 1, 0, null, 12.5],
