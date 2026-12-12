@@ -286,9 +286,25 @@ export const DEFAULT_REMINDERS: Reminder[] = [
   { type: "food", enabled: false, time: "20:00" },
   { type: "steps", enabled: false, time: "18:00" },
   { type: "water", enabled: false, time: "12:00" },
-  { type: "weigh-in", enabled: false, time: "07:00", weekday: 1 },
+  // Three mornings a week gives a reliable trend without daily ups and downs.
+  { type: "weigh-in", enabled: false, time: "07:00", days: [1, 3, 5] },
   { type: "weekly-review", enabled: true, time: "19:00", weekday: 0 },
+  // Waist and other measurements move slowly: once a month is enough.
+  { type: "measure", enabled: false, time: "08:00", monthDay: 1 },
 ];
+
+/** Reminders as stored, plus any added since the user's state was created, in the default order. */
+export function allReminders(saved: Reminder[]): Reminder[] {
+  return DEFAULT_REMINDERS.map((d) => saved.find((r) => r.type === d.type) ?? d);
+}
+
+/** Whether a reminder is due on this date. */
+export function reminderDueOn(r: Reminder, date: Date): boolean {
+  if (r.monthDay !== undefined) return date.getDate() === r.monthDay;
+  if (r.days) return r.days.includes(date.getDay());
+  if (r.weekday !== undefined) return date.getDay() === r.weekday;
+  return true;
+}
 
 export const REMINDER_LABELS: Record<Reminder["type"], string> = {
   workout: "Daily workout",
@@ -297,6 +313,7 @@ export const REMINDER_LABELS: Record<Reminder["type"], string> = {
   water: "Water",
   "weigh-in": "Weigh-in",
   "weekly-review": "Weekly review",
+  measure: "Measurements",
 };
 
 export const REMINDER_MESSAGES: Record<Reminder["type"], string> = {
@@ -304,6 +321,7 @@ export const REMINDER_MESSAGES: Record<Reminder["type"], string> = {
   food: "A minute to log today's food. Rough is fine: nobody's marking it.",
   steps: "A ten-minute walk now is about 1,000 steps, and a change of scene.",
   water: "Time for a glass of water. Tea counts too.",
-  "weigh-in": "Weigh-in day. Same time, same conditions.",
+  "weigh-in": "Weigh-in: first thing, after the loo, before breakfast. The trend matters, not today's number.",
   "weekly-review": "Your weekly review is ready. It starts with what went well.",
+  measure: "Measurement day. Waist first, at the same spot as last time: two minutes with a tape.",
 };

@@ -292,7 +292,7 @@ export interface ProgressPhoto {
   dataUrl: string;
 }
 
-export type ReminderType = "workout" | "food" | "steps" | "water" | "weigh-in" | "weekly-review";
+export type ReminderType = "workout" | "food" | "steps" | "water" | "weigh-in" | "weekly-review" | "measure";
 
 export interface Reminder {
   type: ReminderType;
@@ -300,6 +300,10 @@ export interface Reminder {
   time: string;
   /** 0 = Sunday. Used by weekly reminders only. */
   weekday?: number;
+  /** Weigh-in: several days a week (0 = Sunday), in place of `weekday`. */
+  days?: number[];
+  /** Monthly reminders: the day of the month. */
+  monthDay?: number;
 }
 
 export interface AppState {

@@ -123,6 +123,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
 
   useEffect(() => {
     if (intent === "weekly-report") setTimeout(() => reportRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+    if (intent === "measure") setMeasureOpen(true);
     if (intent) clearIntent();
   }, [intent, clearIntent]);
 

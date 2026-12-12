@@ -19,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { ACTIVITY_LABELS, GOAL_LABELS, latestWeight, startWeight, limitsFor, todayKey } from "../calc";
 import { energyBalance, targetsFor } from "../energy";
-import { REMINDER_LABELS } from "../data";
+import { REMINDER_LABELS, allReminders } from "../data";
 import { Choice, Field, NumField } from "../components/Field";
 import { Card, CardHeading } from "../components/Section";
 import { useAuth } from "../cloud/AuthProvider";
@@ -35,7 +35,7 @@ import { legalUrl } from "../legal";
 import { PREGNANCY_MODE_ENABLED } from "../pregnancy";
 import { PreviewBadge } from "../components/PregnancyCard";
 import { clearStorage, emptyState, useDaily15 } from "../store";
-import type { ActivityLevel, AppState, Experience, FocusGoal, Goal, Profile, Targets } from "../types";
+import type { ActivityLevel, AppState, Experience, FocusGoal, Goal, Profile, Reminder, Targets } from "../types";
 
 const FOCUS: { value: FocusGoal; label: string; detail: string }[] = [
   { value: "cholesterol", label: "Lower cholesterol", detail: "Keep saturated fat under your daily limit, eat more fibre, swap to unsaturated fats." },
@@ -48,6 +48,7 @@ const FOCUS: { value: FocusGoal; label: string; detail: string }[] = [
 ];
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
 
 export function ProfileTab() {
   const { state, update, replace, sync } = useDaily15();
@@ -143,7 +144,7 @@ export function ProfileTab() {
     if (isNative) {
       const ok = await requestNotificationPermission();
       setNotifPerm(ok ? "granted" : "denied");
-      if (ok) await scheduleReminders(state.reminders, (r) => reminderBody(state, r));
+      if (ok) await scheduleReminders(allReminders(state.reminders), (r) => reminderBody(state, r));
       return;
     }
     if (typeof Notification === "undefined") return;
@@ -305,19 +306,40 @@ export function ProfileTab() {
           <Input className="mt-2" maxLength={60} value={p.anchor.text} onChange={(e) => update((s) => withAnchor(s, { ...p.anchor!, text: e.target.value }))} aria-label="When you'll do your 15, in your own words" />
         )}
         <ul className="mt-3 divide-y">
-          {state.reminders.map((r, i) => (
-            <li key={r.type} className="flex items-center gap-3 py-2">
-              <Switch checked={r.enabled} onCheckedChange={(v) => update((s) => ({ ...s, reminders: s.reminders.map((x, j) => (j === i ? { ...x, enabled: v } : x)) }))} aria-label={`${REMINDER_LABELS[r.type]} reminder`} />
-              <span className="flex-1 text-sm">{REMINDER_LABELS[r.type]}</span>
-              {r.weekday !== undefined && (
-                <Select value={String(r.weekday)} onValueChange={(v) => update((s) => ({ ...s, reminders: s.reminders.map((x, j) => (j === i ? { ...x, weekday: Number(v) } : x)) }))}>
-                  <SelectTrigger className="h-8 w-[5.5rem] text-xs"><SelectValue /></SelectTrigger>
-                  <SelectContent>{WEEKDAYS.map((d, k) => <SelectItem key={d} value={String(k)}>{d.slice(0, 3)}</SelectItem>)}</SelectContent>
-                </Select>
-              )}
-              <Input type="time" className="h-8 w-[6.5rem] text-xs" value={r.time} onChange={(e) => update((s) => ({ ...s, reminders: s.reminders.map((x, j) => (j === i ? { ...x, time: e.target.value } : x)) }))} />
-            </li>
-          ))}
+          {allReminders(state.reminders).map((r) => {
+            const set = (patch: Partial<Reminder>) => update((s) => ({ ...s, reminders: allReminders(s.reminders).map((x) => (x.type === r.type ? { ...x, ...patch } : x)) }));
+            // Weigh-in: every day, three mornings, or one day a week.
+            const freq = r.days ? (r.days.length === 7 ? "daily" : "three") : r.weekday !== undefined ? String(r.weekday) : "three";
+            return (
+              <li key={r.type} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                <Switch checked={r.enabled} onCheckedChange={(v) => set({ enabled: v })} aria-label={`${REMINDER_LABELS[r.type]} reminder`} />
+                <span className="flex-1 text-sm">{REMINDER_LABELS[r.type]}</span>
+                {r.type === "weigh-in" ? (
+                  <Select value={freq} onValueChange={(v) => set(v === "daily" ? { days: [0, 1, 2, 3, 4, 5, 6], weekday: undefined } : v === "three" ? { days: [1, 3, 5], weekday: undefined } : { days: undefined, weekday: Number(v) })}>
+                    <SelectTrigger className="h-8 w-[8rem] text-xs" aria-label="How often"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="daily">Every day</SelectItem>
+                      <SelectItem value="three">Mon, Wed, Fri</SelectItem>
+                      {WEEKDAYS.map((d, k) => <SelectItem key={d} value={String(k)}>{`${d}s`}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                ) : r.monthDay !== undefined ? (
+                  <Select value={String(r.monthDay)} onValueChange={(v) => set({ monthDay: Number(v) })}>
+                    <SelectTrigger className="h-8 w-[8rem] text-xs" aria-label="Day of the month"><SelectValue /></SelectTrigger>
+                    <SelectContent>{Array.from({ length: 28 }, (_, k) => k + 1).map((d) => <SelectItem key={d} value={String(d)}>{`Monthly, ${ordinal(d)}`}</SelectItem>)}</SelectContent>
+                  </Select>
+                ) : (
+                  r.weekday !== undefined && (
+                    <Select value={String(r.weekday)} onValueChange={(v) => set({ weekday: Number(v) })}>
+                      <SelectTrigger className="h-8 w-[5.5rem] text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>{WEEKDAYS.map((d, k) => <SelectItem key={d} value={String(k)}>{d.slice(0, 3)}</SelectItem>)}</SelectContent>
+                    </Select>
+                  )
+                )}
+                <Input type="time" className="h-8 w-[6.5rem] text-xs" value={r.time} onChange={(e) => set({ time: e.target.value })} />
+              </li>
+            );
+          })}
         </ul>
         {notifPerm === "default" && (
           <Button variant="outline" size="sm" className="mt-2 w-full" onClick={askNotifications}>Allow notifications</Button>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dumbbell, Footprints, GlassWater, Moon, Play, Plus, Scale, Utensils } from "lucide-react";
+import { Dumbbell, Footprints, GlassWater, Moon, Play, Plus, Ruler, Scale, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   streakInfo,
@@ -18,6 +18,7 @@ import {
   activeMinutesBreakdown,
 } from "../calc";
 import { StepsDialog, WeightDialog } from "../components/QuickLog";
+import { programmeStart } from "../review";
 import { Bar, Ring } from "../components/Ring";
 import { Card, CardHeading, Estimate } from "../components/Section";
 import type { Navigate } from "../nav";
@@ -64,6 +65,12 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
   const todayMode = routine?.mode ?? modeFor(suggestion.kind, false);
   const todayRoutine = buildRoutine(state.routine, todayMode, settingsOf(state));
   const kindLabel = todayMode === "standard" ? "" : `${MODE_INFO[todayMode].label}: `;
+  const daysAgo = (d: string) => Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${d}T12:00:00`).getTime()) / 86400000);
+  const lastWeighIn = state.weights.map((w) => w.date).sort().pop();
+  const sinceWeighIn = lastWeighIn ? daysAgo(lastWeighIn) : null;
+  const lastWaist = state.measurements.filter((m) => m.waistCm).map((m) => m.date).sort().pop();
+  const begun = programmeStart(state);
+  const measureDue: number | "never" | null = lastWaist ? (daysAgo(lastWaist) >= 28 ? daysAgo(lastWaist) : null) : begun && daysAgo(begun) >= 14 ? "never" : null;
   const toGo = weight !== null ? Math.round(Math.abs(weight - p.targetWeightKg) * 10) / 10 : null;
   const water = state.water[view] ?? 0;
   const advice = restAdvice(state);
@@ -389,13 +396,27 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
         </div>
       </Card>
 
+      {/* Measurements: monthly, so easy to forget. Shown from four weeks after the last waist, or two weeks in. */}
+      {!stage && measureDue && (
+        <Card className="flex items-center gap-3">
+          <Ruler className="h-5 w-5 shrink-0 text-primary" />
+          <div className="flex-1 text-sm">
+            <p className="font-medium">{measureDue === "never" ? "Take your first measurements" : "Measurement day"}</p>
+            <p className="text-xs text-muted-foreground">{measureDue === "never" ? "Your waist shows fat loss that the scales can hide. Two minutes with a tape." : `Last measured ${measureDue} days ago. Your waist shows fat loss that the scales can hide.`}</p>
+          </div>
+          <Button size="sm" variant="outline" onClick={() => onNavigate("progress", "measure")}>Measure</Button>
+        </Card>
+      )}
+
       {/* Weight and workouts */}
       <div className="grid grid-cols-2 gap-3">
         <button className="rounded-2xl border bg-card p-3 text-left" onClick={() => setWeightOpen(true)}>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Scale className="h-3.5 w-3.5" />Weight</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums">{weight !== null ? `${weight.toFixed(1)}` : "—"}<span className="text-sm font-normal text-muted-foreground"> kg</span></div>
           <div className="mt-0.5 text-xs text-muted-foreground">
-            {change !== null && change !== 0 ? `${change > 0 ? "+" : "−"}${Math.abs(change).toFixed(1)} kg since start` : "Tap to weigh in"}
+            {sinceWeighIn !== null && sinceWeighIn >= 4
+              ? `Last weighed ${sinceWeighIn} days ago`
+              : change !== null && change !== 0 ? `${change > 0 ? "+" : "−"}${Math.abs(change).toFixed(1)} kg since start` : "Tap to weigh in"}
           </div>
           {!stage && toGo !== null && toGo > 0 && <div className="text-xs text-muted-foreground">{toGo.toFixed(1)} kg to target</div>}
         </button>
