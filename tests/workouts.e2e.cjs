@@ -15,7 +15,7 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   await p.getByRole("navigation").getByRole("button", { name: "Workouts", exact: true }).click();
   // Cardio from the top of the page: Run opens the form as a run, and it saves as one.
   await p.getByRole("button", { name: "Run", exact: true }).click();
-  await p.getByRole("dialog").getByRole("spinbutton").nth(1).fill("5");
+  await p.getByRole("dialog").getByRole("spinbutton", { name: "Distance" }).fill("5");
   await p.getByRole("dialog").getByRole("button", { name: /^Save/ }).last().click();
   await p.waitForTimeout(300);
   const run = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).workouts.find((w) => w.category === "Running"));
