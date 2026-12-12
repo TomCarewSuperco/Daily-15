@@ -92,7 +92,7 @@ const BASE: FoodItem[] = [
   food("Bagel, plain", "g", 260, 10, 50, 1.6, 2.5, [u("bagel", 85)]),
   food("Crumpet", "g", 180, 6, 37, 0.7, 2, [u("crumpet", 55)]),
   // Not in CoFID 2021: typical UK supermarket label values.
-  food("Pain au chocolat", "g", 414, 7.8, 44, 22, 2.4, [u("pain au chocolat", 60, "pains au chocolat"), u("mini", 25, "minis")]),
+  food("Pain au chocolat", "g", 414, 7.8, 44, 22, 2.4, [u("pain au chocolat", 60, "pains au chocolat"), u("mini pain au chocolat", 25, "mini pains au chocolat")]),
   food("Pain aux raisins", "g", 300, 6, 44, 11, 2, [u("pastry", 100, "pastries")]),
   food("Cinnamon swirl", "g", 380, 6.5, 45, 19, 2, [u("swirl", 90)]),
   food("Tortilla wrap", "g", 300, 8.5, 50, 7, 3, [u("wrap", 62)]),

@@ -14,6 +14,7 @@ import { CUISINES, MEALS_OUT, SIZES, type EatingOutMeal } from "../eatingOut";
 import { PLATES, SHARES, shareOf, type ShareId, type TableDish } from "../sharedPlates";
 import { flagsForFood, lifeStageOf } from "../pregnancy";
 import type { CustomFood, FiveADayKind, FoodEntry, Meal, Nutrients } from "../types";
+import { unitChipLabels } from "../unitLabels";
 import { cameraAvailable, lookupBarcode, scanWithCamera, searchProducts, type OffProduct } from "./barcode";
 import { Choice, Field, NumField } from "./Field";
 import { Estimate } from "./Section";
@@ -475,7 +476,7 @@ export function PortionPicker({ pending, setPending }: { pending: Pending; setPe
                 onClick={() => chooseUnit(row.i)}
                 className={`rounded-full border px-3 py-1.5 text-sm ${pending.unitIdx === row.i ? "border-foreground bg-foreground text-background" : "bg-card"}`}
               >
-                {pending.units[row.i].name}
+                {unitChipLabels(pending.name, pending.units.map((x) => x.name))[row.i]}
                 {pending.baseUnit !== "serving" && <span className="opacity-60"> {pending.units[row.i].g} {pending.baseUnit}</span>}
               </button>
             ),
