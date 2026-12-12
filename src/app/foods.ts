@@ -465,6 +465,17 @@ const BASE: FoodItem[] = [
   food("Fish cake, baked", "g", 190, 9, 20, 8, 1.3, [u("fish cake", 90)]),
   food("Hash brown, baked", "g", 200, 2, 25, 10, 2.5, [u("hash brown", 45)]),
   food("Teacake, toasted", "g", 300, 8, 52, 6, 2.5, [u("teacake", 70)]),
+  // Cakes (CoFID 2021, or typical labels where marked). A café slice is about half as big again as a home one.
+  food("Chocolate cake", "g", 413, 4.5, 48.6, 23.7, 2.9, [u("slice", 75), u("café slice", 120)]),
+  food("Victoria sponge", "g", 390, 4, 53, 18, 1, [u("slice", 70), u("café slice", 110)]), // typical label
+  food("Carrot cake", "g", 374, 4.2, 46.8, 20.2, 1.9, [u("slice", 90), u("café slice", 140)]),
+  food("Lemon drizzle cake", "g", 380, 4.5, 52, 17, 0.8, [u("slice", 65), u("café slice", 100)]), // typical label
+  food("Coffee and walnut cake", "g", 420, 5, 48, 23, 1.2, [u("slice", 80), u("café slice", 120)]), // typical label
+  food("Fruit cake", "g", 334, 4.5, 55.2, 12.1, 3, [u("slice", 70)]),
+  food("Chocolate brownie", "g", 506, 6.2, 54.3, 30.8, 1.7, [u("brownie", 60), u("small square", 30)]),
+  food("Cheesecake", "g", 325, 6.2, 25.4, 22.8, 0.6, [u("slice", 100)]),
+  food("Muffin, chocolate", "g", 436, 5.5, 49.5, 25.4, 1, [u("muffin", 110), u("mini muffin", 25)]),
+  food("Muffin, blueberry", "g", 375, 5, 47.8, 19.5, 1.8, [u("muffin", 110), u("mini muffin", 25)]),
   // Crackers and savoury biscuits (CoFID 2021, or typical labels where marked).
   food("Cream crackers", "g", 445, 8.9, 69.7, 16.4, 3.9, [u("cracker", 8)]),
   food("Oatcakes", "g", 453, 9.3, 62.8, 20, 9.4, [u("oatcake", 10)]),
@@ -897,6 +908,16 @@ const EXTRA: Record<string, Extra> = {
   "Fish cake, baked": [0.8, 1, 0.8],
   "Hash brown, baked": [1, 0.5, 0.7],
   "Teacake, toasted": [2, 16, 0.8],
+  "Chocolate cake": [9.5, 36.6, 0.65],
+  "Victoria sponge": [7, 35, 0.5],
+  "Carrot cake": [5.1, 34.5, 0.55],
+  "Lemon drizzle cake": [6.5, 35, 0.4],
+  "Coffee and walnut cake": [8, 34, 0.4],
+  "Fruit cake": [4.6, 39.6, 0.48],
+  "Chocolate brownie": [16.4, 46.1, 0.47],
+  "Cheesecake": [13.2, 15.5, 0.67],
+  "Muffin, chocolate": [4.8, 30.9, 0.99],
+  "Muffin, blueberry": [2.4, 27.7, 0.62],
   "Millionaire's shortbread": [14, 40, 0.4],
   "Panna cotta": [10, 18, 0.1],
   "Creme brulee": [13, 21, 0.1],

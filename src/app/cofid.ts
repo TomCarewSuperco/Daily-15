@@ -791,6 +791,8 @@ function rank(foods: FoodItem[], words: string[], need: number, fuzzy = false): 
     if (/\bpepperoni\b/.test(name) && !/pepperoni|salami|pizza/.test(qtext)) score -= 10;
     if (/^(oat|soya|almond) milk/.test(name) && !/oat|soya|soy|almond|plant|vegan|dairy/.test(qtext)) score -= 3;
     if (/rice (cakes?|crackers?)/.test(name) && !/cake|cracker/.test(qtext)) score -= 10;
+    // 'cake' means a slice of cake: rice cakes and fish cakes only when asked for.
+    if (/\b(rice|fish) ?cakes?\b/.test(name) && /\bcakes?\b/.test(qtext) && !/rice|fish/.test(qtext)) score -= 10;
     // Restaurant sharing plates come after the plain food: 'pate' finds liver pâté first.
     if ((plateNames ??= new Set(PLATES.map((p) => fold(p.name)))).has(name) && !(words.length === 1 && forms(words[0]).some((x) => segment === x || segment === `${x}s`))) score -= 15;
     // The plain cooked staple ('White rice, cooked') before dishes that contain it.

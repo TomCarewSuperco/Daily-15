@@ -233,3 +233,10 @@ test("'zero' beers find the alcohol-free version, never the full-strength one", 
   assert.equal(top("coke zero")[0], "Diet cola");
   assert.equal(top("pepsi max")[0], "Diet cola");
 });
+
+test("cakes: 'chocolate cake' finds chocolate cake, and 'cake' puts cakes before rice cakes", () => {
+  assert.equal(searchFoods(FOOD_DB, "chocolate cake")[0].name, "Chocolate cake");
+  assert.equal(searchFoods(FOOD_DB, "victoria sponge")[0].name, "Victoria sponge");
+  assert.ok(!/rice|fish/i.test(searchFoods(FOOD_DB, "cake")[0].name));
+  assert.equal(searchFoods(FOOD_DB, "rice cake")[0].name, "Rice cakes");
+});

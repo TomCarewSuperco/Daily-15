@@ -310,7 +310,8 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
                     </ResultGroup>
                   )}
                   {!exact && brandedBlock}
-                  {q && dbRows.length > 0 && (
+                  {/* Common foods that only match some of the words ('chocolate' for 'chocolate cake') are hidden when another list matches them all. */}
+                  {q && dbRows.length > 0 && (!exact || dbResults.some((f) => matches(f.name))) && (
                     <ResultGroup title={exact ? "Common foods" : "Similar common foods"}>
                       {dbRows.map((r) => <ResultRow key={r.title ?? r.food.name} name={r.title ?? r.food.name} detail={r.detail ?? unitHint(r.food)} onClick={() => pickDb(r.food)} />)}
                     </ResultGroup>
