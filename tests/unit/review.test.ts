@@ -264,3 +264,20 @@ test("an even week has no big day", () => {
   const r = weeklyReview(make({ kgPerWeek: -0.6, kcal: 1900, calories: 2000 }), END);
   assert.ok(![...r.lessOf, r.tryThis].some((x) => x?.id === "big-day"));
 });
+
+test("losing fast while eating well under target: eat up to it, no target change", () => {
+  const s = make({ kgPerWeek: -1.5, kcal: 1500, calories: 2100 });
+  const r = weeklyReview(s, END);
+  assert.equal(r.status, "too-fast");
+  assert.equal(r.adjustment, null);
+  assert.match(r.headline, /averaging 1,500 kcal against your 2,100 target/);
+});
+
+test("one fast week after a steady one is treated as likely water, not a reason to change the target", () => {
+  const s = make({ kgPerWeek: 0 });
+  s.weights = s.weights.map((w) => (w.date > day(7) ? { ...w, kg: w.kg - 1.4 } : w));
+  const r = weeklyReview(s, END);
+  assert.equal(r.adjustment, null);
+  assert.notEqual(r.status, "too-fast");
+  assert.ok(r.notes.some((n) => /often water/.test(n)));
+});

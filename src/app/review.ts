@@ -317,7 +317,18 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
       weightNote = "Not enough weigh-ins to judge your weight trend yet.";
       notes.push("Weigh in at least three times a week, first thing in the morning, for a reliable trend.");
     } else if (losing) {
-      if (pct7 <= -1) {
+      // Too fast means over two weeks, not one: a single fast week is often water. Wording for review by a dietitian.
+      const fastTwoWeeks = pct14 !== null && pct14 / 2 <= -1;
+      if (pct7 <= -1 && !fastTwoWeeks) {
+        status = "on-track";
+        headline = `Trend weight down ${kg(change7!)} this week, faster than usual.`;
+        notes.push("One fast week is often water rather than fat. If it's as fast next week, the review will suggest eating a little more.");
+      } else if (pct7 <= -1 && enoughForTarget && avgKcal < t.calories - 150) {
+        // Losing fast because of eating under the target: the target is fine, the intake isn't reaching it.
+        status = "too-fast";
+        headline = `You lost ${kg(change7!)} on the trend line this week, while averaging ${fmt(avgKcal)} kcal against your ${fmt(t.calories)} target.`;
+        notes.push(`Eating up to your target, about ${fmt(t.calories - avgKcal)} kcal a day more, ideally as protein, should slow it to a steadier rate. The target itself doesn't need to change. If your logging misses things, the gap may be smaller than it looks.`);
+      } else if (pct7 <= -1) {
         status = "too-fast";
         headline = `You lost ${kg(change7!)} on the trend line this week. That's faster than is easy to sustain.`;
         if (!recentlyAdjusted) {
