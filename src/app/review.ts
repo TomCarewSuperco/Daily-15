@@ -123,17 +123,45 @@ export function bigDay(state: AppState, days: string[], targetKcal: number): { d
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
-function topContributors(state: AppState, days: string[], field: "kcal" | Extra, n = 3): string[] {
+/** A food name as it reads in a sentence: 'Beer, bitter' as 'bitter beer', 'Bolognese sauce (with meat), homemade (richer)' as 'bolognese sauce'. */
+export function readableFood(name: string): string {
+  const parts = name.replace(/\s*\([^)]*\)/g, "").trim().split(/,\s*/);
+  const [head, second] = parts;
+  const how = /homemade|retail|cooked|raw|grilled|roast|boiled|fried|baked|takeaway|average|bakery|packet|tinned|frozen|fresh|dried|drained/i;
+  const out = second && !head.includes(" ") && !second.includes(" ") && !how.test(second) ? `${second} ${head}` : head;
+  return out.toLowerCase();
+}
+
+function topContributors(state: AppState, days: string[], field: "kcal" | Extra, n = 3, foodOnly = false): string[] {
   const set = new Set(days);
   const byName = new Map<string, number>();
   for (const f of state.foods) {
     if (!set.has(f.date)) continue;
+    if (foodOnly && (f.alcoholUnits ?? 0) > 0) continue;
     const v = f[field];
     if (typeof v !== "number" || v <= 0) continue;
-    byName.set(f.name, (byName.get(f.name) ?? 0) + v);
+    const name = readableFood(f.name);
+    byName.set(name, (byName.get(name) ?? 0) + v);
   }
-  return [...byName.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([name]) => name.toLowerCase());
+  return [...byName.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([name]) => name);
 }
+
+const dow = (d: string) => new Date(`${d}T12:00:00`).getDay();
+/**
+ * Friday to Sunday against Monday to Thursday in one week. A run of bigger days is easy to miss when
+ * no single day stands out. Needs two logged days of each.
+ */
+export function weekendExcess(state: AppState, days: string[]): { extra: number; weekdayMean: number; weekend: { d: string; kcal: number }[] } | null {
+  const logged = days.map((d) => ({ d, kcal: sumNutrients(foodsOn(state, d)).kcal })).filter((x) => x.kcal > 0);
+  const weekday = logged.filter((x) => [1, 2, 3, 4].includes(dow(x.d)));
+  const weekend = logged.filter((x) => [5, 6, 0].includes(dow(x.d)));
+  if (weekday.length < 2 || weekend.length < 2) return null;
+  const weekdayMean = weekday.reduce((t2, x) => t2 + x.kcal, 0) / weekday.length;
+  const extra = weekend.reduce((t2, x) => t2 + Math.max(0, x.kcal - weekdayMean), 0);
+  return { extra, weekdayMean, weekend };
+}
+/** A big weekend: 1,200 kcal or more above the weekday pattern, with at least two of the days well above it. */
+const isBigWeekend = (w: ReturnType<typeof weekendExcess>) => !!w && w.extra >= 1200 && w.weekend.filter((x) => x.kcal >= w.weekdayMean + 300).length >= 2;
 
 /** Waist change between the latest measurement (in the last five weeks) and one three to six weeks before it. */
 export function waistChange(state: AppState, end: string): { cm: number; weeks: number } | null {
@@ -288,6 +316,8 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
   // Lead with what went well when the weight has nothing useful to say this week.
   let winLed = false;
   let weightNote: string | null = null;
+  // On track overall but one fast week: not described as a steady rate.
+  let fastWeek = false;
 
   const add = (to: ReviewPoint[], pt: Omit<ReviewPoint, "priority" | "focus"> & { priority: number; goals?: FocusGoal[] }) => {
     const isFocus = !!pt.goals?.some((g) => focus.has(g));
@@ -326,6 +356,7 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
       const fastTwoWeeks = pct14 !== null && pct14 / 2 <= -1;
       if (pct7 <= -1 && !fastTwoWeeks) {
         status = "on-track";
+        fastWeek = true;
         headline = `Trend weight down ${kg(change7!)} this week, faster than usual.`;
         notes.push("One fast week is often water rather than fat. If it's as fast next week, the review will suggest eating a little more.");
       } else if (pct7 <= -1 && enoughForTarget && avgKcal < t.calories - 150) {
@@ -549,14 +580,45 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
     const top = topContributors(state, foodDays, "kcal");
     add(lessOf, { id: "calories", priority: 55, text: `Calories: averaged ${fmt(avgKcal)} against ${fmt(t.calories)}`, action: "A smaller portion of one big-calorie food each day", detail: top.length ? `Most came from ${list(top)}. Smaller portions of one of these would close most of the gap.` : undefined });
   }
-  const big = enoughFood ? bigDay(state, basisDays, t.calories) : null;
+  const deficitNow = losing ? (measuredBurn?.used ?? maintenanceCalories(p, trendNow ?? p.startWeightKg)) - t.calories : 0;
+  const burnWords = measuredBurn ? "your log and weight trend say you burn" : "you're estimated to burn";
+  // A big weekend: several bigger days in a row, Friday to Sunday. Takes the place of the big-day and
+  // weekend points when they'd say the same thing. Wording for review by a dietitian.
+  const wk = enoughFood ? weekendExcess(state, basisDays) : null;
+  const bigWeekend = isBigWeekend(wk) ? wk! : null;
+  if (bigWeekend) {
+    const runs = [7, 14, 21].map((back) => isBigWeekend(weekendExcess(state, lastNDays(7, addDays(end, -back)))));
+    const running = runs.findIndex((x) => !x);
+    const inARow = (running === -1 ? 3 : running) + 1;
+    const cancelled = deficitNow >= 150 ? bigWeekend.extra / deficitNow : 0;
+    const wdays = bigWeekend.weekend.map((x) => x.d);
+    const top = topContributors(state, wdays, "kcal", 3, true);
+    const drinks = state.foods.filter((f) => wdays.includes(f.date) && (f.alcoholUnits ?? 0) > 0).reduce((t2, f) => t2 + f.kcal, 0);
+    const perDay = bigWeekend.weekend
+      .sort((a, b) => a.d.localeCompare(b.d))
+      .map((x) => `${formatDay(x.d, { weekday: "long" })} ${fmt(x.kcal)}`);
+    add(lessOf, {
+      id: "big-weekend",
+      priority: losing ? (inARow >= 2 || cancelled >= 3 ? 72 : 66) : 42,
+      text: `Weekend: ${fmt(bigWeekend.extra)} kcal above your weekdays${inARow >= 2 ? `, the ${inARow === 2 ? "second" : inARow === 3 ? "third" : "fourth"} weekend running` : ""}`,
+      action: "Pick one weekend occasion; keep the other meals weekday-sized",
+      detail:
+        `${list(perDay)}, against about ${fmt(bigWeekend.weekdayMean)} kcal on a weekday. ` +
+        (cancelled >= 0.5 ? `Your target is about ${fmt(deficitNow)} kcal a day under what ${burnWords}, so the weekend used up about ${daysWords(cancelled)} of the week's progress. ` : "") +
+        (top.length ? `Most of the food came from ${list(top)}${drinks >= 300 ? `, and ${fmt(drinks)} kcal came from drinks` : ""}. ` : "") +
+        "A good weekend doesn't have to be big all the way through. Pick the meal or night out that matters and keep the other weekend meals close to a weekday. A proper dinner before Friday drinks, and a planned, protein-rich breakfast on Saturday and Sunday, stop the grazing that fills the gaps. Decide on drinks in advance and alternate with water. One drink-free night breaks the run. Then Monday is a normal day, not a cut.",
+    });
+  }
+  const bigFound = enoughFood ? bigDay(state, basisDays, t.calories) : null;
+  // A big day inside a big weekend is covered by the weekend point.
+  const big = bigFound && !(bigWeekend && bigWeekend.weekend.some((x) => x.d === bigFound.d)) ? bigFound : null;
   if (big) {
     const dayName = formatDay(big.d, { weekday: "long" });
     const lastWeek = bigDay(state, lastNDays(7, addDays(end, -7)), t.calories);
     const again = lastWeek && formatDay(lastWeek.d, { weekday: "long" }) === dayName;
-    const deficit = losing ? (measuredBurn?.used ?? maintenanceCalories(p, trendNow ?? p.startWeightKg)) - t.calories : 0;
+    const deficit = deficitNow;
     const cancelled = deficit >= 150 ? big.over / deficit : 0;
-    const top = topContributors(state, [big.d], "kcal");
+    const top = topContributors(state, [big.d], "kcal", 3, true);
     const drinks = foodsOn(state, big.d).filter((f) => (f.alcoholUnits ?? 0) > 0).reduce((t2, f) => t2 + f.kcal, 0);
     add(lessOf, {
       id: "big-day",
@@ -565,11 +627,11 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
       action: `Plan ${dayName}: a normal breakfast and lunch, water between drinks`,
       detail:
         (cancelled >= 0.5 ? `Your target is about ${fmt(deficit)} kcal a day under what ${measuredBurn ? "your log and weight trend say you burn" : "you're estimated to burn"}, so that one day used up about ${daysWords(cancelled)} of the week's progress. ` : "") +
-        (top.length ? `Most came from ${list(top)}${drinks >= 300 ? `, with ${fmt(drinks)} kcal from drinks` : ""}. ` : "") +
+        (top.length ? `Most of the food came from ${list(top)}${drinks >= 300 ? `, and ${fmt(drinks)} kcal came from drinks` : ""}. ` : "") +
         "Big days are normal and worth keeping. What makes them smaller: a normal, protein-rich breakfast and lunch, because saving up means arriving hungry and eating more. Decide in advance what the occasion is for. Alternate drinks with water. Then go straight back to normal the next day. Cutting hard to make up for it tends to set up the next big day.",
     });
   }
-  if (!(big && isWeekend(big.d)) && weekend.length >= 1 && weekday.length >= 3 && mean(weekend) > mean(weekday) + 300) {
+  if (!bigWeekend && !(bigFound && isWeekend(bigFound.d)) && weekend.length >= 1 && weekday.length >= 3 && mean(weekend) > mean(weekday) + 300) {
     add(lessOf, { id: "weekend", priority: 45, text: `Weekend eating: ${fmt(mean(weekend) - mean(weekday))} kcal a day more than weekdays`, action: "Plan one weekend meal in advance", detail: "Plan one weekend meal in advance and keep the rest close to your weekday pattern." });
   }
   if (avgSat !== null && avgSat > limits.satFatG) {
@@ -641,7 +703,7 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
   // Specific, and against the person's own first week where possible. Most notable first.
   const ranked: [number, string][] = wins.map((w) => [100, w]);
   const win = (score: number, text: string) => ranked.push([score, text]);
-  if (status === "on-track" && losing) win(95, "Weight trending down at a steady rate.");
+  if (status === "on-track" && losing && !fastWeek) win(95, "Weight trending down at a steady rate.");
   if (goal.counted >= goal.target) win(66, `${fmt(goal.counted)} activity minutes, over the ${goal.target}-minute weekly goal.`);
   if (goal.strengthDays >= STRENGTH_DAYS && strengthSessions < 2) win(48, `Strength on ${goal.strengthDays} days.`);
   const kindsDone = (["strength", "pilates", "yoga", "recovery"] as const).filter((k) => mix[k]);

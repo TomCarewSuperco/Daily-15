@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addDays, suggestTargets, todayKey } from "../../src/app/calc";
-import { weeklyReview } from "../../src/app/review";
+import { readableFood, weeklyReview } from "../../src/app/review";
 import { emptyStateForTests as empty } from "./fixtures";
 import type { AppState, FocusGoal, FoodEntry } from "../../src/app/types";
 
@@ -280,4 +280,44 @@ test("one fast week after a steady one is treated as likely water, not a reason 
   assert.equal(r.adjustment, null);
   assert.notEqual(r.status, "too-fast");
   assert.ok(r.notes.some((n) => /often water/.test(n)));
+  assert.ok(!r.wins.some((w) => /steady rate/.test(w)), "a fast week isn't called steady");
+});
+
+/** Adds extra food to every Friday, Saturday and Sunday in the last `weeks` weeks. */
+function bigWeekends(s: AppState, weeks: number, extra = 900) {
+  for (let n = 0; n < weeks * 7; n++) {
+    if (![5, 6, 0].includes(new Date(`${day(n)}T12:00:00`).getDay())) continue;
+    s.foods.push({ id: `wk${++id}`, date: day(n), meal: "dinner", name: "Beer, bitter", portion: "3 pints", kcal: extra * 0.5, protein: 2, carbs: 40, fat: 0, fibre: 0, alcoholUnits: 6, estimated: false });
+    s.foods.push({ id: `wk${++id}`, date: day(n), meal: "dinner", name: "Bolognese sauce (with meat), homemade (richer)", portion: "1", kcal: extra * 0.5, protein: 30, carbs: 20, fat: 30, fibre: 3, estimated: false });
+  }
+}
+
+test("a big weekend across several days is one point, with the days and drinks named readably", () => {
+  const s = make({ kgPerWeek: -0.6, kcal: 1900, calories: 2000 });
+  bigWeekends(s, 1);
+  const r = weeklyReview(s, END);
+  const all = [...r.lessOf, r.tryThis].filter(Boolean);
+  const pt = all.find((x) => x!.id === "big-weekend");
+  assert.ok(pt, all.map((x) => x!.id).join(", "));
+  assert.match(pt!.text, /kcal above your weekdays/);
+  assert.match(pt!.detail!, /bolognese sauce/);
+  assert.ok(!/homemade|richer|\(/.test(pt!.detail!.split("Most of the food came from")[1].split(".")[0]), pt!.detail);
+  assert.match(pt!.detail!, /kcal came from drinks/);
+  assert.ok(!all.some((x) => x!.id === "big-day" || x!.id === "weekend"), "no repeat of the same point");
+});
+
+test("big weekends three weeks running are called a pattern", () => {
+  const s = make({ kgPerWeek: -0.6, kcal: 1900, calories: 2000, foodDays: 21 });
+  bigWeekends(s, 3);
+  const r = weeklyReview(s, END);
+  const pt = [...r.lessOf, r.tryThis].find((x) => x?.id === "big-weekend");
+  assert.match(pt!.text, /third weekend running/);
+});
+
+test("food names read naturally", () => {
+  assert.equal(readableFood("Beer, bitter"), "bitter beer");
+  assert.equal(readableFood("Wine, red"), "red wine");
+  assert.equal(readableFood("Bolognese sauce (with meat), homemade (richer)"), "bolognese sauce");
+  assert.equal(readableFood("Chicken breast, roast, skin on"), "chicken breast");
+  assert.equal(readableFood("Cake, chocolate fudge"), "cake");
 });
