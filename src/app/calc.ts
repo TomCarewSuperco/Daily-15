@@ -487,6 +487,14 @@ export function formatPace(minPerKm: number): string {
 
 /* ---------- Weekly report ---------- */
 
+export type GoalState = "met" | "close" | "missed" | "rest" | null;
+
+/**
+ * How many days a week each goal needs to be met to count as on track. Most days, not every day:
+ * the weekly average is what changes weight, and a rest day is part of training.
+ */
+export const WEEKLY_AIM = { calories: 5, protein: 5, active: 5, steps: 4 } as const;
+
 export interface WeeklyReport {
   start: string;
   end: string;
@@ -501,8 +509,8 @@ export interface WeeklyReport {
   weightChange: number | null;
   measurementChanges: { label: string; change: number }[];
   goalCompletion: number;
-  /** Each day's four goals: true met, false missed, null when there's nothing logged to judge it. */
-  goalDays: { date: string; active: boolean; steps: boolean | null; calories: boolean | null; protein: boolean | null }[];
+  /** Each day's four goals: met, close, missed, a planned rest day (activity only), or null with nothing logged to judge. */
+  goalDays: { date: string; active: GoalState; steps: GoalState; calories: GoalState; protein: GoalState }[];
   activeDays: number;
   calorieDays: number;
   proteinDays: number;
@@ -552,12 +560,15 @@ export function weeklyReport(state: AppState, end = todayKey()): WeeklyReport {
     const steps = state.activity[d]?.steps ?? 0;
     const logged = foodDays.includes(d);
     const n = logged ? sumNutrients(foodsOn(state, d)) : null;
+    // Close: near enough that one day makes no real difference. Calories up to about 15% over,
+    // protein from three-quarters of the target, steps from three-quarters.
+    const grade = (ratio: number, met: number, close: number): GoalState => (ratio >= met ? "met" : ratio >= close ? "close" : "missed");
     return {
       date: d,
-      active: isActiveDay(state, d),
-      steps: t && steps > 0 ? steps >= t.steps : null,
-      calories: t && n ? n.kcal <= t.calories * 1.05 : null,
-      protein: t && n ? n.protein >= t.proteinG * 0.9 : null,
+      active: (isActiveDay(state, d) ? "met" : isRestDay(state, d) ? "rest" : "missed") as GoalState,
+      steps: t && steps > 0 ? grade(steps / t.steps, 1, 0.75) : null,
+      calories: (t && n ? (n.kcal <= t.calories * 1.05 ? "met" : n.kcal <= t.calories * 1.15 ? "close" : "missed") : null) as GoalState,
+      protein: t && n ? grade(n.protein / t.proteinG, 0.9, 0.75) : null,
     };
   });
   const possible = 7 * 4;

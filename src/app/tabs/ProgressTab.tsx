@@ -23,6 +23,8 @@ import {
   weeklyReport,
   isActiveDay,
   type WeeklyReport,
+  type GoalState,
+  WEEKLY_AIM,
   weightSeries,
   activeMinutesOn,
 } from "../calc";
@@ -805,47 +807,77 @@ function SinceStart() {
   );
 }
 
-/** The four daily goals for the review week, day by day, so it's clear which were met and when. */
+/**
+ * The four daily goals for the review week, most important first. Each has a weekly aim of most days,
+ * not every day: the weekly average is what changes weight. Near misses show in amber, never red.
+ */
 function WeekGoals({ report }: { report: WeeklyReport }) {
   const { state } = useDaily15();
-  const t = state.profile?.targets;
-  const rows: { key: "active" | "steps" | "calories" | "protein"; label: string; detail: string | null }[] = [
-    { key: "active", label: "Active", detail: "your 15 or a logged workout" },
-    { key: "steps", label: "Steps", detail: t ? `${t.steps.toLocaleString("en-GB")} or more${report.avgSteps !== null ? `, averaged ${report.avgSteps.toLocaleString("en-GB")}` : ""}` : null },
-    { key: "calories", label: "Calories", detail: t ? `within ${t.calories.toLocaleString("en-GB")} kcal${report.avgCalories !== null ? `, averaged ${report.avgCalories.toLocaleString("en-GB")}` : ""}` : null },
+  const p = state.profile;
+  const t = p?.targets;
+  const losing = p?.goal === "lose-fat" || p?.goal === "lose-weight";
+  type Key = "active" | "steps" | "calories" | "protein";
+  const avgKcal = report.avgCalories;
+  const kcalLine =
+    t && avgKcal !== null
+      ? avgKcal <= t.calories
+        ? `averaged ${avgKcal.toLocaleString("en-GB")}, within target over the week`
+        : `averaged ${avgKcal.toLocaleString("en-GB")}, ${(avgKcal - t.calories).toLocaleString("en-GB")} a day over${avgKcal <= t.calories * 1.05 ? ", close enough" : ""}`
+      : null;
+  const all: { key: Key; label: string; detail: string | null }[] = [
+    { key: "calories", label: "Calories", detail: t ? `within ${t.calories.toLocaleString("en-GB")} kcal${kcalLine ? `, ${kcalLine}` : ""}` : null },
     { key: "protein", label: "Protein", detail: t ? `${t.proteinG} g or close${report.avgProtein !== null ? `, averaged ${report.avgProtein} g` : ""}` : null },
+    { key: "active", label: "Active", detail: "your 15 or a logged workout; rest days don't count against you" },
+    { key: "steps", label: "Steps", detail: t ? `${t.steps.toLocaleString("en-GB")} or more${report.avgSteps !== null ? `, averaged ${report.avgSteps.toLocaleString("en-GB")}` : ""}` : null },
   ];
-  const met = (k: (typeof rows)[number]["key"]) => report.goalDays.filter((d) => d[k] === true).length;
-  const total = rows.reduce((n, r) => n + met(r.key), 0);
+  // Losing weight: food first. Otherwise movement first.
+  const rows = losing ? all : [all[2], all[3], all[1], all[0]];
+  const count = (k: Key, v: GoalState) => report.goalDays.filter((d) => d[k] === v).length;
+  const aim = (k: Key) => Math.max(0, WEEKLY_AIM[k] - (k === "active" ? Math.max(0, count(k, "rest") - 2) : 0));
+  const onTrack = (k: Key) =>
+    // Calories are judged on the week's average as well as the days: one big day can sit beside a good week.
+    count(k, "met") >= aim(k) || (k === "calories" && t && avgKcal !== null && avgKcal <= t.calories * 1.05 && count(k, "met") + count(k, "close") >= aim(k));
+  const aimsMet = rows.filter((r) => onTrack(r.key)).length;
+  const dot = (v: GoalState) =>
+    v === "met"
+      ? "bg-[hsl(var(--d15-done))]"
+      : v === "close"
+        ? "bg-[hsl(var(--note))]"
+        : v === "missed"
+          ? "border-2 border-muted-foreground/40"
+          : v === "rest"
+            ? "h-1 w-2.5 my-[5px] rounded-full bg-muted-foreground/40"
+            : "border-2 border-dashed border-muted-foreground/20";
   return (
     <Card>
       <CardHeading>Daily goals</CardHeading>
       <p className="text-sm">
-        <span className="font-semibold tabular-nums">{total} of 28</span> met from {formatDay(report.start, { day: "numeric", month: "short" })} to {formatDay(report.end, { day: "numeric", month: "short" })}: four goals a day for seven days.
+        <span className="font-semibold tabular-nums">{aimsMet} of 4</span> weekly aims met, {formatDay(report.start, { day: "numeric", month: "short" })} to {formatDay(report.end, { day: "numeric", month: "short" })}.{" "}
+        {losing ? "Aim for most days, not every day. For losing weight, calories and protein matter most." : "Aim for most days, not every day."}
       </p>
       <div className="mt-3 space-y-2.5">
         {rows.map((r) => (
           <div key={r.key}>
             <div className="flex items-center justify-between gap-2">
               <span className="w-16 text-sm font-medium">{r.label}</span>
-              <span className="flex flex-1 justify-center gap-1.5" aria-label={`${r.label}: met on ${met(r.key)} of 7 days`}>
-                {report.goalDays.map((d) => {
-                  const v = d[r.key];
-                  return (
-                    <span key={d.date} className="flex flex-col items-center gap-0.5" title={formatDay(d.date)}>
-                      <span className={`h-3.5 w-3.5 rounded-full ${v === true ? "bg-[hsl(var(--d15-done))]" : v === false ? "border-2 border-muted-foreground/40" : "border-2 border-dashed border-muted-foreground/20"}`} />
-                      <span className="text-[9px] text-muted-foreground">{formatDay(d.date, { weekday: "narrow" })}</span>
-                    </span>
-                  );
-                })}
+              <span className="flex flex-1 justify-center gap-1.5" aria-label={`${r.label}: met on ${count(r.key, "met")} of 7 days, close on ${count(r.key, "close")}`}>
+                {report.goalDays.map((d) => (
+                  <span key={d.date} className="flex flex-col items-center gap-0.5" title={formatDay(d.date)}>
+                    <span className={`h-3.5 w-3.5 rounded-full ${dot(d[r.key])}`} />
+                    <span className="text-[9px] text-muted-foreground">{formatDay(d.date, { weekday: "narrow" })}</span>
+                  </span>
+                ))}
               </span>
-              <span className="w-12 text-right text-sm tabular-nums">{met(r.key)} of 7</span>
+              <span className="w-16 text-right text-xs leading-tight tabular-nums">
+                <span className="block text-sm">{count(r.key, "met")} of 7</span>
+                <span className={onTrack(r.key) ? "text-[hsl(var(--d15-done))]" : "text-muted-foreground"}>{onTrack(r.key) ? "aim met" : `aim ${aim(r.key)}`}</span>
+              </span>
             </div>
             {r.detail && <p className="text-[11px] text-muted-foreground">{r.detail}</p>}
           </div>
         ))}
       </div>
-      <p className="mt-3 text-[11px] text-muted-foreground">Filled: met. Ring: missed. Dashed: nothing logged that day.</p>
+      <p className="mt-3 text-[11px] text-muted-foreground">Blue: met. Amber: close, near enough that it makes little difference. Ring: missed. Dash: rest day. Dotted: nothing logged.</p>
     </Card>
   );
 }

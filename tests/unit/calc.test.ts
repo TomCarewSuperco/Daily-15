@@ -99,3 +99,17 @@ test("without Health or entered minutes, steps give an estimate of active minute
   const typed = { ...s, activity: { [d]: { date: d, steps: 11000, activeMinutes: 20 } as any } };
   assert.equal(activeMinutesOn(typed, d), 33);
 });
+
+test("daily goals: near misses are close, and a planned rest day isn't a miss", () => {
+  const targets = { ...suggestTargets({ ...base, goal: "lose-fat" }), calories: 2000, proteinG: 140 };
+  const s = { ...empty(), profile: { targets, startWeightKg: 92, targetWeightKg: 82 } as AppState["profile"], restDays: [day(1)] } as AppState;
+  const food = (n: number, kcal: number, protein: number) => s.foods.push({ id: `f${n}`, date: day(n), meal: "lunch", name: "x", portion: "1", kcal, protein, carbs: 0, fat: 0, fibre: 0, estimated: false });
+  food(2, 1950, 130); // met, met
+  food(3, 2200, 110); // close, close
+  food(4, 2600, 80); // missed, missed
+  const g = (n: number) => weeklyReport(s).goalDays.find((d) => d.date === day(n))!;
+  assert.deepEqual([g(2).calories, g(2).protein], ["met", "met"]);
+  assert.deepEqual([g(3).calories, g(3).protein], ["close", "close"]);
+  assert.deepEqual([g(4).calories, g(4).protein], ["missed", "missed"]);
+  assert.equal(g(1).active, "rest");
+});
