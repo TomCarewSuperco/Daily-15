@@ -13,6 +13,13 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   const R = []; const ok = (n, c) => R.push(`${c ? "PASS" : "FAIL"} ${n}`);
   await p.goto(BASE);
   await p.getByRole("navigation").getByRole("button", { name: "Workouts", exact: true }).click();
+  // Cardio from the top of the page: Run opens the form as a run, and it saves as one.
+  await p.getByRole("button", { name: "Run", exact: true }).click();
+  await p.getByRole("dialog").getByRole("spinbutton").nth(1).fill("5");
+  await p.getByRole("dialog").getByRole("button", { name: /^Save/ }).last().click();
+  await p.waitForTimeout(300);
+  const run = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).workouts.find((w) => w.category === "Running"));
+  ok("run logged from the top of Workouts", !!run && run.distanceKm === 5);
   await p.getByRole("button", { name: "Log workout" }).click();
   ok("ready-made shown first", (await p.getByText("Full body, no equipment").count()) === 1);
   await p.getByRole("button", { name: "Dumbbells", exact: true }).click();
@@ -30,7 +37,9 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   await p.screenshot({ path: OUT + "/workouts-form.png", fullPage: true });
   await p.getByRole("checkbox").last().click();
   await p.getByRole("button", { name: "Save workout" }).click();
-  let st = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")));
+  // The run logged at the start is left out of the counts below.
+  const noRun = (x) => ({ ...x, workouts: x.workouts.filter((w) => w.category !== "Running") });
+  let st = noRun(await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1"))));
   ok("logged and saved as template", st.workouts.length === 1 && st.workouts[0].exercises.length === 6 && st.workouts[0].exercises[0].sets[0].weightKg === 16 && st.templates.length === 1);
 
   // Build a workout without logging it.
@@ -39,7 +48,7 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   await p.getByRole("textbox", { name: "Exercise name" }).fill("kettlebell sw");
   await p.getByRole("option", { name: /Kettlebell swing/ }).click();
   await p.getByRole("button", { name: "Save to My workouts" }).click();
-  st = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")));
+  st = noRun(await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1"))));
   ok("built workout saved, not logged", st.templates.length === 2 && st.workouts.length === 1 && st.templates[1].name === "Garage kettlebell");
   ok("listed under My workouts", (await p.getByText("Garage kettlebell").count()) === 1);
   // Guided session from a ready-made workout.

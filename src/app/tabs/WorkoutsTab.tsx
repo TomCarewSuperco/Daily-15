@@ -30,6 +30,17 @@ const INTENSITY_STYLE = {
   intense: "bg-foreground text-background",
 } as const;
 
+/** One-tap activity types: the button label and the workout type it logs. */
+const QUICK_ACTIVITIES: [string, string][] = [
+  ["Run", "Running"],
+  ["Walk", "Walking"],
+  ["Cycle", "Cycling"],
+  ["Swim", "Swimming"],
+  ["Cross-trainer", "Cross-trainer"],
+  ["Rowing", "Rowing machine"],
+  ["Sport or class", "Sport or other"],
+];
+
 export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearIntent: () => void }) {
   const { state, update } = useDaily15();
   const today = todayKey();
@@ -117,6 +128,19 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
       <header className="pt-2">
         <h1 className="text-4xl">Workouts</h1>
       </header>
+
+      {/* Cardio and sport first: the routine below is long, and the general 'Log workout' button sits under it. */}
+      <Card>
+        <CardHeading>Log an activity</CardHeading>
+        <div className="flex flex-wrap gap-1.5">
+          {QUICK_ACTIVITIES.map(([label, category]) => (
+            <Button key={label} variant="outline" size="sm" className="h-8 rounded-full px-3" onClick={() => { setSeed({ category }); setFormOpen(true); }}>
+              {label}
+            </Button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">Runs, walks, rides, swims, classes and sport. Gym sessions go under Gym in Your 15.</p>
+      </Card>
 
       {unfinished && (
         <Card>
