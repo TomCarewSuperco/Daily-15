@@ -112,6 +112,8 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
   const [range, setRange] = useState<30 | 90 | 0>(90);
   const [weightOpen, setWeightOpen] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
+  const [stepsDate, setStepsDate] = useState<string | undefined>();
+  const openSteps = (date?: string) => { setStepsDate(date); setStepsOpen(true); };
   const [activitySeed, setActivitySeed] = useState<WorkoutSeed | null>(null);
   const [measureOpen, setMeasureOpen] = useState(false);
   const reportRef = useRef<HTMLDivElement>(null);
@@ -172,6 +174,8 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
   const stepsData = week.map((d) => ({ date: d, label: formatDay(d, { weekday: "short" }), steps: state.activity[d]?.steps ?? 0 }));
   const weekSteps = stepsData.reduce((s, d) => s + d.steps, 0);
   const loggedDays = stepsData.filter((d) => d.steps > 0).length;
+  // Days with no steps recorded. Today isn't missing yet; it's still going.
+  const missingSteps = stepsData.filter((d) => d.steps === 0 && d.date !== todayKey());
   const weekDistance = week.reduce((s, d) => s + (state.activity[d]?.distanceKm ?? 0), 0);
   const weekActive = week.reduce((s, d) => s + activeMinutesOn(state, d), 0);
   const actWeek = activityWeek(state, week[week.length - 1]);
@@ -359,7 +363,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
 
       {/* Steps */}
       <Card>
-        <CardHeading action={<Button size="sm" variant="outline" className="h-8" onClick={() => setStepsOpen(true)}><Footprints className="mr-1 h-3.5 w-3.5" />Update</Button>}>Steps this week</CardHeading>
+        <CardHeading action={<Button size="sm" variant="outline" className="h-8" onClick={() => openSteps()}><Footprints className="mr-1 h-3.5 w-3.5" />Update</Button>}>Steps this week</CardHeading>
         <div className="h-40">
           <FitChart>
             <BarChart data={stepsData} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
@@ -368,7 +372,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
               <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(v) => (v >= 1000 ? `${v / 1000}k` : v)} />
               <ReferenceLine y={p.targets.steps} stroke="hsl(var(--signal))" strokeDasharray="2 4" strokeWidth={1.5} />
               <Tooltip cursor={{ fill: "hsl(var(--muted))" }} contentStyle={tooltipStyle} formatter={(v: number) => [v.toLocaleString("en-GB"), "Steps"]} />
-              <RBar dataKey="steps" radius={[4, 4, 0, 0]} maxBarSize={28}>
+              <RBar dataKey="steps" radius={[4, 4, 0, 0]} maxBarSize={28} onClick={(d: { date?: string; payload?: { date: string } }) => openSteps(d.payload?.date ?? d.date)} className="cursor-pointer">
                 {stepsData.map((d) => <Cell key={d.date} fill={d.steps >= p.targets.steps ? "hsl(var(--electric))" : "hsl(var(--primary) / 0.45)"} />)}
               </RBar>
             </BarChart>
@@ -376,10 +380,24 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 text-sm tabular-nums">
           <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">Weekly total</div><div className="font-semibold">{weekSteps.toLocaleString("en-GB")}</div></div>
-          <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">Daily average</div><div className="font-semibold">{loggedDays ? Math.round(weekSteps / loggedDays).toLocaleString("en-GB") : "—"}</div></div>
+          <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">{loggedDays < 7 && loggedDays > 0 ? `Daily average, ${words(loggedDays)} ${loggedDays === 1 ? "day" : "days"} recorded` : "Daily average"}</div><div className="font-semibold">{loggedDays ? Math.round(weekSteps / loggedDays).toLocaleString("en-GB") : "—"}</div></div>
           <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">Distance</div><div className="font-semibold">{weekDistance.toFixed(1)} km</div></div>
           <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">Active minutes</div><div className="font-semibold">{weekActive}</div></div>
         </div>
+        {missingSteps.length > 0 && (
+          <div className="mt-2 rounded-lg bg-[hsl(var(--note))] p-2.5 text-xs">
+            <p>
+              No steps recorded for {missingSteps.length === 1 ? "one day" : `${words(missingSteps.length)} days`}, so the average and total cover only the days you did. Add them from your phone's Health app or step counter:
+            </p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {missingSteps.map((d) => (
+                <button key={d.date} className="rounded-full border bg-card px-2.5 py-0.5 font-medium" onClick={() => openSteps(d.date)}>
+                  {formatDay(d.date, { weekday: "short", day: "numeric" })}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <p className="mt-2 text-xs text-muted-foreground">Step target hit on {stepGoalDays} of seven days. Dashed line marks your {p.targets.steps.toLocaleString("en-GB")} target. Most of the health benefit comes by about 7,000 steps a day, with a little more up to 10,000. Steps also burn the most calories day to day, separately from your workouts.</p>
         <button className="mt-2 text-left text-sm underline underline-offset-2" onClick={() => setActivitySeed({ category: "Swimming" })}>
           Swim, ride, class or sport? Log it here. It counts towards active minutes, not steps.
@@ -584,7 +602,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
       <PhotosCard />
 
       <WeightDialog open={weightOpen} onOpenChange={setWeightOpen} />
-      <StepsDialog open={stepsOpen} onOpenChange={setStepsOpen} />
+      <StepsDialog open={stepsOpen} onOpenChange={setStepsOpen} initialDate={stepsDate} />
       <WorkoutForm open={!!activitySeed} onOpenChange={(o) => !o && setActivitySeed(null)} seed={activitySeed ?? undefined} />
       <MeasureDialog open={measureOpen} onOpenChange={setMeasureOpen} />
     </div>

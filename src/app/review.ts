@@ -652,7 +652,7 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
     const firstProtein = first.length >= 3 ? first.reduce((t2, xs) => t2 + sumNutrients(xs).protein, 0) / first.length : null;
     if (firstProtein !== null && avgProtein - firstProtein >= 10) win(72, `Protein up from ${fmt(firstProtein)} g to ${fmt(avgProtein)} g a day since your first week.`);
   }
-  if (avgSteps !== null && avgSteps >= t.steps) win(55, `Averaged ${fmt(avgSteps)} steps a day.`);
+  if (avgSteps !== null && avgSteps >= t.steps) win(55, `Averaged ${fmt(avgSteps)} steps a day${stepDays.length < 7 ? ` on the ${stepDays.length} days recorded` : ""}.`);
   else if (comparable && avgSteps !== null) {
     const firstSteps = firstWeek.map((d) => state.activity[d]?.steps ?? 0).filter((x) => x > 0);
     const fs = firstSteps.length >= 3 ? firstSteps.reduce((a, b) => a + b, 0) / firstSteps.length : null;
