@@ -16,6 +16,20 @@ export function onePerPack<P extends { packG?: number | null; quantity?: string 
   return { ...p, packG: each, quantity: `${m[2]} ${m[3]}` };
 }
 
+/** Soup comes by the bowl or mug, and in pots, cartons and tins: never by the glass. */
+export const SOUP = /\b(soup|broth|chowder|bisque|consomm[eé]|gazpacho|borscht|minestrone|ramen|laksa|pho)\b/i;
+function soupUnits(p: { packG?: number | null; quantity?: string | null; servingG?: number | null }): FoodUnit[] {
+  const units: FoodUnit[] = [u("bowl", 300), u("mug", 250)];
+  const pack = p.packG && p.packG >= 200 && p.packG <= 1200 ? p.packG : 0;
+  if (pack) {
+    const label = p.quantity && /\d\s*(g|kg|ml|cl|l)\b/i.test(p.quantity) ? p.quantity : `${pack} g`;
+    // A 600 g pot is two bowls; a 400 g tin is one big one.
+    if (pack >= 500) units.push(u(`half pot (${label})`, Math.round(pack / 2), `half pots (${label})`));
+    units.push(u(`pot or tin (${label})`, pack, `pots or tins (${label})`));
+  }
+  return units;
+}
+
 /** Drinks are measured in the containers and glasses they're served in, never 'half a pack'. */
 function drinkUnits(p: { packG?: number | null; quantity?: string | null; drink?: string; servingG?: number | null }): FoodUnit[] {
   const units: FoodUnit[] = [];
@@ -71,6 +85,7 @@ export function unitsFromOff(listing: { name: string; servingG?: number | null; 
   const p = { ...onePerPack(listing) };
   // '51.67 g' from a label's 'per quarter pot': whole grams read better.
   if (p.servingG && p.servingG >= 10) p.servingG = Math.round(p.servingG);
+  if (SOUP.test(p.name) && !p.drink) return soupUnits(p);
   if (p.liquid || p.drink) return drinkUnits(p);
   const units: FoodUnit[] = [];
   // A small single pack (a snack bag, a bar) is the serving people think in: offer it first.

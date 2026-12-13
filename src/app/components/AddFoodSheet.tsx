@@ -48,6 +48,8 @@ export interface Pending {
   fiveADay?: FiveADayKind;
   abv?: number;
   caffeine?: number;
+  /** A branded product: the label is the recipe, so no lighter or richer choice. */
+  branded?: boolean;
   /** Logged lighter or richer than the listed recipe; keeps the listed values to switch back. */
   style?: { level: Style; typical: Nutrients; name: string };
   /** A spirit and mixer built from the measure and mixer. */
@@ -70,7 +72,7 @@ function fromItem(f: FoodItem | CustomFood, estimated: boolean): Pending {
 function fromOff(p: OffProduct): Pending {
   const units = unitsFromOff(p);
   // Drinks are per 100 ml on the label; alcoholic ones carry their strength so units are counted.
-  return { name: p.name, base: p, per: 100, baseUnit: p.liquid ? "ml" : "g", units, unitIdx: units.length ? 0 : -1, qty: units.length ? 1 : 100, estimated: true, ...(p.abv ? { abv: p.abv } : {}) };
+  return { name: p.name, base: p, per: 100, baseUnit: p.liquid ? "ml" : "g", units, unitIdx: units.length ? 0 : -1, qty: units.length ? 1 : 100, estimated: true, branded: true, ...(p.abv ? { abv: p.abv } : {}) };
 }
 
 /** Amount in the food's base unit, and a readable portion label. */
@@ -650,7 +652,7 @@ function VegPicker({ pending, setPending }: { pending: Pending; setPending: (p: 
 
 function StylePicker({ pending, setPending }: { pending: Pending; setPending: (p: Pending) => void }) {
   const typical = pending.style?.typical ?? pending.base;
-  if (pending.baseUnit === "serving" || !styleable(pending.style?.name ?? pending.name, typical.fat)) return null;
+  if (pending.branded || pending.baseUnit === "serving" || !styleable(pending.style?.name ?? pending.name, typical.fat)) return null;
   const current = pending.style?.level ?? 0;
   const amount = amountOf(pending);
   return (

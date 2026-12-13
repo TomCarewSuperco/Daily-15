@@ -67,7 +67,7 @@ export function householdUnitsFor(name: string): FoodUnit[] {
  */
 export function dishUnitsFor(name: string): FoodUnit[] {
   const n = fold(name);
-  if (/\bsoup\b/.test(n)) return [u("bowl", 300), u("cup", 200)];
+  if (/\bsoup\b/.test(n)) return [u("bowl", 300), u("mug", 250)];
   if (/tagine|curry|chilli|stew|casserole|dhal|\bdal\b|risotto|paella|biryani|lasagne|bolognese|pasta bake|ready meal|stir.?fry|noodles|rice\b|grains|couscous|quinoa|lentils|beans|chickpeas/.test(n))
     return [u("portion", 200), u("large portion", 300), u("side portion", 125)];
   if (/\bbar\b/.test(n)) return [u("bar", 40)];
@@ -317,7 +317,7 @@ export function unitsFor(name: string, unit: "g" | "ml", fiveADay: FiveADayKind 
   }
   if (/^porridge, made|^porridge oats.*(cooked|made up)|^breakfast cereal, oat, instant.*made up/.test(n)) return [u("bowl", 200), u("large bowl", 300)];
   if (/condensed(?!.*as served)/.test(n)) return [u("half can", 150, "half cans")];
-  if (/\bsoup\b/.test(n)) return [u("bowl", 300), u("cup", 200)];
+  if (/\bsoup\b/.test(n)) return [u("bowl", 300), u("mug", 250)];
   if (/^sandwich/.test(n)) return [u("sandwich", 180, "sandwiches")];
   if (/frankfurter with bun|hot dog/.test(n)) return [u("hot dog", 150)];
   if (/naan/.test(n)) return [u("naan", 160), u("half naan", 80, "half naans")];

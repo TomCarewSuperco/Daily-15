@@ -62,3 +62,12 @@ test("houmous in any spelling: spoon, dip, wrap, then shares of the pot; label s
   assert.equal(odd.find((x) => x.name === "label serving")?.g, 42);
   assert.equal(unitsFromOff({ name: "Sabra Hommus snack pot", packG: 60 }).at(-1)?.name, "snack pot (60 g)");
 });
+
+test("branded soup comes by the bowl, mug and pot, never the glass", () => {
+  const units = unitsFromOff({ name: "Daylesford Organic Beetroot & Bacon Soup", packG: 600, quantity: "600 ml", liquid: true });
+  const names = units.map((x) => x.name);
+  assert.deepEqual(names.slice(0, 2), ["bowl", "mug"]);
+  assert.ok(names.includes("half pot (600 ml)") && names.includes("pot or tin (600 ml)"));
+  assert.ok(!names.some((n) => /glass|bottle/.test(n)));
+  assert.deepEqual(unitsFromOff({ name: "Heinz Cream of Tomato Soup", packG: 400, quantity: "400g" }).map((x) => x.name), ["bowl", "mug", "pot or tin (400g)"]);
+});

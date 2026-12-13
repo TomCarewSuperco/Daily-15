@@ -131,20 +131,20 @@ const product = (code, name, brand, kcal) => ({ code, product_name: name, brands
   if (!remembered) process.exitCode = 1;
   // Dishes: lighter or richer by the fat, remembered next time.
   await p.getByRole("button", { name: "Add to lunch" }).click();
-  await p.getByPlaceholder(/Search foods/).fill("soup vegetable homemade");
-  await p.getByText("Soup, vegetable, homemade", { exact: true }).first().click();
+  await p.getByPlaceholder(/Search foods/).fill("vegetable soup");
+  await p.getByText("Vegetable soup", { exact: true }).first().click();
   await p.getByRole("radio", { name: /Lighter/ }).click();
   await p.screenshot({ path: OUT + "/f8-soup.png" });
   await p.getByRole("button", { name: /^Add$/ }).click();
   await p.waitForTimeout(300);
-  const soup = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).foods.find((f) => f.name.startsWith("Soup, vegetable")));
+  const soup = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).foods.find((f) => f.name.startsWith("Vegetable soup")));
   await p.getByRole("button", { name: "Add to lunch" }).click();
-  await p.getByPlaceholder(/Search foods/).fill("soup vegetable homemade");
-  await p.getByRole("list").getByText("Soup, vegetable, homemade", { exact: true }).first().click();
+  await p.getByPlaceholder(/Search foods/).fill("vegetable soup");
+  await p.getByRole("list").getByText("Vegetable soup", { exact: true }).first().click();
   const soupAgain = await p.getByRole("radio", { name: /Lighter/ }).getAttribute("aria-checked");
   await p.getByRole("button", { name: "Back" }).click();
   await p.keyboard.press("Escape");
-  const soupOk = soup && soup.name === "Soup, vegetable, homemade (lighter)" && soup.kcal < 165 && soupAgain === "true";
+  const soupOk = soup && soup.name === "Vegetable soup (lighter)" && soup.kcal < 165 && soupAgain === "true";
   console.log(soupOk ? "PASS soup logged lighter and remembered" : `FAIL soup logged lighter and remembered (${soup && soup.name} ${soup && soup.kcal} ${soupAgain})`);
   if (!soupOk) process.exitCode = 1;
   // Cereal asks what went on it and logs the milk as its own entry.

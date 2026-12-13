@@ -241,6 +241,8 @@ export interface FoodEntry extends Nutrients {
     caffeine?: number;
     /** Logged lighter (-1) or richer (1) than the listed recipe. */
     style?: { level: -1 | 0 | 1; typical: Nutrients; name: string };
+    /** A branded product: its label gives the recipe, so there's no lighter or richer version. */
+    branded?: boolean;
   };
 }
 
