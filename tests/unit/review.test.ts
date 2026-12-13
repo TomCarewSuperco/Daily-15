@@ -321,3 +321,61 @@ test("food names read naturally", () => {
   assert.equal(readableFood("Chicken breast, roast, skin on"), "chicken breast");
   assert.equal(readableFood("Cake, chocolate fudge"), "cake");
 });
+
+test("a kept commitment is a win, and a missed one comes back smaller", () => {
+  const s = make({ kgPerWeek: 0, calories: 2000, kcal: 2000 });
+  // Steps short, so the steps point appears again.
+  for (let n = 0; n < 7; n++) s.activity[day(n)].steps = 5000;
+  s.commitments = [
+    { id: "c1", text: "Have 20 g of protein at breakfast", sourceId: "protein", start: day(6), ticks: [day(6), day(5), day(4), day(3), day(2)] },
+    { id: "c2", text: "A 15-minute walk every day", sourceId: "steps", start: day(6), ticks: [day(6)] },
+  ];
+  const r = weeklyReview(s, END);
+  assert.ok(r.wins.some((w) => w.includes("Kept your commitment, 'Have 20 g of protein at breakfast', on five of seven days")));
+  const steps = [r.tryThis, ...r.moreIdeas].find((x) => x?.id === "steps")!;
+  assert.match(steps.detail!, /kept it on one of seven days/);
+  assert.match(steps.action!, /on three days this week$/);
+});
+
+test("days off ill put movement advice and target changes on hold", () => {
+  const s = make({ kgPerWeek: 0, calories: 2000, kcal: 2000 });
+  for (let n = 0; n < 4; n++) delete s.routineLogs[day(n)];
+  for (let n = 0; n < 7; n++) s.activity[day(n)].steps = 3000;
+  s.sickDays = [day(0), day(1), day(2)];
+  s.restDays = [day(0), day(1), day(2)];
+  const r = weeklyReview(s, END);
+  assert.equal(r.adjustment, null);
+  const ids = [...r.moreOf, ...r.lessOf].map((x) => x.id);
+  assert.ok(!ids.includes("active-days") && !ids.includes("steps") && !ids.includes("strength"));
+  assert.ok(r.notes.some((n) => n.includes("unwell on three days")));
+});
+
+test("planned rest days aren't counted as missed", () => {
+  const s = make();
+  delete s.routineLogs[day(1)];
+  delete s.routineLogs[day(4)];
+  delete s.routineLogs[day(5)];
+  s.restDays = [day(1), day(4)];
+  const r = weeklyReview(s, END);
+  const active = [...r.moreOf, ...r.lessOf].find((x) => x.id === "active-days");
+  assert.ok(active, "one unexplained day still counts");
+  assert.match(active!.text, /four of seven|4 of seven/);
+  assert.match(active!.text, /two rest/);
+  s.restDays.push(day(5));
+  // A third rest day isn't part of the plan.
+  assert.ok([...weeklyReview(s, END).moreOf].some((x) => x.id === "active-days"));
+});
+
+test("food choices after the 15: kept is a win, mostly missed is a point naming the one that slips", () => {
+  const s = make();
+  s.intentions = Object.fromEntries([0, 1, 2, 3].map((n) => [day(n), { id: "late-snacks", text: "Nothing to eat after 8pm", done: n === 0 }]));
+  const r = weeklyReview(s, END);
+  const pt = [r.tryThis, ...r.moreIdeas].find((x) => x?.id === "intentions");
+  assert.ok(pt);
+  assert.match(pt!.text, /kept one of four/);
+  assert.match(pt!.detail!, /'Nothing to eat after 8pm' slipped three times/);
+  s.intentions = Object.fromEntries([0, 1, 2, 3].map((n) => [day(n), { id: "protein", text: "Protein at every meal", done: true }]));
+  // Fewer other wins, so this one makes the top five.
+  for (let n = 0; n < 7; n++) s.activity[day(n)].steps = 4000;
+  assert.ok(weeklyReview(s, END).wins.some((w) => w.includes("food choice after your 15 on four of four days")));
+});

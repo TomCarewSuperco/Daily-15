@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { latestWeight, todayKey, uid } from "../calc";
+import { formatPace, latestWeight, todayKey, uid } from "../calc";
 import { estimateRunKcal, isRunOrWalk, RUN_STYLES, TALK_TEST, type RunStyle } from "../running";
 import { lastTimeFor, planSession, sessionMinutes } from "../gym";
 import { DISTANCE_CATEGORIES, STRENGTH_CATEGORIES, WORKOUT_CATEGORIES } from "../data";
@@ -44,6 +44,8 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const [category, setCategory] = useState<string>("Weight training");
   const [name, setName] = useState("");
   const [duration, setDuration] = useState<number | "">(30);
+  // Seconds, for timed efforts with a distance: a 5 km time needs them.
+  const [secs, setSecs] = useState<number | "">("");
   const [intensity, setIntensity] = useState<Intensity>("moderate");
   const [distance, setDistance] = useState<number | "">("");
   const [floors, setFloors] = useState<number | "">("");
@@ -60,7 +62,11 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const load = (w?: Workout, t?: { name: string; category: string; intensity: Intensity; exercises: ExerciseEntry[] }, minutes?: number) => {
     setCategory(w?.category ?? t?.category ?? "Weight training");
     setName(w?.name ?? t?.name ?? "");
-    setDuration(w?.durationMin ?? minutes ?? 30);
+    const mins = w?.durationMin ?? minutes ?? 30;
+    const whole = Math.floor(mins + 1e-6);
+    const sec = Math.round((mins - whole) * 60);
+    setDuration(whole);
+    setSecs(sec > 0 ? sec : "");
     setIntensity(w?.intensity ?? t?.intensity ?? "moderate");
     // A workout being logged starts from the weights last used for each exercise; editing keeps what was saved.
     const base = structuredClone(w?.exercises ?? t?.exercises ?? [blankExercise()]);
@@ -96,10 +102,11 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const activity = !!seed?.category && !editing;
   const runWalk = isRunOrWalk(category) && !asTemplate;
   const weightKg = latestWeight(state) ?? 0;
+  const totalMin = typeof duration === "number" ? duration + (showDistance && typeof secs === "number" ? Math.min(59, secs) / 60 : 0) : duration;
   const estimate = runWalk && typeof duration === "number"
-    ? estimateRunKcal({ category, durationMin: duration, distanceKm: typeof distance === "number" ? distance : undefined, inclinePct: setting === "treadmill" && typeof incline === "number" ? incline : undefined, climbM: setting === "outdoors" && typeof climb === "number" ? climb : undefined, runStyle: category === "Running" ? runStyle : undefined }, weightKg)
+    ? estimateRunKcal({ category, durationMin: typeof totalMin === "number" ? totalMin : duration, distanceKm: typeof distance === "number" ? distance : undefined, inclinePct: setting === "treadmill" && typeof incline === "number" ? incline : undefined, climbM: setting === "outdoors" && typeof climb === "number" ? climb : undefined, runStyle: category === "Running" ? runStyle : undefined }, weightKg)
     : null;
-  const pace = showDistance && typeof distance === "number" && distance > 0 && typeof duration === "number" && duration > 0 ? duration / distance : null;
+  const pace = showDistance && typeof distance === "number" && distance > 0 && typeof totalMin === "number" && totalMin > 0 ? totalMin / distance : null;
   const setEx = (i: number, fn: (e: ExerciseEntry) => ExerciseEntry) => setExercises((xs) => xs.map((x, j) => (j === i ? fn(x) : x)));
   const prebuilt = useMemo(() => PREBUILT.filter((w) => equipment === "all" || w.equipment === equipment), [equipment]);
 
@@ -127,7 +134,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
       date,
       category,
       name: name.trim() || category,
-      durationMin: duration,
+      durationMin: typeof totalMin === "number" ? Math.round(totalMin * 600) / 600 : duration,
       intensity,
       distanceKm: showDistance && typeof distance === "number" ? distance : undefined,
       ...(category === "Stair climber" && typeof floors === "number" && floors > 0 ? { floors } : {}),
@@ -251,13 +258,14 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
               {!asTemplate && (
                 <div className="grid grid-cols-2 gap-3">
                   <NumField label="Duration" value={duration} onChange={setDuration} suffix="min" />
+                  {showDistance && !(STRENGTH_CATEGORIES.has(category) || exercises.some((e) => e.name.trim())) && <NumField label="Seconds (optional)" value={secs} onChange={setSecs} suffix="sec" />}
                   {(STRENGTH_CATEGORIES.has(category) || exercises.some((e) => e.name.trim())) && <NumField label="Rest between sets" value={rest} onChange={setRest} suffix="sec" />}
                 </div>
               )}
               {showDistance && (
                 <div className="grid grid-cols-2 items-end gap-3">
                   <NumField label="Distance" value={distance} onChange={setDistance} suffix="km" step={0.01} />
-                  <div className="pb-2 text-sm text-muted-foreground">{pace ? `Pace ${Math.floor(pace)}:${String(Math.round((pace % 1) * 60)).padStart(2, "0")} /km` : ""}</div>
+                  <div className="pb-2 text-sm text-muted-foreground">{pace ? `Pace ${formatPace(pace)}` : ""}</div>
                 </div>
               )}
               {!asTemplate && (

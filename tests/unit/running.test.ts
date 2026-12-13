@@ -29,3 +29,44 @@ test("run and walk is moderate, other runs intense", () => {
   assert.equal(RUN_STYLES.find((r) => r.value === "run-walk")!.intensity, "moderate");
   assert.ok(RUN_STYLES.filter((r) => r.value !== "run-walk").every((r) => r.intensity === "intense"));
 });
+
+import { bestTimes, buildUpWarning, formatRunTime, weeklyRunKm } from "../../src/app/running";
+import type { Workout } from "../../src/app/types";
+
+const run = (date: string, km: number, min: number, extra: Partial<Workout> = {}): Workout => ({ id: `${date}${km}`, date, category: "Running", name: "Run", durationMin: min, intensity: "intense", distanceKm: km, exercises: [], ...extra });
+
+test("best times: exact distances count, longer runs are scaled, run-walks and short runs don't", () => {
+  const ws = [
+    run("2026-11-01", 5, 26),
+    run("2026-11-08", 5.5, 27.5), // 25:00 at that pace
+    run("2026-11-09", 4.8, 20), // too short
+    run("2026-11-10", 5, 22, { runStyle: "run-walk" }),
+    run("2026-11-15", 10.05, 55),
+    { ...run("2026-11-16", 5, 20), category: "Walking" },
+  ];
+  const b = bestTimes(ws);
+  const five = b.find((x) => x.km === 5)!;
+  assert.equal(formatRunTime(five.minutes), "25:00");
+  assert.equal(five.fromKm, 5.5);
+  const ten = b.find((x) => x.km === 10)!;
+  assert.equal(ten.fromKm, undefined, "within 1% counts as the distance");
+  assert.equal(formatRunTime(ten.minutes), "55:00");
+  assert.equal(b.length, 2);
+  assert.equal(formatRunTime(112.5), "1:52:30");
+});
+
+test("weekly distance runs Monday to Sunday", () => {
+  // 2026-12-07 is a Monday.
+  const weeks = weeklyRunKm([run("2026-12-07", 5, 30), run("2026-12-13", 10, 60), run("2026-12-06", 8, 45)], "2026-12-13", 3);
+  assert.deepEqual(weeks.map((w) => w.km), [0, 8, 15]);
+  assert.equal(weeks[2].start, "2026-12-07");
+});
+
+test("build-up warning on a big jump, not on steady weeks", () => {
+  const steady = [10, 13, 17, 20, 24, 27, 31, 34].map((d) => run(`2026-11-${String(d).padStart(2, "0")}`.replace("2026-11-31", "2026-12-01").replace("2026-11-34", "2026-12-04"), 5, 30));
+  assert.equal(buildUpWarning(steady, "2026-12-06"), null);
+  const jump = [...steady, run("2026-12-05", 12, 70), run("2026-12-06", 8, 45)];
+  const w = buildUpWarning(jump, "2026-12-06");
+  assert.ok(w);
+  assert.ok(w!.last7 > w!.usual * 1.3);
+});

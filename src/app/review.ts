@@ -97,6 +97,7 @@ const round = (n: number, dp = 0) => Math.round(n * 10 ** dp) / 10 ** dp;
 const kg = (n: number) => `${Math.abs(n).toFixed(1)} kg`;
 const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
 const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const num = (n: number) => (n < 10 ? NUM[n] : String(n));
 /** 3.5 as 'three and a half', 1 as 'a day'. */
 const daysWords = (n: number) => {
   const h = Math.round(n * 2) / 2;
@@ -282,9 +283,16 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
   const menopause = p.sex === "female" && p.age >= 45 && p.age <= 60;
 
   // Movement
-  const stepDays = days.map((d) => state.activity[d]?.steps ?? 0).filter((s) => s > 0);
+  // Days off ill aren't held against anyone. Planned rest days (up to two a week) are part of the plan.
+  const sickSet = new Set(state.sickDays ?? []);
+  const sickDays = days.filter((d) => sickSet.has(d));
+  const restDays = days.filter((d) => state.restDays.includes(d) && !sickSet.has(d)).slice(0, 2);
+  const unwell = sickDays.length >= 2;
+  const stepDays = days.filter((d) => !sickSet.has(d)).map((d) => state.activity[d]?.steps ?? 0).filter((s) => s > 0);
   const avgSteps = stepDays.length ? stepDays.reduce((a, b) => a + b, 0) / stepDays.length : null;
   const activeDays = days.filter((d) => state.routineLogs[d]?.finished || state.workouts.some((w) => w.date === d)).length;
+  // Days neither active, planned rest nor off ill.
+  const missedDays = days.filter((d) => !(state.routineLogs[d]?.finished || state.workouts.some((w) => w.date === d)) && !sickSet.has(d) && !restDays.includes(d)).length;
   const strengthSessions = state.workouts.filter((w) => days.includes(w.date) && STRENGTH.has(w.category)).length;
   // The weekly goal: 150 minutes with vigorous counting double, and strength on two days (the daily 15 counts).
   const goal = weeklyActivity(state, end);
@@ -469,6 +477,14 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
     );
   }
 
+  if (unwell) {
+    notes.push(`You were unwell on ${num(sickDays.length)} days, so the movement advice is on hold this week. Ease back in with a walk or Recovery before a full session.`);
+    if (adjustment) {
+      adjustment = null;
+      notes.push("Being ill changes appetite, fluid and weight for a few days, so your target stays as it is this week.");
+    }
+  }
+
   if (recentlyAdjusted && !adjustment && (status === "stalled" || status === "too-fast")) {
     notes.push("You changed your target recently. Give it two weeks before changing it again.");
   }
@@ -518,7 +534,7 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
   if (enoughFood && avgFiveADay < 4) {
     add(moreOf, { id: "fruit-veg", goals: ["fruit-veg", "cholesterol"], priority: 35, text: `Fruit and veg: averaged ${round(avgFiveADay, 1)} portions a day`, action: "Fruit with breakfast and two vegetables with dinner", detail: "Aim for five 80 g portions. A handful of berries with breakfast and two vegetables with dinner gets you most of the way." });
   }
-  if (avgSteps !== null && avgSteps < t.steps * 0.9) {
+  if (!unwell && avgSteps !== null && avgSteps < t.steps * 0.9) {
     const gap = Math.min(2000, Math.round((t.steps - avgSteps) / 250) * 250);
     // Steps are the movement that matters most for fat loss: easy to keep up, and they don't drive hunger the way hard exercise can.
     add(moreOf, {
@@ -529,12 +545,12 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
       detail: `Add about ${fmt(gap)} a day. Without a commute, steps have to be planned: a 10-minute walk after a meal is about 1,000 steps and helps blood sugar too. Walking phone calls, a fixed walk at the same time each day, or parking further away all add up.`,
     });
   }
-  if (activeDays < 5) add(moreOf, { id: "active-days", priority: 55, text: `Active days: ${activeDays} of seven`, action: "Do my 15, even the short version", detail: "A short version, recovery or a few minutes of breathwork all count. Aim for one more day next week." });
+  if (!unwell && activeDays < 5 && missedDays > 0) add(moreOf, { id: "active-days", priority: 55, text: `Active days: ${activeDays} of seven${restDays.length || sickDays.length ? `, with ${[restDays.length ? `${num(restDays.length)} rest` : "", sickDays.length ? `${num(sickDays.length)} ill` : ""].filter(Boolean).join(" and ")}` : ""}`, action: "Do my 15, even the short version", detail: "A short version, recovery or a few minutes of breathwork all count. Aim for one more day next week." });
   // The mix of days: strength every day leaves no room to recover.
   const mix = dayMix(state, days);
   if ((mix.strength ?? 0) >= 5 && !mix.pilates && !mix.yoga && !mix.recovery)
     add(moreOf, { id: "day-mix", priority: 30, text: `Strength on ${mix.strength} days, nothing gentler`, action: "Swap one 15 for yoga or Pilates", detail: "Muscles get stronger in the recovery between sessions. A yoga or Pilates day keeps the habit going and gives them time." });
-  if ((losing || p.goal === "build-muscle" || p.goal === "strength" || older || menopause) && goal.strengthDays < (older || menopause ? STRENGTH_DAYS : 1)) {
+  if (!unwell && (losing || p.goal === "build-muscle" || p.goal === "strength" || older || menopause) && goal.strengthDays < (older || menopause ? STRENGTH_DAYS : 1)) {
     const why = menopause
       ? "Around the menopause bone density falls faster. Weights or bodyweight exercises on two days a week are the best protection for bone and muscle."
       : older
@@ -572,6 +588,22 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
   if (avgWater < t.waterMl * 0.7) add(moreOf, { id: "water", priority: 15, text: `Water: averaged ${round(avgWater / 1000, 1)} L a day`, action: "Keep a glass of water within reach", detail: "Keep a glass or bottle within reach and log it as you go." });
   if (focus.has("cholesterol") && enoughFood) {
     add(moreOf, { id: "unsaturated", goals: ["cholesterol"], priority: 20, text: "Unsaturated fats in place of saturated", action: "Cook with olive or rapeseed oil, not butter", detail: "Cook with olive or rapeseed oil instead of butter, snack on unsalted nuts, and have oily fish such as salmon or mackerel twice a week." });
+  }
+
+  // The food choice picked after each daily 15, and whether it was kept.
+  const answered = days.map((d) => state.intentions?.[d]).filter((x): x is NonNullable<typeof x> => !!x && x.done !== undefined);
+  const keptChoices = answered.filter((x) => x.done).length;
+  if (answered.length >= 3 && keptChoices / answered.length < 0.5) {
+    const missed = new Map<string, { text: string; n: number }>();
+    for (const x of answered.filter((a) => !a.done)) missed.set(x.id, { text: x.text, n: (missed.get(x.id)?.n ?? 0) + 1 });
+    const worst = [...missed.values()].sort((a, b) => b.n - a.n)[0];
+    add(moreOf, {
+      id: "intentions",
+      priority: 38,
+      text: `Food choices after your 15: kept ${num(keptChoices)} of ${num(answered.length)}`,
+      action: "Pick a food choice I can keep, and plan when",
+      detail: `${worst.n >= 2 ? `'${worst.text}' slipped ${num(worst.n)} times. ` : ""}A choice sticks when it's specific and planned at the moment you pick it: which protein at lunch, or what you'll drink instead. If one keeps slipping, pick an easier one for a week and build from there.`,
+    });
   }
 
   /* ---------- Do less of ---------- */
@@ -710,6 +742,8 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
   if (kindsDone.length >= 2) win(62, `A mixed week: ${kindsDone.map((k) => `${mix[k]} ${k}`).join(", ")}.`);
   if (activeDays === 7) win(80, "Active every day this week.");
   else if (activeDays >= 5) win(70, `Active on ${activeDays} of seven days.`);
+  else if (activeDays >= 3 && missedDays === 0) win(68, `Active on every day you planned to be, with ${[restDays.length ? `${num(restDays.length)} rest` : "", sickDays.length ? `${num(sickDays.length)} off ill` : ""].filter(Boolean).join(" and ")}.`);
+  if (answered.length >= 3 && keptChoices / answered.length >= 0.7) win(64, `Kept your food choice after your 15 on ${num(keptChoices)} of ${num(answered.length)} days.`);
   if (strengthSessions >= 2) win(60, `${strengthSessions} strength sessions.`);
   const lift = liftProgress(state, days);
   if (lift) win(75, `${lift.name}: up from ${round(lift.from, 1)} kg to ${round(lift.to, 1)} kg since you started.`);
@@ -732,6 +766,14 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
   if (avgSat !== null && avgSat <= limits.satFatG && focus.has("cholesterol")) win(40, "Saturated fat within your limit.");
   const lastWeekUnits = alcoholUnits(state, lastNDays(7, addDays(end, -7)));
   if (lastWeekUnits - units >= 3) win(52, `Fewer drinks: ${round(units, 1)} units, down from ${round(lastWeekUnits, 1)} the week before.`);
+  // Last week's commitments: credit the ones kept; make a missed one smaller rather than repeat it.
+  const commitments = (state.commitments ?? [])
+    .filter((c) => c.start >= addDays(start, -3) && c.start <= addDays(start, 3))
+    .map((c) => ({ c, kept: c.ticks.filter((d) => d >= c.start && d <= addDays(c.start, 6)).length }));
+  for (const { c, kept } of commitments) {
+    if (kept >= 5) win(78, `Kept your commitment, '${c.text}', on ${num(kept)} of seven days.`);
+    else if (kept >= 3) win(56, `Kept your commitment, '${c.text}', on ${num(kept)} of seven days.`);
+  }
   wins.length = 0;
   wins.push(...ranked.sort((a, b) => b[0] - a[0]).map(([, w]) => w));
 
@@ -742,6 +784,17 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
     if (!wins.length && !settling) winLed = false;
   }
   if (!winLed) weightNote = null;
+
+  for (const { c, kept } of commitments) {
+    const pt = [...moreOf, ...lessOf].find((x) => x.id === c.sourceId);
+    if (!pt) continue;
+    if (kept >= 5) {
+      pt.detail = `You kept this on ${num(kept)} of seven days last week. Habits take a few weeks to show in the numbers, so keep it going. ${pt.detail ?? ""}`.trim();
+    } else if (kept <= 2) {
+      pt.detail = `You committed to this last week and kept it on ${num(kept)} of seven days. A smaller version is more likely to stick: three days this week, tied to something you already do. ${pt.detail ?? ""}`.trim();
+      if (pt.action) pt.action = `${pt.action.replace(/ (each|every) day$/, "")} on three days this week`;
+    }
+  }
 
   const order = (xs: ReviewPoint[]) => [...xs].sort((a, b) => b.priority - a.priority).slice(0, 3);
   const ideas = [...moreOf, ...lessOf].sort((a, b) => b.priority - a.priority);

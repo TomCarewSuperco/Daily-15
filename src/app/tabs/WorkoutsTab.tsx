@@ -20,6 +20,7 @@ import type { Intent } from "../nav";
 import { useDaily15 } from "../store";
 import { ExerciseDemo } from "../demos/ExerciseDemo";
 import { exerciseWarning, lifeStageOf } from "../pregnancy";
+import { bestTimes, buildUpWarning, formatRunTime, weeklyRunKm } from "../running";
 import { baseForShown, estimateMinutes, sessionSummary, MAX_LEVEL, MAX_ROUNDS, MIN_LEVEL, settingsOf, shownAmount, settingsForDay } from "../routine";
 import { Switch } from "@/components/ui/switch";
 import type { DayKind, RoutineExercise, RoutineMode, RoutineSettings } from "../types";
@@ -99,6 +100,11 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
   const advice = restAdvice(state);
   const pbs = useMemo(() => personalBests(state.workouts), [state.workouts]);
   const cardio = useMemo(() => cardioBests(state.workouts), [state.workouts]);
+  const runTimes = useMemo(() => bestTimes(state.workouts), [state.workouts]);
+  const runWeeks = useMemo(() => weeklyRunKm(state.workouts, today), [state.workouts, today]);
+  const runWarning = useMemo(() => buildUpWarning(state.workouts, today), [state.workouts, today]);
+  const hasRuns = runWeeks.some((w) => w.km > 0) || runTimes.length > 0;
+  const maxWeek = Math.max(...runWeeks.map((w) => w.km), 1);
   const history = useMemo(() => [...state.workouts].sort((a, b) => b.date.localeCompare(a.date)), [state.workouts]);
   const routineHistory = useMemo(
     () => Object.values(state.routineLogs).filter((l) => l.finished).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14),
@@ -438,6 +444,48 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
         )}
       </Card>
 
+      {hasRuns && (
+        <Card>
+          <CardHeading>Running</CardHeading>
+          {runWarning && (
+            <p className="mb-3 rounded-md bg-[hsl(var(--note)/0.15)] p-3 text-sm">
+              {runWarning.last7} km in the last seven days, against a usual {runWarning.usual} km a week. Big jumps in distance are a common cause of running injuries, so build up over a few weeks: keep most runs easy and add a little each week.
+            </p>
+          )}
+          <p className="text-xs font-medium text-muted-foreground">Distance by week</p>
+          <div className="mt-2 flex h-28 items-end gap-1.5" role="img" aria-label={`Running distance by week: ${runWeeks.map((w) => `${w.km} km`).join(", ")}`}>
+            {runWeeks.map((w, i) => (
+              <div key={w.start} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                <span className="text-[10px] tabular-nums text-muted-foreground">{w.km > 0 ? (w.km >= 10 ? Math.round(w.km) : w.km) : ""}</span>
+                <div className={`w-full rounded-t-[4px] ${i === runWeeks.length - 1 ? "bg-primary" : "bg-primary/45"}`} style={{ height: `${Math.max(w.km > 0 ? 3 : 0, (w.km / maxWeek) * 72)}px` }} />
+              </div>
+            ))}
+          </div>
+          <div className="mt-1 flex gap-1.5 border-t pt-1">
+            {runWeeks.map((w, i) => (
+              <span key={w.start} className="flex-1 text-center text-[10px] text-muted-foreground">{i === runWeeks.length - 1 ? "Now" : i % 2 === 1 ? formatDay(w.start, { day: "numeric", month: "short" }) : ""}</span>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">Kilometres, Monday to Sunday.</p>
+          {runTimes.length > 0 && (
+            <>
+              <p className="mt-4 text-xs font-medium text-muted-foreground">Best times</p>
+              <ul className="divide-y text-sm">
+                {runTimes.map((b) => (
+                  <li key={b.label} className="flex items-center justify-between gap-3 py-2">
+                    <span className="flex items-center gap-1.5"><Trophy className="h-3.5 w-3.5 text-copper" />{b.label}</span>
+                    <span className="text-right">
+                      <span className="tabular-nums">{formatRunTime(b.minutes)}</span>
+                      <span className="block text-xs text-muted-foreground">{formatPace(b.minutes / b.km)} · {formatDay(b.date, { day: "numeric", month: "short", year: "numeric" })}{b.fromKm ? ` · at your average pace over ${b.fromKm} km` : ""}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </Card>
+      )}
+
       <Card>
         <CardHeading>History</CardHeading>
         {history.length === 0 && routineHistory.length === 0 ? (
@@ -464,7 +512,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
                       {!w.unrated && <span className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wide ${INTENSITY_STYLE[w.intensity]}`}>{w.intensity}</span>}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {formatDay(w.date)} · {w.category} · {w.durationMin} min
+                      {formatDay(w.date)} · {w.category} · {Number.isInteger(w.durationMin) ? `${w.durationMin} min` : formatRunTime(w.durationMin)}
                       {w.distanceKm ? ` · ${w.distanceKm} km` : ""}
                       {w.distanceKm && w.durationMin && /Running|Walking/.test(w.category) ? ` · ${formatPace(w.durationMin / w.distanceKm)}` : ""}
                       {w.runStyle && w.runStyle !== "steady" ? ` · ${w.runStyle === "run-walk" ? "run and walk" : w.runStyle === "race" ? "race" : "intervals"}` : ""}

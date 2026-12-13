@@ -1,3 +1,4 @@
+import { addDays } from "./calc";
 import type { Intensity, Workout } from "./types";
 
 /*
@@ -58,4 +59,81 @@ export function estimateRunKcal(w: Pick<Workout, "category" | "durationMin" | "d
   }
   // About 5 kcal per litre of oxygen.
   return Math.round(((vo2 * weightKg * w.durationMin) / 1000) * 5 / 10) * 10;
+}
+
+/* ---------- Best times and weekly distance ---------- */
+
+export const RACE_DISTANCES: { km: number; label: string }[] = [
+  { km: 5, label: "5 km" },
+  { km: 10, label: "10 km" },
+  { km: 21.0975, label: "Half marathon" },
+  { km: 42.195, label: "Marathon" },
+];
+
+export interface BestTime {
+  label: string;
+  km: number;
+  /** Minutes for the distance. */
+  minutes: number;
+  date: string;
+  /** Set when the time comes from a longer run, at that run's average pace. */
+  fromKm?: number;
+}
+
+/**
+ * Best time at each standard distance. A run counts if it's the distance (allowing 1% for GPS) up to
+ * 15% longer; a longer run's time is scaled to the distance at its average pace, and labelled as such.
+ * Walks and run-walk sessions don't count.
+ */
+export function bestTimes(workouts: Workout[]): BestTime[] {
+  const runs = workouts.filter((w) => w.category === "Running" && w.runStyle !== "run-walk" && w.distanceKm && w.distanceKm > 0 && w.durationMin > 0);
+  const out: BestTime[] = [];
+  for (const { km, label } of RACE_DISTANCES) {
+    let best: BestTime | null = null;
+    for (const w of runs) {
+      const d = w.distanceKm!;
+      if (d < km * 0.99 || d > km * 1.15) continue;
+      const minutes = d > km * 1.01 ? (w.durationMin * km) / d : w.durationMin;
+      if (!best || minutes < best.minutes) best = { label, km, minutes, date: w.date, ...(d > km * 1.01 ? { fromKm: d } : {}) };
+    }
+    if (best) out.push(best);
+  }
+  return out;
+}
+
+/** 24:05, or 1:52:30 over an hour. */
+export function formatRunTime(minutes: number): string {
+  const total = Math.round(minutes * 60);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+}
+
+const mondayOf = (date: string) => addDays(date, -((new Date(`${date}T12:00:00`).getDay() + 6) % 7));
+const plusDays = addDays;
+
+/** Running distance per week, Monday to Sunday, oldest first, ending with the current week. */
+export function weeklyRunKm(workouts: Workout[], today: string, weeks = 8): { start: string; km: number }[] {
+  const thisMonday = mondayOf(today);
+  return Array.from({ length: weeks }, (_, i) => {
+    const start = plusDays(thisMonday, -7 * (weeks - 1 - i));
+    const end = plusDays(start, 6);
+    const km = workouts.filter((w) => w.category === "Running" && w.date >= start && w.date <= end).reduce((t, w) => t + (w.distanceKm ?? 0), 0);
+    return { start, km: Math.round(km * 10) / 10 };
+  });
+}
+
+/**
+ * A warning when the last seven days' running is well above the usual: big jumps in distance are linked
+ * with running injuries. Compares the last seven days with the weekly average of the 28 days before.
+ * Thresholds for review by a physiotherapist or running coach.
+ */
+export function buildUpWarning(workouts: Workout[], today: string): { last7: number; usual: number } | null {
+  const sum = (from: string, to: string) => workouts.filter((w) => w.category === "Running" && w.date >= from && w.date <= to).reduce((t, w) => t + (w.distanceKm ?? 0), 0);
+  const last7 = sum(plusDays(today, -6), today);
+  const before = workouts.filter((w) => w.category === "Running" && w.distanceKm && w.date >= plusDays(today, -34) && w.date <= plusDays(today, -7));
+  if (before.length < 3) return null;
+  const usual = sum(plusDays(today, -34), plusDays(today, -7)) / 4;
+  return last7 >= usual * 1.3 && last7 - usual >= 5 ? { last7: Math.round(last7 * 10) / 10, usual: Math.round(usual * 10) / 10 } : null;
 }

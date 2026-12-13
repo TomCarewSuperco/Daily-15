@@ -480,9 +480,8 @@ export function cardioBests(workouts: Workout[]) {
 }
 
 export function formatPace(minPerKm: number): string {
-  const m = Math.floor(minPerKm);
-  const s = Math.round((minPerKm - m) * 60);
-  return `${m}:${String(s).padStart(2, "0")} /km`;
+  const total = Math.round(minPerKm * 60);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")} /km`;
 }
 
 /* ---------- Weekly report ---------- */
