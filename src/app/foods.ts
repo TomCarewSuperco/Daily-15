@@ -106,6 +106,11 @@ const BASE: FoodItem[] = [
   food("Jam", "g", 250, 0.4, 61, 0, 0.8, [u("on a slice of toast", 15, "slices of toast"), u("teaspoon", 10)]),
   food("Honey", "g", 304, 0.3, 82, 0, 0, [u("teaspoon", 7), u("tablespoon", 20), u("drizzle", 10)]),
   food("Peanut butter", "g", 588, 25, 20, 50, 6, [u("tablespoon", 15), u("teaspoon", 5)]),
+  // Spreads for bread and toast (CoFID 2021). A slice takes about 10 g of a spread, 30 g of cream cheese.
+  food("Light spread", "g", 353, 0.1, 0.5, 38.9, 0, [u("thin spread", 5), u("spread", 10), u("thick spread", 15)]),
+  food("Cream cheese", "g", 252, 5.3, 3, 24.4, 0, [u("on a slice", 30, "on slices"), u("tablespoon", 30)]),
+  food("Cream cheese, light", "g", 153, 9.8, 3.5, 11.2, 0, [u("on a slice", 30, "on slices"), u("tablespoon", 30)]),
+  food("Marmite", "g", 180, 40.7, 3.5, 0.4, 0, [u("thin spread", 4), u("teaspoon", 5)]),
 
   // Dairy
   food("Semi-skimmed milk", "ml", 47, 3.5, 4.8, 1.7, 0, [u("glass", 200), u("splash", 30, "splashes"), u("pint", 568)]),

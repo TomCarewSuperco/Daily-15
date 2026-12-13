@@ -254,3 +254,14 @@ test("fish: cooked versions before raw, and raw fish comes in fillets at raw wei
   assert.equal(raw.units[0].hint, "raw weight");
   assert.ok(raw.units[0].g > 100);
 });
+
+test("bread and toast ask what's on them, with butter as the usual; sandwiches and buttered toast don't", async () => {
+  const { companionFor, companionFood, amountsFor } = await import("../../src/app/companions");
+  for (const n of ["Sourdough bread", "White toast", "Bagel, plain", "Crumpet", "Bread, wholemeal, toasted", "Bread rolls, white"]) assert.equal(companionFor(n)?.key, "bread", n);
+  for (const n of ["Sandwich, cheese", "White toast, buttered", "Beans on toast", "Garlic bread", "Bread pudding", "Brioche bun", "Rye crispbread"]) assert.notEqual(companionFor(n)?.key, "bread", n);
+  const c = companionFor("Sourdough bread")!;
+  assert.equal(c.usual.name, "Butter");
+  assert.ok(c.perPiece);
+  for (const o of c.options) assert.ok(companionFood(o.name), `${o.name} is a food`);
+  assert.deepEqual(amountsFor(c, "Olive oil").map((a) => a.amount), [3, 5, 10]);
+});

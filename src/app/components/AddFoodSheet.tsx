@@ -786,10 +786,14 @@ function AmountStep({ pending, setPending, onAdd, onBack }: { pending: Pending; 
   // Cereal with milk, salad with dressing: what went with it, logged as its own entry.
   const companion = companionFor(pending.name);
   const [topping, setTopping] = useState<CompanionChoice>(() => (companion ? lastChoice(companion) : { name: null, amount: 0 }));
+  // Spread on bread goes on each slice: two slices, twice the butter.
+  const unitNow = pending.unitIdx >= 0 ? pending.units[pending.unitIdx] : null;
+  // A slice, thick slice, bagel or crumpet is one piece; weighed bread counts in typical slices.
+  const pieces = companion?.perPiece ? Math.max(0.5, unitNow ? pending.qty : pending.qty / (pending.units[0]?.g ?? 40)) : 1;
   const toppingEntry = (c: CompanionChoice): NewEntry | null => {
     const f = c.name ? companionFood(c.name) : undefined;
     if (!f) return null;
-    return entryFromPending({ ...fromItem(f, true), unitIdx: -1, qty: c.amount });
+    return entryFromPending({ ...fromItem(f, true), unitIdx: -1, qty: Math.round(c.amount * pieces) });
   };
   const extra = companion ? toppingEntry(topping) : null;
   // Mixed plates (a slice of breast and a thigh): parts already chosen, added together.
@@ -807,7 +811,7 @@ function AmountStep({ pending, setPending, onAdd, onBack }: { pending: Pending; 
       <PortionPicker pending={pending} setPending={setPending} />
       {companion && (
         <div className="space-y-2">
-          <p className="text-sm font-medium">{companion.question}</p>
+          <p className="text-sm font-medium">{companion.question}{companion.perPiece && <span className="font-normal text-muted-foreground"> Per slice</span>}</p>
           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={companion.question}>
             {[{ label: companion.key === "salad" ? "None" : "Nothing", name: null as string | null }, ...companion.options].map((t) => (
               <button
@@ -836,7 +840,7 @@ function AmountStep({ pending, setPending, onAdd, onBack }: { pending: Pending; 
                     className={`rounded-xl border px-2 py-1.5 text-left text-sm ${on ? "border-foreground bg-foreground text-background" : "bg-card"}`}
                   >
                     <span className="block">{a.label}</span>
-                    <span className={`block text-xs tabular-nums ${on ? "opacity-80" : "text-muted-foreground"}`}>{a.amount} {unit} · {Math.round(e?.kcal ?? 0)} kcal</span>
+                    <span className={`block text-xs tabular-nums ${on ? "opacity-80" : "text-muted-foreground"}`}>{a.amount} {unit}{companion.perPiece && pieces !== 1 ? " a slice" : ""} · {Math.round(e?.kcal ?? 0)} kcal</span>
                   </button>
                 );
               })}

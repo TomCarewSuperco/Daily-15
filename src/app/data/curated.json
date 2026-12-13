@@ -4586,5 +4586,53 @@
   "sugars": 0.3,
   "salt": 0.55,
   "abv": null
+ },
+ "Light spread": {
+  "code": "12-498",
+  "kcal": 353,
+  "protein": 0.1,
+  "carbs": 0.5,
+  "fat": 38.9,
+  "fibre": 0.0,
+  "satFat": 8.9,
+  "sugars": 0.5,
+  "salt": 1.22,
+  "abv": null
+ },
+ "Cream cheese": {
+  "code": "12-551",
+  "kcal": 252,
+  "protein": 5.3,
+  "carbs": 3.0,
+  "fat": 24.4,
+  "fibre": 0.0,
+  "satFat": 16.0,
+  "sugars": 3.0,
+  "salt": 0.65,
+  "abv": null
+ },
+ "Cream cheese, light": {
+  "code": "12-538",
+  "kcal": 153,
+  "protein": 9.8,
+  "carbs": 3.5,
+  "fat": 11.2,
+  "fibre": 0.0,
+  "satFat": 7.3,
+  "sugars": 3.5,
+  "salt": 0.68,
+  "abv": null
+ },
+ "Marmite": {
+  "code": "17-517",
+  "kcal": 180,
+  "protein": 40.7,
+  "carbs": 3.5,
+  "fat": 0.4,
+  "fibre": 0.0,
+  "satFat": null,
+  "sugars": 1.6,
+  "salt": 10.75,
+  "abv": null
  }
 }

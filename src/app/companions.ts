@@ -14,6 +14,8 @@ export interface Companion {
   options: { label: string; name: string; amounts?: number[] }[];
   amounts: { label: string; amount: number }[];
   usual: { name: string | null; amount: number };
+  /** Amounts are per piece (a slice of bread), multiplied by how many were logged. */
+  perPiece?: boolean;
 }
 
 const CEREAL = /granola|muesli|cereal|wheat biscuits?|corn ?flakes|bran flakes|weetabix|shredded wheat|shreddies|crunchy nut|cheerios|rice krispies|special k|frosties|coco pops|fruit ?(and|&|n) ?fibre|bircher|porridge oats, dry|oats, (dry|rolled)|^oats\b/i;
@@ -21,7 +23,36 @@ const NOT_CEREAL = /\bbar\b|bars\b|made (up|with)|cooked|cookie|biscuit/i;
 const SALAD = /salad leaves|mixed leaves|lettuce|rocket|watercress|baby spinach|iceberg|romaine|little gem|\bcos\b|side salad|green salad|^salad, green|leaf salad/i;
 const NOT_SALAD = /dressing|potato|coleslaw|pasta|egg|tuna|chicken|caesar|with |sandwich|taco|burger|wrap|roll/i;
 
+// Bread and toast, eaten as slices. Not sandwiches, toast that already has something on it, or bread in a dish.
+const BREAD = /\b(bread|toast|bagels?|crumpets?|english muffins?|bread rolls?|baguette|ciabatta|sourdough|rye|brioche|teacakes?|pitta|bloomer|farmhouse|tiger loaf)\b/i;
+const NOT_BREAD = /sandwich|buttered|on toast|toast,? with|avocado toast|french toast|garlic|pudding|crumbs|sauce|crispbread|crackers?|croutons?|cheese on|naan|flour|dough, raw|stuffing|\bsoda\b.*farl|toastie|pizza|wrap|\bbuns?\b|and butter|\bwith\b|p[âa]t[ée]/i;
+
 const COMPANIONS: (Companion & { match: (n: string) => boolean })[] = [
+  {
+    key: "bread",
+    noun: "bread",
+    match: (n) => BREAD.test(n) && !NOT_BREAD.test(n),
+    question: "What's on it?",
+    perPiece: true,
+    options: [
+      { label: "Butter", name: "Butter", amounts: [5, 10, 15] },
+      { label: "Light spread", name: "Light spread", amounts: [5, 10, 15] },
+      { label: "Olive oil", name: "Olive oil", amounts: [3, 5, 10] },
+      { label: "Peanut butter", name: "Peanut butter", amounts: [10, 15, 25] },
+      { label: "Jam", name: "Jam", amounts: [10, 15, 20] },
+      { label: "Honey", name: "Honey", amounts: [7, 10, 15] },
+      { label: "Marmite", name: "Marmite", amounts: [2, 4, 6] },
+      { label: "Avocado", name: "Avocado", amounts: [20, 35, 50] },
+      { label: "Hummus", name: "Hummus", amounts: [15, 30, 45] },
+      { label: "Cream cheese", name: "Cream cheese", amounts: [15, 30, 45] },
+    ],
+    amounts: [
+      { label: "Thin", amount: 0 },
+      { label: "Usual", amount: 0 },
+      { label: "Thick", amount: 0 },
+    ],
+    usual: { name: "Butter", amount: 10 },
+  },
   {
     key: "cereal",
     noun: "cereal",
