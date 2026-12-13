@@ -910,7 +910,7 @@ function BarcodeStep({ onFound }: { onFound: (p: Pending) => void }) {
     setError(null);
     try {
       const p = await lookupBarcode(c);
-      if (!p) setError("Product not found. Enter it manually instead.");
+      if (!p) setError("Product not found. Use Manual to scan the nutrition label or type it in.");
       else onFound(fromOff(p));
     } catch {
       setError("Couldn't reach the product database. Check your connection.");
@@ -971,6 +971,32 @@ function ManualStep({ onNext }: { onNext: (p: Pending) => void }) {
   const [servingName, setServingName] = useState("");
   const [servingSize, setServingSize] = useState<number | "">("");
   const [save, setSave] = useState(true);
+  const [reading, setReading] = useState<string | null>(null);
+  const [scanNote, setScanNote] = useState<{ found: number; warnings: string[] } | null>(null);
+  const photo = useRef<HTMLInputElement>(null);
+  const readLabel = async (file: File) => {
+    setScanNote(null);
+    try {
+      const { scanLabel } = await import("./labelScan");
+      const r = await scanLabel(file, setReading);
+      if (!r.found) {
+        toast.error("Couldn't read the label. Try again closer, flat and in good light, or type the figures in.");
+        return;
+      }
+      setBasis(r.basis);
+      setV((old) => {
+        const next = { ...old };
+        for (const k of Object.keys(r.values) as (keyof Nutrients)[]) next[k] = r.values[k] as number;
+        return next;
+      });
+      if (r.servingSize) setServingSize(r.servingSize);
+      setScanNote({ found: r.found, warnings: r.warnings });
+    } catch {
+      toast.error("Couldn't read the label on this device. Type the figures in instead.");
+    } finally {
+      setReading(null);
+    }
+  };
   const num = (x: number | "") => (typeof x === "number" ? x : 0);
   const n: Nutrients = { kcal: num(v.kcal), protein: num(v.protein), carbs: num(v.carbs), fat: num(v.fat), fibre: num(v.fibre) };
   for (const k of ["satFat", "sugars", "salt"] as const) if (typeof v[k] === "number") n[k] = v[k] as number;
@@ -999,6 +1025,17 @@ function ManualStep({ onNext }: { onNext: (p: Pending) => void }) {
 
   return (
     <div className="space-y-3">
+      <input ref={photo} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Photo of the nutrition label" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void readLabel(f); }} />
+      <Button variant="outline" className="w-full" disabled={!!reading} onClick={() => photo.current?.click()}>
+        <Camera className="mr-1.5 h-4 w-4" />{reading ? `${reading}…` : "Scan the nutrition label"}
+      </Button>
+      {!scanNote && !reading && <p className="-mt-1 text-xs text-muted-foreground">Photograph the table flat and close up. It's read on your phone, and you check the figures before saving.</p>}
+      {scanNote && (
+        <div className="rounded-xl bg-[hsl(var(--note)/0.15)] p-3 text-xs">
+          <p className="font-medium">Read {scanNote.found} of 8 figures. Check each one against the label.</p>
+          {scanNote.warnings.map((w) => <p key={w} className="mt-1">{w}</p>)}
+        </div>
+      )}
       <Field label="Food name"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Pork and apple sausages" /></Field>
       <Field label="The label shows values">
         <Choice columns={3} value={basis} onChange={setBasis} options={[{ value: "100g", label: "Per 100 g" }, { value: "100ml", label: "Per 100 ml" }, { value: "serving", label: "Per serving" }]} />

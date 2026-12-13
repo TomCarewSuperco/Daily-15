@@ -285,7 +285,7 @@ const BASE: FoodItem[] = [
   food("Baked beans and grated cheese", "g", 137, 8.4, 12.5, 6.3, 4.1, [u("usual topping", 240, "usual toppings")]),
   food("Tuna mayonnaise", "g", 226, 20.2, 0.3, 15.9, 0, [u("heaped tablespoon", 30), u("portion", 100)]),
   food("Coleslaw", "g", 173, 0.8, 6, 16.3, 1.2, [u("tablespoon", 20), u("side pot", 100, "side pots")]),
-  food("Chilli con carne", "g", 120, 9.2, 4.4, 7.5, 1.1, [u("portion", 250), u("ladle", 100)]),
+  food("Chilli con carne", "g", 120, 9.2, 4.4, 7.5, 1.1, [u("regular portion", 300), u("small portion", 225), u("ladle", 150)]),
   // Pies and pasties (CoFID 2021).
   food("Chicken pie, individual", "g", 288, 9, 24.6, 17.7, 1.7, [u("pie", 150), u("large pie", 230)]),
   food("Chicken and mushroom pie, homemade", "g", 202, 13.6, 14.3, 10.4, 1, [u("slice of a family pie", 200, "slices of a family pie"), u("large slice", 300)]),

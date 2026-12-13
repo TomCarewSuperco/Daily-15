@@ -278,6 +278,9 @@ export function GymPlayer({ session, onClose, minimised = false, onMinimise }: {
         <p className="mt-6 rounded-xl bg-muted p-3 text-sm">
           Cool down: three to five minutes of easy walking or cycling, then stretch if it feels good. It won't stop soreness, but it helps you wind down.
         </p>
+        <p className="mt-3 rounded-xl bg-muted p-3 text-sm">
+          Protein next: a meal or snack with 20 to 40 g in the next few hours helps your muscles repair. Your total for the day matters most.
+        </p>
         <div className="mt-auto grid gap-2 pt-6">
           {session.offerSave && <Button size="lg" variant="outline" onClick={() => save(true)}>Save and add to My workouts</Button>}
           <Button size="lg" onClick={() => save(false)}>Save workout</Button>

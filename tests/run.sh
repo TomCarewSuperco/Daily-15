@@ -22,6 +22,7 @@ OUT="$OUT" node tests/portions.e2e.cjs
 OUT="$OUT" node tests/shared.e2e.cjs
 OUT="$OUT" node tests/pregnancy.e2e.cjs
 OUT="$OUT" node tests/energy.e2e.cjs
+OUT="$OUT" node tests/label.e2e.cjs
 OUT="$OUT" node tests/routine.e2e.cjs
 OUT="$OUT" node tests/days.e2e.cjs
 OUT="$OUT" node tests/workouts.e2e.cjs

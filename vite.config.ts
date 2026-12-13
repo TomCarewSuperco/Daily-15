@@ -2,6 +2,29 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import { fileURLToPath, URL } from "node:url";
 import { execSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
+
+// Label scanning reads text on the device. Its engine and English data are served from the app
+// itself (public/ocr, copied from node_modules, not committed) so no photo or request leaves it.
+function ocrAssets() {
+  const files: [string, string][] = [
+    ["node_modules/tesseract.js/dist/worker.min.js", "worker.min.js"],
+    ["node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js", "tesseract-core-lstm.wasm.js"],
+    ["node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js", "tesseract-core-simd-lstm.wasm.js"],
+    ["node_modules/tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js", "tesseract-core-relaxedsimd-lstm.wasm.js"],
+    ["node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz", "eng.traineddata.gz"],
+  ];
+  return {
+    name: "ocr-assets",
+    buildStart() {
+      mkdirSync("public/ocr", { recursive: true });
+      for (const [from, to] of files) {
+        const dest = `public/ocr/${to}`;
+        if (existsSync(from) && (!existsSync(dest) || statSync(dest).size !== statSync(from).size)) copyFileSync(from, dest);
+      }
+    },
+  };
+}
 
 // Commit and date shown in Profile, so it's clear which version is running.
 function commit(): string {
@@ -17,7 +40,7 @@ function commit(): string {
 export default defineConfig({
   base: "./",
   server: { host: "127.0.0.1", port: 8081 },
-  plugins: [react()],
+  plugins: [react(), ocrAssets()],
   define: {
     __APP_BUILD__: JSON.stringify(`${process.env.npm_package_version ?? "0"} · ${commit()} · ${new Date().toISOString().slice(0, 10)}`),
   },

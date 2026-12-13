@@ -21,6 +21,10 @@ const u = (name: string, g: number, plural = pluralOf(name)): FoodUnit => ({ nam
  * amounts from general knowledge and are estimates.
  */
 const MEAL: FoodUnit[] = [u("regular portion", 350), u("small portion", 250), u("restaurant or takeaway portion", 450)];
+// A curry or stew on its own, without the rice or bread: a takeaway container holds about 400 g.
+const CURRY: FoodUnit[] = [u("regular portion", 300), u("small portion", 225), u("takeaway portion", 400)];
+const STEW: FoodUnit[] = [u("regular portion", 300), u("small portion", 225), u("large portion", 400)];
+const stewUnits = (n: string) => (/with rice/.test(n) ? MEAL : /curry|chilli|dhal|\bdal\b|korma|tikka|masala|balti|madras|vindaloo|rogan/.test(n) ? CURRY : STEW);
 const DISH: FoodUnit[] = [u("serving spoon", 80), u("portion", 200), u("large portion", 300)];
 
 /** Foods not eaten as listed (dry mixes, raw dried pulses, fat only, weighed with peel): grams only. */
@@ -377,12 +381,12 @@ export function unitsFor(name: string, unit: "g" | "ml", fiveADay: FiveADayKind 
   if (/^custard/.test(n)) return [u("serving spoon", 60), u("jug pour", 120, "jug pours")];
   if (/^(pasta|noodles)/.test(n) && /boiled|cooked|fried/.test(n)) return [u("bowl", 230), u("side portion", 120)];
   if (/^(crumble|pudding|pie, fruit|sponge)/.test(n) || group.startsWith("AS")) return [u("bowlful", 150), u("small bowlful", 100)];
-  if (/stew|casserole|bourguignon|stroganoff|goulash|curry|chilli|dhal|hotpot/.test(n) && !/sauce|powder|paste/.test(n)) return [u("ladle", 150), ...MEAL];
+  if (/stew|casserole|bourguignon|stroganoff|goulash|curry|chilli|dhal|hotpot/.test(n) && !/sauce|powder|paste/.test(n)) return [u("ladle", 150), ...stewUnits(n)];
   if (/^(red )?rice/.test(n) && !/raw|flour|uncooked|pudding/.test(n)) return [u("heaped tablespoon", 30), u("portion", 180), u("takeaway portion", 300)];
   if (/^(pasta|noodles)/.test(n) && /boiled|cooked|fried/.test(n)) return [u("portion", 180), u("large portion", 250)];
   if (/chips|fries|wedges/.test(n) && group.startsWith("DA")) return [u("portion", 150), u("takeaway portion", 250)];
   if (/in batter|in breadcrumbs|coated/.test(n) && group.startsWith("J")) return [u("fillet", 140), u("takeaway portion", 220)];
-  if (/^(curry|chilli con|lasagne|risotto|stew|casserole|chow mein|biryani|moussaka|paella|hotpot|goulash|spaghetti|pasta with|macaroni|shepherd|pie, cottage|enchiladas)/.test(n) || /korma|tikka|\bmasala|balti|madras|bhuna|jalfrezi|sweet and sour/.test(n)) return MEAL;
+  if (/^(curry|chilli con|lasagne|risotto|stew|casserole|chow mein|biryani|moussaka|paella|hotpot|goulash|spaghetti|pasta with|macaroni|shepherd|pie, cottage|enchiladas)/.test(n) || /korma|tikka|\bmasala|balti|madras|bhuna|jalfrezi|sweet and sour/.test(n)) return /^(curry|stew|casserole|hotpot|goulash|chilli con)/.test(n) ? stewUnits(n) : MEAL;
   if (group.startsWith("MR") || group.startsWith("JR") || group.startsWith("DR")) return DISH;
 
   if (/^bread rolls|^rolls/.test(n)) return [u("roll", 60)];

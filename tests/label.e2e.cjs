@@ -1,0 +1,32 @@
+// Label scanning: a photo of a nutrition table fills the manual entry form, read on the device.
+const { chromium } = require("playwright");
+const path = require("path");
+const { build } = require("./demo-data.cjs");
+const BASE = process.env.BASE_URL || "http://127.0.0.1:8092/";
+const OUT = process.env.OUT || path.join(__dirname, ".out");
+(async () => {
+  const b = await chromium.launch();
+  const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  const external = [];
+  p.on("request", (r) => { const u = new URL(r.url()); if (!["127.0.0.1", "localhost"].includes(u.hostname) && !u.protocol.startsWith("data") && !u.protocol.startsWith("blob")) external.push(r.url()); });
+  await p.addInitScript((s) => localStorage.setItem("daily15:v1", JSON.stringify(s)), build());
+  await p.goto(BASE);
+  await p.getByRole("navigation").getByRole("button", { name: "Nutrition", exact: true }).click();
+  await p.getByRole("button", { name: "Add to lunch" }).click();
+  await p.getByRole("button", { name: "Manual" }).click();
+  await p.getByLabel("Photo of the nutrition label").setInputFiles(path.join(__dirname, "fixtures-label.png"));
+  await p.getByText(/Read \d of 8 figures/).waitFor({ timeout: 90000 });
+  const val = (name) => p.getByRole("spinbutton", { name, exact: true }).inputValue();
+  const got = { kcal: await val("Calories per 100 g"), fat: await val("Fat"), protein: await val("Protein"), salt: await val("Salt"), serving: await val("Serving weighs") };
+  const ok = Math.abs(Number(got.kcal) - 389) <= 3 && got.fat === "8.1" && got.protein === "13.5" && got.salt === "0.01" && got.serving === "45";
+  console.log(`${ok ? "PASS" : "FAIL"} a label photo fills the form ${JSON.stringify(got)}`);
+  if (!ok) process.exitCode = 1;
+  const offDevice = external.filter((u) => !/fonts\.(googleapis|gstatic)\.com/.test(u));
+  console.log(`${offDevice.length ? "FAIL" : "PASS"} the photo is read on the device${offDevice.length ? ` ${offDevice.join(", ")}` : ""}`);
+  if (offDevice.length) process.exitCode = 1;
+  await p.screenshot({ path: OUT + "/label-scan.png" });
+  console.log(errs.length ? `FAIL page errors ${errs.join("; ")}` : "PASS no page errors");
+  if (errs.length) process.exitCode = 1;
+  await b.close();
+})();

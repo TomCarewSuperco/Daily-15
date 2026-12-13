@@ -101,7 +101,7 @@ const seed = { version: 1, profile: { name: "", age: 40, sex: "male", heightCm: 
   await p.getByRole("button", { name: "Add to dinner" }).click();
   await p.getByPlaceholder(/Search foods/).fill("cook-in sauce curry chicken");
   await p.getByText("Curry, chicken, made with cook-in sauce").click();
-  ok("dish opens as a regular portion", (await p.getByText(/1 regular portion \(350 g\)/).count()) === 1);
+  ok("dish opens as a regular portion", (await p.getByText(/1 regular portion \(300 g\)/).count()) === 1);
   await p.keyboard.press("Escape");
 
   // Edit: change two eggs to three and move them to lunch.

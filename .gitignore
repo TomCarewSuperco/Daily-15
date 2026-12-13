@@ -3,3 +3,4 @@ dist
 .env
 .env.local
 tests/.out
+public/ocr

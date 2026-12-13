@@ -19,6 +19,7 @@ import {
 } from "../calc";
 import { StepsDialog, WeightDialog } from "../components/QuickLog";
 import { programmeStart } from "../review";
+import { PROTEIN_IDEAS, proteinNudge } from "../protein";
 import { Bar, Ring } from "../components/Ring";
 import { Card, CardHeading, Estimate } from "../components/Section";
 import type { Navigate } from "../nav";
@@ -146,6 +147,24 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
       /* storage unavailable */
     }
     setAnchorSkipped(true);
+  };
+
+  const nudge = proteinNudge(state, today);
+  const nudgeKey = `daily15:protein-nudge:${today}`;
+  const [nudgeHidden, setNudgeHidden] = useState(() => {
+    try {
+      return localStorage.getItem(nudgeKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const hideNudge = () => {
+    try {
+      localStorage.setItem(nudgeKey, "1");
+    } catch {
+      /* storage unavailable */
+    }
+    setNudgeHidden(true);
   };
 
   const hour = new Date().getHours();
@@ -395,6 +414,23 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
           </div>
         </div>
       </Card>
+
+      {/* After a strength session, protein if the day is behind. Goes once enough is logged. */}
+      {!viewing && nudge && !nudgeHidden && (
+        <Card>
+          <div className="flex items-start gap-3">
+            <Dumbbell className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+            <div className="flex-1 text-sm">
+              <p className="font-medium">Protein after your {nudge.session.toLowerCase() === "weight training" ? "session" : nudge.session}</p>
+              <p className="mt-1 text-muted-foreground">{nudge.protein} g so far today, {nudge.toGo} g to go. A meal or snack with 20 to 40 g in the next few hours helps your muscles repair: {PROTEIN_IDEAS}.</p>
+              <div className="mt-2 flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => onNavigate("nutrition", "add-food")}>Log food</Button>
+                <Button size="sm" variant="ghost" onClick={hideNudge}>Hide for today</Button>
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
 
       {/* Measurements: monthly, so easy to forget. Shown from four weeks after the last waist, or two weeks in. */}
       {!stage && measureDue && (
