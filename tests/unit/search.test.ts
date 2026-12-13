@@ -265,3 +265,17 @@ test("bread and toast ask what's on them, with butter as the usual; sandwiches a
   for (const o of c.options) assert.ok(companionFood(o.name), `${o.name} is a food`);
   assert.deepEqual(amountsFor(c, "Olive oil").map((a) => a.amount), [3, 5, 10]);
 });
+
+test("'pate' starts with one Pâté row, then asks which kind and what it's on", async () => {
+  const { searchFoods } = await import("../../src/app/cofid");
+  const { collapse, variantsFor } = await import("../../src/app/variants");
+  const { companionFor } = await import("../../src/app/companions");
+  const { FOOD_DB } = await import("../../src/app/foods");
+  const rows = collapse(searchFoods(FOOD_DB, "pate"), "pate", []);
+  assert.equal(rows[0].title, "Pâté");
+  assert.equal(rows[0].food.name, "Chicken liver pâté");
+  const v = variantsFor("Chicken liver pâté")!;
+  assert.ok(v.options.some((o) => o.label === "Veal tongue"));
+  for (const n of ["Chicken liver pâté", "Veal tongue, cooked", "Ham hock terrine", "Liver pâté"]) assert.equal(companionFor(n)?.key, "pate", n);
+  assert.equal(companionFor("Pâté with toast and pickles"), null);
+});

@@ -793,7 +793,10 @@ function AmountStep({ pending, setPending, onAdd, onBack }: { pending: Pending; 
   const toppingEntry = (c: CompanionChoice): NewEntry | null => {
     const f = c.name ? companionFood(c.name) : undefined;
     if (!f) return null;
-    return entryFromPending({ ...fromItem(f, true), unitIdx: -1, qty: Math.round(c.amount * pieces) });
+    const grams = Math.round(c.amount * pieces);
+    const piece = companion?.counted ? f.units[0]?.g : undefined;
+    if (piece && grams % piece === 0) return entryFromPending({ ...fromItem(f, true), unitIdx: 0, qty: grams / piece });
+    return entryFromPending({ ...fromItem(f, true), unitIdx: -1, qty: grams });
   };
   const extra = companion ? toppingEntry(topping) : null;
   // Mixed plates (a slice of breast and a thigh): parts already chosen, added together.
@@ -840,7 +843,7 @@ function AmountStep({ pending, setPending, onAdd, onBack }: { pending: Pending; 
                     className={`rounded-xl border px-2 py-1.5 text-left text-sm ${on ? "border-foreground bg-foreground text-background" : "bg-card"}`}
                   >
                     <span className="block">{a.label}</span>
-                    <span className={`block text-xs tabular-nums ${on ? "opacity-80" : "text-muted-foreground"}`}>{a.amount} {unit}{companion.perPiece && pieces !== 1 ? " a slice" : ""} · {Math.round(e?.kcal ?? 0)} kcal</span>
+                    <span className={`block text-xs tabular-nums ${on ? "opacity-80" : "text-muted-foreground"}`}>{companion.counted && e ? e.portion : `${a.amount} ${unit}`}{companion.perPiece && pieces !== 1 ? " a slice" : ""} · {Math.round(e?.kcal ?? 0)} kcal</span>
                   </button>
                 );
               })}

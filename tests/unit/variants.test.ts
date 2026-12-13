@@ -188,7 +188,7 @@ test("smoked mackerel and salmon: skin on or removed, and the UK database flesh-
   assert.equal(v.skin?.on, false);
   assert.equal(v.skin?.other.name, "Smoked mackerel, skin on");
   assert.ok(v.skin!.other.kcal > 301);
-  assert.deepEqual(collapse(searchFoods(FOOD_DB, "mackerel", 20), "mackerel", []).map((r) => r.title ?? r.food.name), ["Mackerel"]);
+  assert.deepEqual(collapse(searchFoods(FOOD_DB, "mackerel", 20), "mackerel", []).map((r) => r.title ?? r.food.name), ["Mackerel", "Smoked mackerel pâté"]);
   assert.equal(variantsFor("Salmon fillet, cooked")?.skin?.other.name, "Salmon fillet, cooked, skin on");
 });
 

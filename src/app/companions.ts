@@ -16,6 +16,8 @@ export interface Companion {
   usual: { name: string | null; amount: number };
   /** Amounts are per piece (a slice of bread), multiplied by how many were logged. */
   perPiece?: boolean;
+  /** Log and show the amount in the food's own pieces (two slices, three oatcakes) when it divides evenly. */
+  counted?: boolean;
 }
 
 const CEREAL = /granola|muesli|cereal|wheat biscuits?|corn ?flakes|bran flakes|weetabix|shredded wheat|shreddies|crunchy nut|cheerios|rice krispies|special k|frosties|coco pops|fruit ?(and|&|n) ?fibre|bircher|porridge oats, dry|oats, (dry|rolled)|^oats\b/i;
@@ -52,6 +54,26 @@ const COMPANIONS: (Companion & { match: (n: string) => boolean })[] = [
       { label: "Thick", amount: 0 },
     ],
     usual: { name: "Butter", amount: 10 },
+  },
+  {
+    key: "pate",
+    noun: "pâté",
+    match: (n) => /p[aâ]t[eé]|terrine|^(veal|ox) tongue/i.test(n) && !/with|toast|sandwich|pasta|tomato paste/i.test(n),
+    question: "What's it on?",
+    counted: true,
+    options: [
+      { label: "Toast", name: "White toast", amounts: [33, 66, 99] },
+      { label: "Sourdough toast", name: "Sourdough toast", amounts: [42, 84, 126] },
+      { label: "Baguette", name: "Baguette", amounts: [25, 50, 75] },
+      { label: "Crackers", name: "Water biscuits", amounts: [12, 18, 30] },
+      { label: "Oatcakes", name: "Oatcakes", amounts: [10, 20, 30] },
+    ],
+    amounts: [
+      { label: "A little", amount: 0 },
+      { label: "Usual", amount: 0 },
+      { label: "Lots", amount: 0 },
+    ],
+    usual: { name: "White toast", amount: 66 },
   },
   {
     key: "cereal",

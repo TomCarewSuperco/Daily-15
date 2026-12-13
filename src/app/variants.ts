@@ -233,6 +233,22 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    key: "pate", title: "Pâté", question: KIND, usual: 0,
+    options: [
+      ["Chicken liver", "Chicken liver pâté"],
+      ["Smooth pork (Brussels)", "Liver pâté"],
+      ["Coarse pork (Ardennes)", "Coarse pork pâté (Ardennes)"],
+      ["Duck", "Duck pâté"],
+      ["Reduced fat", "Pâté, reduced fat"],
+      ["Mushroom", "Mushroom pâté"],
+      ["Smoked mackerel", "Smoked mackerel pâté"],
+      ["Tuna", "Tuna pâté"],
+      ["Ham hock terrine", "Ham hock terrine"],
+      ["Veal tongue", "Veal tongue, cooked"],
+      ["Ox tongue", "Ox tongue, sliced"],
+    ],
+  },
+  {
     key: "salami", title: "Salami", question: KIND, usual: 0,
     options: [
       ["Pre-sliced, thin", "Salami, pre-sliced"],
@@ -351,6 +367,10 @@ const ALIASES: [RegExp, string][] = [
   [/^Wine, mulled wine, homemade/, "Mulled wine, homemade with brandy"],
   [/^Polenta, hydrated/, "Polenta, soft, made with water"],
   [/^Salami$/, "Salami, pre-sliced"],
+  [/^Pate, liver$/, "Liver pâté"],
+  [/^Pate, meat, reduced fat$/, "Pâté, reduced fat"],
+  [/^Pate, tuna$/, "Tuna pâté"],
+  [/^Tongue, ox, meat only, stewed$/, "Ox tongue, sliced"],
   [/^Chorizo$/, "Chorizo, sliced"],
   [/^Salami snack$/, "Salami snack stick"],
   [/^Yogurt, Greek style, plain/, "Greek-style yoghurt, full fat (10%)"],
