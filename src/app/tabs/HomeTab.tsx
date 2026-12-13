@@ -1,3 +1,4 @@
+import { formatWeightAmount, formatWeightChange, fromKg, stonesAndPounds, type WeightUnit } from "../units";
 import { useState } from "react";
 import { Dumbbell, Footprints, GlassWater, Moon, Play, Plus, Ruler, Scale, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,7 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
   const [weightOpen, setWeightOpen] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
   const p = state.profile!;
+  const wu: WeightUnit = p.weightUnit ?? "kg";
   const t = p.targets;
   const today = todayKey();
   // Tapping a day in the week strip shows that day's numbers below.
@@ -448,13 +450,13 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
       <div className="grid grid-cols-2 gap-3">
         <button className="rounded-2xl border bg-card p-3 text-left" onClick={() => setWeightOpen(true)}>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Scale className="h-3.5 w-3.5" />Weight</div>
-          <div className="mt-1 text-2xl font-semibold tabular-nums">{weight !== null ? `${weight.toFixed(1)}` : "—"}<span className="text-sm font-normal text-muted-foreground"> kg</span></div>
+          <div className="mt-1 text-2xl font-semibold tabular-nums">{weight === null ? "—" : wu === "st" ? `${stonesAndPounds(weight)[0]} st ${stonesAndPounds(weight)[1]}` : fromKg(weight, wu).toFixed(1)}<span className="text-sm font-normal text-muted-foreground"> {wu === "st" ? "lb" : wu}</span></div>
           <div className="mt-0.5 text-xs text-muted-foreground">
             {sinceWeighIn !== null && sinceWeighIn >= 4
               ? `Last weighed ${sinceWeighIn} days ago`
-              : change !== null && change !== 0 ? `${change > 0 ? "+" : "−"}${Math.abs(change).toFixed(1)} kg since start` : "Tap to weigh in"}
+              : change !== null && change !== 0 ? `${formatWeightChange(change, wu)} since start` : "Tap to weigh in"}
           </div>
-          {!stage && toGo !== null && toGo > 0 && <div className="text-xs text-muted-foreground">{toGo.toFixed(1)} kg to target</div>}
+          {!stage && toGo !== null && toGo > 0 && <div className="text-xs text-muted-foreground">{formatWeightAmount(toGo, wu)} to target</div>}
         </button>
         <button className="rounded-2xl border bg-card p-3 text-left" onClick={() => onNavigate("workouts", "log-workout")}>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Dumbbell className="h-3.5 w-3.5" />Workouts today</div>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { fromKg, LB_PER_KG, toKg, type WeightUnit } from "../units";
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
@@ -64,5 +65,39 @@ export function Choice<T extends string>({ value, options, onChange, columns = 2
         </button>
       ))}
     </div>
+  );
+}
+
+interface WeightFieldProps {
+  label: string;
+  /** Kilograms, or empty. */
+  kg: number | "" | undefined;
+  onChange: (kg: number | "") => void;
+  unit: WeightUnit;
+  hint?: string;
+}
+
+/** A body weight typed in the person's unit and handed back in kilograms. Stones take two boxes. */
+export function WeightField({ label, kg, onChange, unit, hint }: WeightFieldProps) {
+  if (unit !== "st") {
+    return <NumField label={label} value={typeof kg === "number" ? fromKg(kg, unit) : ""} onChange={(v) => onChange(v === "" ? "" : toKg(v, unit))} suffix={unit} step={unit === "kg" ? 0.1 : 0.5} hint={hint} />;
+  }
+  const total = typeof kg === "number" ? kg * LB_PER_KG : null;
+  const st = total === null ? "" : Math.floor((total + 0.05) / 14);
+  const lb = total === null ? "" : Math.max(0, Math.round((total - (st as number) * 14) * 10) / 10);
+  const set = (s: number | "", l: number | "") => onChange(s === "" && l === "" ? "" : toKg((s || 0) * 14 + (l || 0), "lb"));
+  const box = (value: number | "", aria: string, suffix: string, change: (v: number | "") => void) => (
+    <div className="relative min-w-0 flex-1">
+      <Input type="number" inputMode="decimal" min={0} step={suffix === "st" ? 1 : 0.5} value={value} aria-label={aria} onChange={(e) => change(e.target.value === "" ? "" : Number(e.target.value))} className="pl-2.5 pr-6" />
+      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{suffix}</span>
+    </div>
+  );
+  return (
+    <Field label={label} hint={hint}>
+      <div className="flex gap-1.5">
+        {box(st, `${label}, stones`, "st", (v) => set(v, lb))}
+        {box(lb, `${label}, pounds`, "lb", (v) => set(st, v))}
+      </div>
+    </Field>
   );
 }

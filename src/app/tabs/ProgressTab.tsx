@@ -34,7 +34,7 @@ import { WorkoutForm, type WorkoutSeed } from "../components/WorkoutForm";
 import { WhyProtein } from "../components/WhyProtein";
 import { MeasureDiagram, WaistReminder, type MeasureKey } from "../components/MeasureDiagram";
 import { ACTIVITY_KINDS, activityWeek, STRENGTH_DAYS, weeklyActivity } from "../activity";
-import { formatLength, formatLengthChange, fromCm, toCm, type LengthUnit } from "../units";
+import { formatLength, formatLengthChange, formatWeight, formatWeightAmount, formatWeightChange, formatWeightRate, formatWeightRough, fromCm, fromKg, LB_PER_KG, stonesAndPounds, toCm, type LengthUnit, type WeightUnit } from "../units";
 import { Card, CardHeading, Empty, Stat } from "../components/Section";
 import type { Intent } from "../nav";
 import { useDaily15 } from "../store";
@@ -57,7 +57,7 @@ const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const tooltipStyle = { background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 };
 
 /** Chart tooltip: the weigh-in and trend for a day, and the projection only where there's no weigh-in. */
-function WeightTip({ active, payload }: { active?: boolean; payload?: { payload: { t: number; kg?: number; trend?: number; proj?: number } }[] }) {
+function WeightTip({ active, payload, unit = "kg" }: { unit?: WeightUnit; active?: boolean; payload?: { payload: { t: number; kg?: number; trend?: number; proj?: number } }[] }) {
   const d = active && payload?.[0]?.payload;
   if (!d) return null;
   const rows: [string, number][] = [];
@@ -68,17 +68,17 @@ function WeightTip({ active, payload }: { active?: boolean; payload?: { payload:
     <div style={tooltipStyle} className="px-3 py-2">
       <div className="mb-1">{new Date(d.t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: new Date(d.t).getFullYear() === new Date().getFullYear() ? undefined : "numeric" })}</div>
       {rows.map(([name, v]) => (
-        <div key={name} className="tabular-nums">{name}: {v.toFixed(1)} kg</div>
+        <div key={name} className="tabular-nums">{name}: {unit === "st" ? formatWeight(v / LB_PER_KG, "st") : `${v.toFixed(1)} ${unit}`}</div>
       ))}
     </div>
   );
 }
 
 /** Where the trend is heading and when it reaches the target, in words under the chart. */
-function ProjectionNote({ projection: pr, target }: { projection: NonNullable<ReturnType<typeof weightProjection>>; target: number }) {
+function ProjectionNote({ projection: pr, target, unit }: { projection: NonNullable<ReturnType<typeof weightProjection>>; target: number; unit: WeightUnit }) {
   const when = pr.date ? new Date(`${pr.date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: pr.date.slice(0, 4) === todayKey().slice(0, 4) ? undefined : "numeric" }) : "";
-  const goal = `${target.toFixed(1)} kg`;
-  const pace = pr.rate === null ? "" : `${pr.rate < 0 ? "losing" : "gaining"} ${Math.abs(pr.rate).toFixed(1)} kg a week`;
+  const goal = formatWeight(target, unit);
+  const pace = pr.rate === null ? "" : `${pr.rate < 0 ? "losing" : "gaining"} ${formatWeightRate(pr.rate, unit)}`;
   // Under four weeks of weigh-ins, name the start date rather than claim four weeks.
   const short = pr.since !== undefined && pr.since > addDays(todayKey(), -25);
   const over = short ? `since ${new Date(`${pr.since}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : "over the last four weeks";
@@ -91,14 +91,14 @@ function ProjectionNote({ projection: pr, target }: { projection: NonNullable<Re
       : `${basis} (${pace}), you'd reach ${goal} around ${when}, in about ${words(pr.weeks)} weeks.${Math.abs(pr.rate!) > 1 ? " That's faster than usually lasts, so expect it to slow." : ""}`;
     note = short
       ? "The date updates with every weigh-in. Early weeks include water as well as fat, so expect it to move a little later."
-      : "The date updates with every weigh-in, from your last four weeks. Loss usually slows near the end, so the final kilos may take longer than the line shows.";
+      : `The date updates with every weigh-in, from your last four weeks. Loss usually slows near the end, so the final ${unit === "kg" ? "kilos" : "pounds"} may take longer than the line shows.`;
   } else {
     const why = pr.rate === null
       ? "There aren't enough weigh-ins yet to measure your pace: it takes four over two weeks."
       : Math.abs(pr.rate) < 0.1
         ? `${cap(over)} your weight is about level overall, so the trend doesn't give a date yet.`
         : `Your trend has been ${pace} ${over}, away from your target, so it doesn't give a date.`;
-    text = `${why} At ${PLAN_RATE} kg a week, ${goal} is about ${words(pr.weeks ?? 0)} weeks away, around ${when}. The dotted line shows that pace.`;
+    text = `${why} At ${formatWeightRate(PLAN_RATE, unit)}, ${goal} is about ${words(pr.weeks ?? 0)} weeks away, around ${when}. The dotted line shows that pace.`;
   }
   return (
     <>
@@ -111,6 +111,11 @@ function ProjectionNote({ projection: pr, target }: { projection: NonNullable<Re
 export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearIntent: () => void }) {
   const { state, update } = useDaily15();
   const p = state.profile!;
+  const wu: WeightUnit = p.weightUnit ?? "kg";
+  // The chart plots kilograms, or pounds for stones and pounds (axis marked in stones).
+  const conv = (kg: number | undefined) => (kg === undefined ? undefined : wu === "kg" ? kg : Math.round(kg * LB_PER_KG * 10) / 10);
+  const compact = (kg: number) => (wu === "st" ? `${stonesAndPounds(kg)[0]}st ${stonesAndPounds(kg)[1]}` : fromKg(kg, wu).toFixed(1));
+  const compactAmount = (kg: number) => (wu === "kg" ? Math.abs(kg).toFixed(1) : formatWeightAmount(kg, wu).replace(" st ", "st ").replace(/ (lb|st)$/, wu === "st" ? "$1" : ""));
   const stage = lifeStageOf(p);
   const [range, setRange] = useState<30 | 90 | 0>(90);
   const [weightOpen, setWeightOpen] = useState(false);
@@ -163,6 +168,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
     const head = last.date === today ? [...past.slice(0, -1), { ...last, proj: start }] : [...past, { t: tOf(today), proj: start }];
     return [...head, { t: tOf(end), proj: endKg }];
   }, [series, projection, today, p.targetWeightKg]);
+  const shownData = chartData.map((d) => ({ ...d, kg: conv((d as { kg?: number }).kg), trend: conv((d as { trend?: number }).trend), proj: conv((d as { proj?: number }).proj) }));
   // Date labels at the first weigh-in, today and the end of the projection.
   // Today's label is dropped when it would crowd the first one.
   const xTicks = projection && chartData.length > 2
@@ -171,8 +177,15 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
         return (now - first) / (last - first) < 0.18 ? [first, last] : [first, now, last];
       })()
     : undefined;
-  const yMin = Math.floor(Math.min(...(stage ? [] : [p.targetWeightKg]), ...series.map((s) => s.kg)) - 1);
-  const yMax = Math.ceil(Math.max(...series.map((s) => s.kg), ...(stage ? [] : [p.targetWeightKg])) + 1);
+  const pad = wu === "kg" ? 1 : 2;
+  const yMin = Math.floor(Math.min(...(stage ? [] : [conv(p.targetWeightKg)!]), ...series.map((s) => conv(s.kg)!)) - pad);
+  const yMax = Math.ceil(Math.max(...series.map((s) => conv(s.kg)!), ...(stage ? [] : [conv(p.targetWeightKg)!])) + pad);
+  // Stones: ticks every half stone, labelled 14 and 14½.
+  // Pounds: every 5 lb, or 10 lb over a wide range.
+  const lbStep = yMax - yMin > 40 ? 10 : 5;
+  const stTicks = wu === "st"
+    ? Array.from({ length: Math.floor(yMax / 7) - Math.ceil(yMin / 7) + 1 }, (_, i) => (Math.ceil(yMin / 7) + i) * 7)
+    : wu === "lb" ? Array.from({ length: Math.floor(yMax / lbStep) - Math.ceil(yMin / lbStep) + 1 }, (_, i) => (Math.ceil(yMin / lbStep) + i) * lbStep) : undefined;
 
   const week = lastNDays(7);
   const stepsData = week.map((d) => ({ date: d, label: formatDay(d, { weekday: "short" }), steps: state.activity[d]?.steps ?? 0 }));
@@ -197,7 +210,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
     update((s) => ({ ...s, profile: { ...s.profile!, targetsCustomised: true, adjustedAt: todayKey(), targets: { ...s.profile!.targets, ...change } } }));
     toast.success(`Daily target updated to ${change.calories?.toLocaleString("en-GB")} kcal`);
   };
-  const fmtChange = (v: number | null) => (v === null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)} kg`);
+  const fmtChange = (v: number | null) => (v === null ? "—" : formatWeightChange(v, wu));
 
   const measurements = [...state.measurements].sort((a, b) => a.date.localeCompare(b.date));
   const lastM = measurements[measurements.length - 1];
@@ -231,7 +244,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
       }
       return { ...s, profile: next };
     });
-    toast.success(`Target weight set to ${kg} kg. It updates here as your measurements change; set it in Profile any time.`);
+    toast.success(`Target weight set to ${formatWeightRough(kg, wu)}. It updates here as your measurements change; set it in Profile any time.`);
   };
   const halfHeight = Math.round((state.profile?.heightCm ?? 0) / 2);
   const whtr = latestWaist && state.profile && state.profile.heightCm > 0 && state.profile.age >= 18 && !lifeStageOf(state.profile) ? Math.round((latestWaist / state.profile.heightCm) * 100) / 100 : null;
@@ -252,19 +265,19 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
         <CardHeading action={<Button size="sm" variant="outline" className="h-8" onClick={() => setWeightOpen(true)}><Scale className="mr-1 h-3.5 w-3.5" />Weigh in</Button>}>Weight</CardHeading>
         {stage ? (
           <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
-            <div><div className="text-[11px] text-muted-foreground">Start</div><div className="font-semibold">{start.toFixed(1)}</div></div>
-            <div><div className="text-[11px] text-muted-foreground">Current</div><div className="font-semibold">{current.toFixed(1)}</div></div>
-            <div><div className="text-[11px] text-muted-foreground">Change</div><div className="font-semibold">{change > 0 ? "+" : change < 0 ? "−" : ""}{Math.abs(change).toFixed(1)}</div></div>
+            <div><div className="text-[11px] text-muted-foreground">Start</div><div className="font-semibold">{formatWeight(start, wu)}</div></div>
+            <div><div className="text-[11px] text-muted-foreground">Current</div><div className="font-semibold">{formatWeight(current, wu)}</div></div>
+            <div><div className="text-[11px] text-muted-foreground">Change</div><div className="font-semibold">{formatWeightChange(change, wu)}</div></div>
           </div>
         ) : (
         <>
         <div className="grid grid-cols-4 gap-2 text-center tabular-nums">
-          <div><div className="text-[11px] text-muted-foreground">Start</div><div className="font-semibold">{start.toFixed(1)}</div></div>
-          <div><div className="text-[11px] text-muted-foreground">Current</div><div className="font-semibold">{current.toFixed(1)}</div></div>
-          <div><div className="text-[11px] text-muted-foreground">{change <= 0 ? "Lost" : "Gained"}</div><div className="font-semibold">{Math.abs(change).toFixed(1)}</div></div>
-          <div><div className="text-[11px] text-muted-foreground">To target</div><div className="font-semibold">{Math.abs(remaining).toFixed(1)}</div></div>
+          <div><div className="text-[11px] text-muted-foreground">Start</div><div className="font-semibold">{compact(start)}</div></div>
+          <div><div className="text-[11px] text-muted-foreground">Current</div><div className="font-semibold">{compact(current)}</div></div>
+          <div><div className="text-[11px] text-muted-foreground">{change <= 0 ? "Lost" : "Gained"}</div><div className="font-semibold">{compactAmount(change)}</div></div>
+          <div><div className="text-[11px] text-muted-foreground">To target</div><div className="font-semibold">{compactAmount(remaining)}</div></div>
         </div>
-        <p className="mt-1 text-center text-[11px] text-muted-foreground">kg · target {p.targetWeightKg.toFixed(1)} kg</p>
+        <p className="mt-1 text-center text-[11px] text-muted-foreground">{wu === "kg" ? "kg" : wu === "lb" ? "lb" : "stones and pounds"} · target {formatWeight(p.targetWeightKg, wu)}</p>
         </>
         )}
         <div className="mt-4 flex items-center justify-between">
@@ -284,12 +297,12 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
         {series.length >= 2 ? (
           <div className="mt-2 h-48">
             <FitChart>
-              <ComposedChart data={chartData} margin={{ top: 8, right: projection ? 22 : 8, left: -24, bottom: 0 }}>
+              <ComposedChart data={shownData} margin={{ top: 8, right: projection ? 22 : 8, left: -24, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
                 <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} ticks={xTicks} interval={0} tick={AXIS} tickLine={false} axisLine={false} minTickGap={24} tickFormatter={(t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} />
-                <YAxis domain={[yMin, yMax]} tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
-                {!stage && <ReferenceLine y={p.targetWeightKg} stroke="hsl(var(--signal))" strokeDasharray="2 4" strokeWidth={1.5} label={{ value: "Target", position: "insideTopRight", fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />}
-                <Tooltip content={<WeightTip />} />
+                <YAxis domain={[yMin, yMax]} tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} ticks={stTicks} tickFormatter={wu === "st" ? (v: number) => `${Math.floor(v / 14)}${v % 14 ? "½" : ""}` : undefined} />
+                {!stage && <ReferenceLine y={conv(p.targetWeightKg)} stroke="hsl(var(--signal))" strokeDasharray="2 4" strokeWidth={1.5} label={{ value: "Target", position: "insideTopRight", fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />}
+                <Tooltip content={<WeightTip unit={wu} />} />
                 <Line dataKey="kg" stroke="none" isAnimationActive={false} dot={{ r: 4, fill: "hsl(var(--card))", stroke: "hsl(var(--muted-foreground))", strokeWidth: 1.5 }} activeDot={{ r: 5 }} />
                 <Line dataKey="trend" type="monotone" stroke="hsl(var(--electric))" strokeWidth={3.5} dot={false} />
                 {projection && <Line dataKey="proj" stroke="hsl(var(--electric))" strokeOpacity={0.6} strokeWidth={2} strokeDasharray="5 5" dot={false} connectNulls isAnimationActive={false} />}
@@ -303,11 +316,11 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
           <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">Weekly trend</div><div className="font-semibold tabular-nums">{fmtChange(weekly)}</div></div>
           <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">Monthly trend</div><div className="font-semibold tabular-nums">{fmtChange(monthly)}</div></div>
         </div>
-        {projection && <ProjectionNote projection={projection} target={p.targetWeightKg} />}
+        {projection && <ProjectionNote projection={projection} target={p.targetWeightKg} unit={wu} />}
         <p className="mt-3 text-xs text-muted-foreground">
           {stage
             ? "Weight gain in pregnancy and changes while breastfeeding vary a lot. Your midwife will advise on what's right for you."
-            : "Daily weight moves by a kilo or more with water, salt and food. Judge progress on the trend line over two to four weeks."}
+            : `Daily weight moves by ${wu === "kg" ? "a kilo" : "two pounds"} or more with water, salt and food. Judge progress on the trend line over two to four weeks.`}
         </p>
         {state.weights.length > 0 && (
           <details className="mt-2 text-sm">
@@ -317,7 +330,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
                 <li key={w.id} className="flex items-center justify-between py-1.5">
                   <span>{formatDay(w.date)}</span>
                   <span className="flex items-center gap-2 tabular-nums">
-                    {w.kg.toFixed(1)} kg
+                    {formatWeight(w.kg, wu)}
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => update((s) => ({ ...s, weights: s.weights.filter((x) => x.id !== w.id) }))} aria-label="Delete weigh-in"><Trash2 className="h-3.5 w-3.5" /></Button>
                   </span>
                 </li>
@@ -568,11 +581,11 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
               <div className="mt-3 rounded-xl border p-3 text-sm">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Body fat estimate</p>
                 <p className="mt-1">
-                  About <span className="font-semibold tabular-nums">{fat.pct}%</span>, roughly {fat.fatKg} kg. A healthy range for your age is {fat.range[0]} to {fat.range[1]}%.
+                  About <span className="font-semibold tabular-nums">{fat.pct}%</span>, roughly {formatWeightRough(fat.fatKg, wu)}. A healthy range for your age is {fat.range[0]} to {fat.range[1]}%.
                 </p>
                 {fat.toLoseKg >= 1 ? (
                   <p className="mt-1">
-                    Getting to {fat.targetPct}% means losing about <span className="font-semibold">{fat.toLoseKg} kg of fat</span> while keeping your muscle: around {fat.targetWeightKg} kg, with a waist of about {formatLength(fat.targetWaistCm, lengthUnit)}. At 0.5 kg a week that's about {fat.weeks} weeks.
+                    Getting to {fat.targetPct}% means losing about <span className="font-semibold">{formatWeightRough(fat.toLoseKg, wu)} of fat</span> while keeping your muscle: around {formatWeightRough(fat.targetWeightKg, wu)}, with a waist of about {formatLength(fat.targetWaistCm, lengthUnit)}. At {formatWeightRate(0.5, wu)} that's about {fat.weeks} weeks.
                   </p>
                 ) : (
                   <p className="mt-1">You're within the healthy range.</p>
@@ -580,11 +593,11 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
                 {/* The estimate is five points out either way, so offer it as a target only when it differs clearly from the current one. */}
                 {fat.toLoseKg >= 1 && state.profile && (Math.abs(state.profile.targetWeightKg - fat.targetWeightKg) >= 2 ? (
                   <div className="mt-2 flex items-center gap-2">
-                    <Button size="sm" variant="outline" onClick={() => applyEstimateTarget(fat.targetWeightKg)}>Make {fat.targetWeightKg} kg my target</Button>
-                    <span className="text-xs text-muted-foreground">Your target is {state.profile.targetWeightKg} kg</span>
+                    <Button size="sm" variant="outline" onClick={() => applyEstimateTarget(fat.targetWeightKg)}>Make {formatWeightRough(fat.targetWeightKg, wu)} my target</Button>
+                    <span className="text-xs text-muted-foreground">Your target is {formatWeightRough(state.profile.targetWeightKg, wu)}</span>
                   </div>
                 ) : (
-                  <p className="mt-1 text-xs text-muted-foreground">Close to your target of {state.profile.targetWeightKg} kg.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Close to your target of {formatWeightRough(state.profile.targetWeightKg, wu)}.</p>
                 ))}
                 <p className="mt-1.5 text-xs text-muted-foreground">Estimated from your waist, height and weight. It can be five points out either way; a DEXA scan measures it properly. Strength training means some change is muscle gained, so your waist may fall faster than the scales.</p>
               </div>

@@ -1,3 +1,4 @@
+import type { WeightUnit } from "../units";
 import { useEffect, useState } from "react";
 import { toast } from "../notify";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,7 @@ import { todayKey, uid } from "../calc";
 import { healthName, saveWeightToHealth } from "../native/health";
 import { useDaily15 } from "../store";
 import { weighInMessage } from "../milestones";
-import { Field, NumField } from "./Field";
+import { Field, NumField, WeightField } from "./Field";
 
 interface DialogProps {
   open: boolean;
@@ -17,6 +18,7 @@ interface DialogProps {
 export function WeightDialog({ open, onOpenChange }: DialogProps) {
   const { state, update } = useDaily15();
   const [kg, setKg] = useState<number | "">("");
+  const unit: WeightUnit = state.profile?.weightUnit ?? "kg";
   const [date, setDate] = useState(todayKey());
 
   useEffect(() => {
@@ -29,7 +31,8 @@ export function WeightDialog({ open, onOpenChange }: DialogProps) {
 
   const save = () => {
     if (typeof kg !== "number" || kg < 30 || kg > 350) return;
-    const value = Math.round(kg * 10) / 10;
+    // Kilograms to 0.1; pounds and stones keep 0.01 kg so the number typed reads back the same.
+    const value = unit === "kg" ? Math.round(kg * 10) / 10 : Math.round(kg * 100) / 100;
     const message = weighInMessage(state, value, date);
     update((s) => ({ ...s, weights: [...s.weights.filter((w) => w.date !== date), { id: uid(), date, kg: value }] }));
     if (state.health?.connected) saveWeightToHealth(value, date).catch(() => {});
@@ -45,7 +48,7 @@ export function WeightDialog({ open, onOpenChange }: DialogProps) {
           <DialogDescription>Weigh at the same time each day, ideally first thing. One entry per day.</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">
-          <NumField label="Weight" value={kg} onChange={setKg} suffix="kg" step={0.1} />
+          <WeightField label="Weight" kg={kg} onChange={setKg} unit={unit} />
           <Field label="Date">
             <Input type="date" value={date} max={todayKey()} onChange={(e) => setDate(e.target.value || todayKey())} />
           </Field>

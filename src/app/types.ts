@@ -42,6 +42,8 @@ export interface Profile {
   name: string;
   /** Unit for body measurements; stored values are always centimetres. */
   lengthUnit?: "cm" | "in";
+  /** How body weight is shown and typed. Stored in kg whatever this says. */
+  weightUnit?: "kg" | "st" | "lb";
   age: number;
   sex: Sex;
   heightCm: number;

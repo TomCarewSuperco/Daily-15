@@ -1,3 +1,4 @@
+import { formatWeightAmount, formatWeightRate, type WeightUnit } from "../units";
 import { Button } from "@/components/ui/button";
 import { formatDay, todayKey } from "../calc";
 import { energyBalance, MIN_FULL_DAYS, MIN_WEIGH_INS, targetsFor } from "../energy";
@@ -16,6 +17,7 @@ const date = (d: string) => formatDay(d, { day: "numeric", month: "long" });
  */
 export function EnergyCard() {
   const { state, update } = useDaily15();
+  const wu: WeightUnit = state.profile?.weightUnit ?? "kg";
   const p = state.profile;
   const e = energyBalance(state);
   if (!p || !e || e.status === "not-applicable") return null;
@@ -60,7 +62,7 @@ export function EnergyCard() {
     );
   }
 
-  const explain = `You averaged ${fmt(e.avgIntake!)} kcal on ${e.fullDays} full days, and your weight trend ${e.kgChange! < 0 ? `fell ${Math.abs(e.kgChange!).toFixed(1)} kg` : e.kgChange! > 0 ? `rose ${e.kgChange!.toFixed(1)} kg` : "held steady"} between ${date(e.from)} and ${date(e.to)}. A kilo of body weight is about 7,700 kcal, so that ${e.kgChange! < 0 ? "loss means" : e.kgChange! > 0 ? "gain means" : "means"} you burned about ${fmt(e.measured!)} kcal a day.`;
+  const explain = `You averaged ${fmt(e.avgIntake!)} kcal on ${e.fullDays} full days, and your weight trend ${e.kgChange! < 0 ? `fell ${formatWeightAmount(e.kgChange!, wu)}` : e.kgChange! > 0 ? `rose ${formatWeightAmount(e.kgChange!, wu)}` : "held steady"} between ${date(e.from)} and ${date(e.to)}. ${wu === "kg" ? "A kilo of body weight is about 7,700 kcal" : "A pound of body weight is about 3,500 kcal"}, so that ${e.kgChange! < 0 ? "loss means" : e.kgChange! > 0 ? "gain means" : "means"} you burned about ${fmt(e.measured!)} kcal a day.`;
 
   if (e.status === "doubtful") {
     return (
@@ -83,7 +85,7 @@ export function EnergyCard() {
   const fromData = e.share >= 0.67 ? "Mostly from your data" : e.share >= 0.34 ? "From your data and the formula" : "Mostly from the formula, for now";
   // Expected weekly change at a given intake, from the figure in use.
   const perWeek = (kcal: number) => Math.round(((kcal - e.used) * 7) / 7700 * 10) / 10;
-  const pace = (kcal: number) => { const w = perWeek(kcal); return w <= -0.1 ? `lose about ${Math.abs(w).toFixed(1)} kg a week` : w >= 0.1 ? `gain about ${w.toFixed(1)} kg a week` : "hold steady"; };
+  const pace = (kcal: number) => { const w = perWeek(kcal); return w <= -0.1 ? `lose about ${formatWeightRate(w, wu)}` : w >= 0.1 ? `gain about ${formatWeightRate(w, wu)}` : "hold steady"; };
   return (
     <Card>
       <CardHeading>Your energy balance</CardHeading>

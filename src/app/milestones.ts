@@ -1,3 +1,4 @@
+import { formatWeightAmount } from "./units";
 import { addDays, foodsOn, isActiveDay, lastNDays, sumNutrients, todayKey, trendWeight } from "./calc";
 import { liftProgress, programmeStart, SETTLING_DAYS } from "./review";
 import type { AppState } from "./types";
@@ -22,7 +23,6 @@ const MILESTONES: { day: 7 | 14 | 30; title: string; until: number }[] = [
 ];
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
-const kg = (n: number) => `${Math.abs(n).toFixed(1)} kg`;
 const between = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 86400000);
 
 export function daysSinceStart(state: AppState, today = todayKey()): number {
@@ -72,6 +72,7 @@ export function milestoneFor(state: AppState, today = todayKey()): Milestone | n
   const weights = [...state.weights].sort((a, b) => a.date.localeCompare(b.date));
   const now = trendWeight(state.weights, addDays(today, -1));
   const change = weights.length >= 3 && now !== null ? now - weights[0].kg : null;
+  const kg = (n: number) => formatWeightAmount(n, state.profile?.weightUnit ?? "kg");
   if (m.day === 14 && change !== null && change >= 0.3) {
     lines.push(`Weight is up ${kg(change)}. That's common in the first weeks of new training, mostly water in working muscles, and usually settles within two to four weeks.`);
   } else if (m.day === 30 && change !== null) {
@@ -90,5 +91,5 @@ export function weighInMessage(state: AppState, value: number, date: string): st
   const n = start ? between(start, date) + 1 : 0;
   return n > 0 && n < SETTLING_DAYS
     ? "Saved. Up a little: in the first weeks of training that's mostly water while muscles adapt. The trend from week four is what counts."
-    : "Saved. Daily weight moves by a kilo or more with water, salt and food. Watch the trend line, not one day.";
+    : `Saved. Daily weight moves by ${(state.profile?.weightUnit ?? "kg") === "kg" ? "a kilo" : "two pounds"} or more with water, salt and food. Watch the trend line, not one day.`;
 }

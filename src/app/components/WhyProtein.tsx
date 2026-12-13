@@ -1,3 +1,4 @@
+import { formatWeight } from "../units";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { Profile } from "../types";
 import { EXAMPLE_DAYS, MAINS, dayTotal } from "../proteinDays";
@@ -29,7 +30,7 @@ export function WhyProtein({ open, onOpenChange, profile }: { open: boolean; onO
           <DialogDescription>
             {profile.targetsCustomised
               ? `Your target is ${profile.targets.proteinG} g a day, which you set yourself.`
-              : `Your target is ${profile.targets.proteinG} g a day: ${perKg} g for each kilo of a ${base} kg body.${losing ? " It's based on your target weight, not your current one, so it doesn't rise if you're heavier." : ""}`}
+              : `Your target is ${profile.targets.proteinG} g a day: ${perKg} g for each kilo of a ${base} kg${(profile.weightUnit ?? "kg") === "kg" ? "" : ` (${formatWeight(base, profile.weightUnit!)})`} body.${losing ? " It's based on your target weight, not your current one, so it doesn't rise if you're heavier." : ""}`}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 text-sm">

@@ -20,7 +20,8 @@ import { Switch } from "@/components/ui/switch";
 import { ACTIVITY_LABELS, GOAL_LABELS, latestWeight, startWeight, limitsFor, todayKey } from "../calc";
 import { energyBalance, targetsFor } from "../energy";
 import { REMINDER_LABELS, allReminders } from "../data";
-import { Choice, Field, NumField } from "../components/Field";
+import { Choice, Field, NumField, WeightField } from "../components/Field";
+import type { WeightUnit } from "../units";
 import { Card, CardHeading } from "../components/Section";
 import { useAuth } from "../cloud/AuthProvider";
 import { supabase } from "../cloud/client";
@@ -55,6 +56,7 @@ export function ProfileTab() {
   const { session } = useAuth();
   const userId = session?.user.id;
   const p = state.profile!;
+  const weightUnit: WeightUnit = p.weightUnit ?? "kg";
   const [changingPassword, setChangingPassword] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -211,9 +213,12 @@ export function ProfileTab() {
           <div className="grid grid-cols-2 gap-3">
             <NumField label="Age" value={p.age} onChange={(v) => typeof v === "number" && setProfile({ age: v })} suffix="yrs" />
             <NumField label="Height" value={p.heightCm} onChange={(v) => typeof v === "number" && setProfile({ heightCm: v })} suffix="cm" />
-            <NumField label="Starting weight" value={startWeight(state) ?? p.startWeightKg} onChange={(v) => typeof v === "number" && setStart(v)} suffix="kg" step={0.1} />
-            <NumField label="Target weight" value={p.targetWeightKg} onChange={(v) => typeof v === "number" && setProfile({ targetWeightKg: v })} suffix="kg" step={0.1} />
+            <WeightField label="Starting weight" kg={startWeight(state) ?? p.startWeightKg} onChange={(v) => typeof v === "number" && setStart(v)} unit={weightUnit} />
+            <WeightField label="Target weight" kg={p.targetWeightKg} onChange={(v) => typeof v === "number" && setProfile({ targetWeightKg: v })} unit={weightUnit} />
           </div>
+          <Field label="Show weight in">
+            <Choice columns={3} value={weightUnit} onChange={(v: WeightUnit) => setProfile({ weightUnit: v })} options={[{ value: "kg", label: "kg" }, { value: "st", label: "st and lb" }, { value: "lb", label: "lb" }]} />
+          </Field>
           <Field label="Sex used for energy calculations">
             <Choice value={p.sex} onChange={(v) => setProfile({ sex: v })} options={[{ value: "female", label: "Female" }, { value: "male", label: "Male" }]} />
           </Field>
@@ -253,7 +258,7 @@ export function ProfileTab() {
         <p className="mt-3 text-xs text-muted-foreground">
           {p.targetsCustomised ? "You've set these by hand, so changing your details won't overwrite them. " : "Suggested from your details and updated when they change. "}
           {energy?.status === "ready" && `Measured from your food log and weight trend, you burn about ${energy.used.toLocaleString("en-GB")} kcal a day (likely ${energy.low!.toLocaleString("en-GB")} to ${energy.high!.toLocaleString("en-GB")}). `}
-          Calorie targets are estimates. Recalculate every five kilos or so. Check targets with a GP or registered dietitian if you have a medical condition.
+          Calorie targets are estimates. Recalculate every {weightUnit === "kg" ? "five kilos" : weightUnit === "st" ? "stone" : "10 lb"} or so. Check targets with a GP or registered dietitian if you have a medical condition.
         </p>
       </Card>
 

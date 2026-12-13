@@ -1,3 +1,4 @@
+import { formatWeightAmount } from "./units";
 import type {
   ActivityLevel,
   AppState,
@@ -581,7 +582,7 @@ export function weeklyReport(state: AppState, end = todayKey()): WeeklyReport {
   if (stepGoalDays >= 4) achievements.push(`Hit your step target on ${stepGoalDays} days.`);
   if (proteinDays >= 4) achievements.push(`Protein target met on ${proteinDays} days.`);
   if (weightChange !== null && weightChange < 0 && state.profile && state.profile.targetWeightKg < (startWeight(state) ?? state.profile.startWeightKg))
-    achievements.push(`Trend weight down ${Math.abs(weightChange).toFixed(1)} kg.`);
+    achievements.push(`Trend weight down ${formatWeightAmount(weightChange, state.profile.weightUnit ?? "kg")}.`);
   if (foodDays.length >= 6) achievements.push("Food logged on almost every day.");
 
   if (activeDays < 5) suggestions.push(`Aim for ${Math.min(7, activeDays + 1)} active days next week. Light mode counts.`);

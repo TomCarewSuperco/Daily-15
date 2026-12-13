@@ -1,3 +1,4 @@
+import { formatWeightAmount } from "./units";
 import {
   addDays,
   ALCOHOL_UNITS_PER_WEEK,
@@ -94,7 +95,6 @@ const BIG_SESSION_UNITS = 8;
 const STRENGTH = new Set(["Weight training", "Circuit training", "HIIT", "Pilates"]);
 
 const round = (n: number, dp = 0) => Math.round(n * 10 ** dp) / 10 ** dp;
-const kg = (n: number) => `${Math.abs(n).toFixed(1)} kg`;
 const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
 const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 const num = (n: number) => (n < 10 ? NUM[n] : String(n));
@@ -232,6 +232,7 @@ export function weeklyReview(state: AppState, end = addDays(todayKey(), -1)): We
   const t = p.targets;
   const limits = limitsFor(p);
   const focus = new Set<FocusGoal>(p.focus ?? []);
+  const kg = (n: number) => formatWeightAmount(n, p.weightUnit ?? "kg");
   const days = lastNDays(7, end);
   const start = days[0];
   const losing = p.goal === "lose-fat" || p.goal === "lose-weight";

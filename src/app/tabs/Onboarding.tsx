@@ -3,7 +3,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ACTIVITY_LABELS, GOAL_LABELS, suggestTargets, todayKey, uid } from "../calc";
-import { Choice, Field, NumField } from "../components/Field";
+import { Choice, Field, NumField, WeightField } from "../components/Field";
+import type { WeightUnit } from "../units";
 import { useDaily15 } from "../store";
 import type { ActivityLevel, Experience, Goal, Profile, Sex } from "../types";
 import { PREGNANCY_MODE_ENABLED } from "../pregnancy";
@@ -17,6 +18,7 @@ type Draft = {
   heightCm: number | "";
   startWeightKg: number | "";
   targetWeightKg: number | "";
+  weightUnit: WeightUnit;
   experience: Experience;
   activityLevel: ActivityLevel;
   goal: Goal;
@@ -36,6 +38,7 @@ export function Onboarding() {
     heightCm: "",
     startWeightKg: "",
     targetWeightKg: "",
+    weightUnit: "kg",
     experience: "beginner",
     activityLevel: "light",
     goal: "lose-fat",
@@ -65,7 +68,7 @@ export function Onboarding() {
     };
     const lifeStage = d.lifeStage === "none" ? undefined : { kind: d.lifeStage };
     const finalBase = lifeStage ? { ...base, goal: "health" as Goal } : base;
-    const profile: Profile = { ...finalBase, name: d.name.trim(), experience: d.experience, targets: suggestTargets(finalBase), targetsCustomised: false, lifeStage };
+    const profile: Profile = { ...finalBase, name: d.name.trim(), experience: d.experience, targets: suggestTargets(finalBase), targetsCustomised: false, lifeStage, ...(d.weightUnit !== "kg" ? { weightUnit: d.weightUnit } : {}) };
     const anchor =
       d.anchorId === "custom" && d.customText.trim()
         ? { id: "custom", text: d.customText.trim(), time: d.customTime || "07:30" }
@@ -103,9 +106,12 @@ export function Onboarding() {
       <div className="grid grid-cols-2 gap-3">
         <NumField label="Age" value={d.age} onChange={(v) => set("age", v)} suffix="yrs" />
         <NumField label="Height" value={d.heightCm} onChange={(v) => set("heightCm", v)} suffix="cm" />
-        <NumField label="Current weight" value={d.startWeightKg} onChange={(v) => set("startWeightKg", v)} suffix="kg" step={0.1} />
-        <NumField label="Target weight" value={d.targetWeightKg} onChange={(v) => set("targetWeightKg", v)} suffix="kg" step={0.1} />
+        <WeightField label="Current weight" kg={d.startWeightKg} onChange={(v) => set("startWeightKg", v)} unit={d.weightUnit} />
+        <WeightField label="Target weight" kg={d.targetWeightKg} onChange={(v) => set("targetWeightKg", v)} unit={d.weightUnit} />
       </div>
+      <Field label="Weight in">
+        <Choice columns={3} value={d.weightUnit} onChange={(v) => set("weightUnit", v)} options={[{ value: "kg", label: "kg" }, { value: "st", label: "st and lb" }, { value: "lb", label: "lb" }]} />
+      </Field>
       <Field label="Sex used for energy calculations">
         <Choice value={d.sex} onChange={(v) => setD((p) => ({ ...p, sex: v, lifeStage: v === "male" ? "none" : p.lifeStage }))} options={[{ value: "female", label: "Female" }, { value: "male", label: "Male" }]} />
       </Field>
@@ -118,7 +124,7 @@ export function Onboarding() {
         <Button variant="outline" onClick={() => setStep(0)}>Back</Button>
         <Button className="flex-1" disabled={!bodyValid} onClick={() => setStep(2)}>Continue</Button>
       </div>
-      {!bodyValid && <p className="text-xs text-muted-foreground">Age 16 to 100, height 120 to 230 cm, weights 35 to 300 kg.</p>}
+      {!bodyValid && <p className="text-xs text-muted-foreground">Age 16 to 100, height 120 to 230 cm, weights {d.weightUnit === "kg" ? "35 to 300 kg" : d.weightUnit === "lb" ? "77 to 661 lb" : "5 st 7 lb to 47 st"}.</p>}
     </div>,
 
     <div key="fitness" className="space-y-5">
