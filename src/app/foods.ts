@@ -203,6 +203,8 @@ const BASE: FoodItem[] = [
   // Oily fish, with the skin eaten or left. CoFID lists flesh only; skin-on values add the skin and the
   // fat just under it (about 8% more energy, 12% more fat): the app's estimate.
   food("Salmon fillet, cooked, skin on", "g", 250, 24.5, 0, 16.4, 0, [u("fillet", 120), u("half fillet", 60, "half fillets")]),
+  // Trout: CoFID rainbow trout, baked (brown trout is a little leaner). A supermarket fillet is about 120 g raw, 100 g cooked.
+  food("Trout fillet, cooked", "g", 150, 23.8, 0, 6.1, 0, [u("fillet", 100), u("whole fish (2 fillets)", 200, "whole fish (2 fillets)")]),
   food("Salmon fillet, cooked, skin removed", "g", 232, 25.2, 0, 14.6, 0, [u("fillet", 110), u("half fillet", 55, "half fillets")]),
   food("Hot-smoked salmon", "g", 186, 25.4, 1.3, 8.8, 0, [u("fillet", 100), u("flaked portion", 60, "flaked portions")]),
   food("Smoked salmon", "g", 184, 22.8, 0.5, 10.1, 0, [u("slice", 25), u("pack (100 g)", 100, "packs (100 g)")]),
@@ -696,6 +698,7 @@ const EXTRA: Record<string, Extra> = {
   "Sirloin steak, grilled": [3.8, 0, 0.15],
   "Pork chop, grilled": [4.3, 0, 0.18],
   "Salmon fillet, cooked, skin on": [3.2, 0, 0.13],
+  "Trout fillet, cooked": [1.4, 0, 0.23],
   "Salmon fillet, cooked, skin removed": [2.8, 0, 0.12],
   "Hot-smoked salmon": [1.9, 1.3, 2.12],
   "Smoked salmon": [2.1, 0.5, 2.96],

@@ -240,3 +240,17 @@ test("cakes: 'chocolate cake' finds chocolate cake, and 'cake' puts cakes before
   assert.ok(!/rice|fish/i.test(searchFoods(FOOD_DB, "cake")[0].name));
   assert.equal(searchFoods(FOOD_DB, "rice cake")[0].name, "Rice cakes");
 });
+
+test("fish: cooked versions before raw, and raw fish comes in fillets at raw weight", async () => {
+  const { loadCofid } = await import("../../src/app/cofid");
+  const all = [...FOOD_DB, ...(await loadCofid())];
+  const trout = searchFoods(all, "trout", 6);
+  const firstRaw = trout.findIndex((f) => /, raw/.test(f.name));
+  assert.ok(firstRaw >= 2 && trout.slice(0, firstRaw).every((f) => !/raw/.test(f.name)), trout.map((f) => f.name).join(", "));
+  assert.ok(trout.some((f) => f.name === "Trout fillet, cooked"));
+  const raw = searchFoods(all, "trout raw", 3)[0];
+  assert.match(raw.name, /raw/);
+  assert.equal(raw.units[0].name, "fillet");
+  assert.equal(raw.units[0].hint, "raw weight");
+  assert.ok(raw.units[0].g > 100);
+});

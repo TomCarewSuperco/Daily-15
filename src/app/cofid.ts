@@ -206,6 +206,11 @@ export function unitsFor(name: string, unit: "g" | "ml", fiveADay: FiveADayKind 
   if (/undiluted/.test(n)) return [];
   if (/^rice.*pudding.*raw/.test(n)) return [];
   if (/\bsoup\b.*\bdried\b/.test(n) && !/as served/.test(n)) return [];
+  // Raw fish is weighed or counted before cooking: fillets at their raw weight, which is about a fifth
+  // more than cooked. Raw meat stays in grams.
+  if (group.startsWith("J") && /, raw\b/.test(n) && !/smoked|salted|coated|batter|crumbs/.test(n)) {
+    return fishUnits(n.replace(/, raw\b/, "")).map((x) => (/fillet|steak|portion|sardine|kipper/.test(x.name) ? { ...x, g: Math.round(x.g / 0.8 / 5) * 5, hint: "raw weight" } : x));
+  }
   if ((group.startsWith("M") || group.startsWith("J")) && /, raw\b/.test(n)) return [];
 
   // Specific foods first.
@@ -816,6 +821,8 @@ function rank(foods: FoodItem[], words: string[], need: number, fuzzy = false): 
     score -= (name.match(/,/g)?.length ?? 0) * 1.5;
     score -= name.length / 25;
     if (/\b(raw|dried|powder|weighed)\b/.test(name)) score -= 2;
+    // Raw meat and fish after the cooked versions, unless 'raw' was typed: most people log what they ate.
+    if (/, raw\b/.test(name) && /^(16|18)-/.test(f.cofid ?? "") && !words.includes("raw")) score -= 8;
     if (/rind only|skin only|fat only/.test(name)) score -= 4;
     if (/\b(homemade|takeaway|retail)\b/.test(name)) score -= 0.5;
     // Coffee-shop drinks: the common milks first.
