@@ -38,10 +38,10 @@ import { PreviewBadge } from "../components/PregnancyCard";
 import { clearStorage, emptyState, useDaily15 } from "../store";
 import type { ActivityLevel, AppState, Experience, FocusGoal, Goal, Profile, Reminder, Targets } from "../types";
 
-const FOCUS: { value: FocusGoal; label: string; detail: string }[] = [
+/** One card can stand for more than one stored goal: 'More plants' is fibre and fruit and veg together. */
+const FOCUS: { value: FocusGoal; also?: FocusGoal[]; label: string; detail: string }[] = [
   { value: "cholesterol", label: "Lower cholesterol", detail: "Keep saturated fat under your daily limit, eat more fibre, swap to unsaturated fats." },
-  { value: "fibre", label: "More fibre", detail: "Reach 30 g a day from oats, wholegrains, beans, fruit and vegetables." },
-  { value: "fruit-veg", label: "Five a day", detail: "Five 80 g portions of fruit and vegetables a day." },
+  { value: "fibre", also: ["fruit-veg"], label: "More plants", detail: "Fibre to 30 g a day from veg, fruit, beans, oats and wholegrains. Fruit and veg portions show the easy way there." },
   { value: "protein", label: "More protein", detail: "Hit your protein target, spread across meals." },
   { value: "sugar", label: "Less sugar", detail: "Keep total sugars under your daily limit." },
   { value: "salt", label: "Less salt", detail: "Keep salt under 6 g a day." },
@@ -265,16 +265,19 @@ export function ProfileTab() {
       <Card>
         <CardHeading>Focus areas</CardHeading>
         <PremiumGate title="Focus areas" why="Premium lets the weekly review concentrate on cholesterol, salt, sugar, fibre and more, with tags in your diary.">
-        <p className="mb-3 text-xs text-muted-foreground">Choose any you'd like the weekly review to concentrate on.</p>
+        <p className="mb-3 text-xs text-muted-foreground">
+          Your main goal ({GOAL_LABELS[p.goal].toLowerCase()}) is set in Personal details and already shapes your targets and advice. Add any of these to make the weekly review and the daily Yesterday card concentrate on them. Leave them all off for a balanced review.
+        </p>
         <div className="space-y-2">
           {FOCUS.map((f) => {
-            const on = (p.focus ?? []).includes(f.value);
+            const keys = [f.value, ...(f.also ?? [])];
+            const on = keys.some((k) => (p.focus ?? []).includes(k));
             return (
               <button
                 key={f.value}
                 role="switch"
                 aria-checked={on}
-                onClick={() => setProfile({ focus: on ? (p.focus ?? []).filter((x) => x !== f.value) : [...(p.focus ?? []), f.value] })}
+                onClick={() => setProfile({ focus: on ? (p.focus ?? []).filter((x) => !keys.includes(x)) : [...(p.focus ?? []).filter((x) => !keys.includes(x)), ...keys] })}
                 className={`w-full rounded-xl border p-3 text-left transition-colors ${on ? "border-foreground bg-foreground text-background" : "bg-card"}`}
               >
                 <div className="text-sm font-medium">{f.label}</div>
@@ -316,12 +319,15 @@ export function ProfileTab() {
             // Weigh-in: every day, three mornings, or one day a week.
             const freq = r.days ? (r.days.length === 7 ? "daily" : "three") : r.weekday !== undefined ? String(r.weekday) : "three";
             return (
-              <li key={r.type} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+              // Switch, name and time on one line; how often, where it applies, underneath the name.
+              <li key={r.type} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1.5 py-2">
                 <Switch checked={r.enabled} onCheckedChange={(v) => set({ enabled: v })} aria-label={`${REMINDER_LABELS[r.type]} reminder`} />
-                <span className="flex-1 text-sm">{REMINDER_LABELS[r.type]}</span>
+                <span className="text-sm">{REMINDER_LABELS[r.type]}</span>
+                <Input type="time" className="h-8 w-[6.5rem] text-xs" value={r.time} onChange={(e) => set({ time: e.target.value })} aria-label={`${REMINDER_LABELS[r.type]} time`} />
+                <div className="col-start-2 col-end-4 empty:hidden">
                 {r.type === "weigh-in" ? (
                   <Select value={freq} onValueChange={(v) => set(v === "daily" ? { days: [0, 1, 2, 3, 4, 5, 6], weekday: undefined } : v === "three" ? { days: [1, 3, 5], weekday: undefined } : { days: undefined, weekday: Number(v) })}>
-                    <SelectTrigger className="h-8 w-[8rem] text-xs" aria-label="How often"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="h-8 w-[9.5rem] text-xs" aria-label="How often"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="daily">Every day</SelectItem>
                       <SelectItem value="three">Mon, Wed, Fri</SelectItem>
@@ -330,18 +336,18 @@ export function ProfileTab() {
                   </Select>
                 ) : r.monthDay !== undefined ? (
                   <Select value={String(r.monthDay)} onValueChange={(v) => set({ monthDay: Number(v) })}>
-                    <SelectTrigger className="h-8 w-[8rem] text-xs" aria-label="Day of the month"><SelectValue /></SelectTrigger>
-                    <SelectContent>{Array.from({ length: 28 }, (_, k) => k + 1).map((d) => <SelectItem key={d} value={String(d)}>{`Monthly, ${ordinal(d)}`}</SelectItem>)}</SelectContent>
+                    <SelectTrigger className="h-8 w-[9.5rem] text-xs" aria-label="Day of the month"><SelectValue /></SelectTrigger>
+                    <SelectContent>{Array.from({ length: 28 }, (_, k) => k + 1).map((d) => <SelectItem key={d} value={String(d)}>{`${ordinal(d)} of the month`}</SelectItem>)}</SelectContent>
                   </Select>
                 ) : (
                   r.weekday !== undefined && (
                     <Select value={String(r.weekday)} onValueChange={(v) => set({ weekday: Number(v) })}>
-                      <SelectTrigger className="h-8 w-[5.5rem] text-xs"><SelectValue /></SelectTrigger>
-                      <SelectContent>{WEEKDAYS.map((d, k) => <SelectItem key={d} value={String(k)}>{d.slice(0, 3)}</SelectItem>)}</SelectContent>
+                      <SelectTrigger className="h-8 w-[9.5rem] text-xs" aria-label="Which day"><SelectValue /></SelectTrigger>
+                      <SelectContent>{WEEKDAYS.map((d, k) => <SelectItem key={d} value={String(k)}>{`${d}s`}</SelectItem>)}</SelectContent>
                     </Select>
                   )
                 )}
-                <Input type="time" className="h-8 w-[6.5rem] text-xs" value={r.time} onChange={(e) => set({ time: e.target.value })} />
+                </div>
               </li>
             );
           })}

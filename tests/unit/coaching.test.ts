@@ -85,3 +85,26 @@ test("the review counts the mix of days and suggests a gentler day after a week 
   const r2 = weeklyReview(s, end);
   assert.ok(r2.wins.some((w) => /A mixed week: 4 strength, 1 pilates, 1 yoga/.test(w)), r2.wins.join(" | "));
 });
+
+test("yesterday: focus areas pick the nudge and the wins", () => {
+  const s = base();
+  s.profile!.focus = ["cholesterol"];
+  s.foods.push(food(day(1), 150, { satFat: 14, name: "Cheddar cheese" }), food(day(1), 10, { satFat: 22, name: "Butter" }));
+  const b = yesterdayBrief(s, TODAY)!;
+  assert.match(b.today ?? "", /^Saturated fat was 36 g yesterday, over your 30 g limit\. Most came from butter \(22 g\)/);
+
+  const ok = base();
+  ok.profile!.focus = ["cholesterol"];
+  ok.foods.push(food(day(1), 150, { satFat: 12 }));
+  assert.ok(yesterdayBrief(ok, TODAY)!.wins.includes("Saturated fat 12 g, within your 30 g limit."));
+
+  const plants = base();
+  plants.profile!.focus = ["fibre", "fruit-veg"];
+  plants.foods.push(food(day(1), 150, { fibre: 8 }));
+  assert.match(yesterdayBrief(plants, TODAY)!.today ?? "", /^Fibre was 8 g yesterday, against 30 g/);
+
+  // Without a focus area the protein nudge still comes first, as before.
+  const none = base();
+  none.foods.push(food(day(1), 60, { satFat: 40 }));
+  assert.match(yesterdayBrief(none, TODAY)!.today ?? "", /^Protein at breakfast/);
+});
