@@ -123,7 +123,9 @@ export function oilyFishPortions(state: AppState, days: string[]): number {
 /* ---------- Exercise ---------- */
 
 /** Exercises done lying on the back. The NHS advises against lying flat on your back for long periods after about 16 weeks. */
-const SUPINE = new Set(["glute bridges", "single-leg glute bridges", "glute bridge march", "dead bug", "hollow hold", "reverse crunches", "bicycle crunches", "lying leg raises"]);
+const SUPINE = new Set(["glute bridges", "single-leg glute bridges", "glute bridge march", "dead bug", "hollow hold", "reverse crunches", "bicycle crunches", "lying leg raises", "v-ups"]);
+/** Jumping and high-impact moves: low-impact versions are generally advised in pregnancy (general guidance, not yet checked against the NHS pages). */
+const HIGH_IMPACT = new Set(["jump squats", "jumping lunges", "tuck jumps", "burpees", "squat thrusts"]);
 /** Pilates and yoga done lying on the back: same advice, different alternative. */
 const SUPINE_MAT = new Set(["pilates breathing", "the hundred", "roll-up", "single-leg stretch", "double-leg stretch", "criss-cross", "shoulder bridge", "bridge pose", "supine twist", "final rest"]);
 /** Lying on the front: uncomfortable and best avoided as the bump grows. */
@@ -139,6 +141,7 @@ export function exerciseWarning(stage: LifeStage | null, exerciseName: string): 
   const week = pregnancyWeek(stage.dueDate);
   const later = week === null || week >= SUPINE_FROM_WEEK;
   if (PRONE.has(name)) return "Avoid lying on your front in pregnancy. Do cat-cow on all fours instead.";
+  if (HIGH_IMPACT.has(name)) return "In pregnancy, swap jumping moves for low-impact ones, such as air squats or marching on the spot.";
   if (!later) return null;
   if (SUPINE.has(name)) return "From around 16 weeks, avoid exercises lying flat on your back. Swap this for chair sit-to-stand or step-ups.";
   if (SUPINE_MAT.has(name)) return "From around 16 weeks, avoid lying flat on your back. Do this propped up on cushions, sitting, or lying on your side, or skip it.";

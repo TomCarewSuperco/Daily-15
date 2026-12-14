@@ -1,12 +1,12 @@
 import { usePremium } from "../premium/PremiumProvider";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, Check, Dumbbell, EyeOff, Heart, Minus, Plus, ChevronDown, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
+import { ArrowLeftRight, ArrowUp, Check, Dumbbell, EyeOff, Heart, Minus, Plus, ChevronDown, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import { toast } from "../notify";
 import { Button } from "@/components/ui/button";
 import { breathPatternFor, MODE_INFO, stepsFor } from "../data";
 import { BreathPacer } from "./BreathPacer";
 import { suggestedIntentions } from "../intentions";
-import { MAX_ROUNDS, TARGET_MINUTES, breathworkSession, finishLine, sessionSummary, type SummaryRow, buildRoutine, mainOnce, proposeAfter, settingsForDay, settingsOf, shownAmount, swapOptions, rotates, recordSwap, toggleHidden, hiddenOptions, type Proposal } from "../routine";
+import { MAX_ROUNDS, TARGET_MINUTES, breathworkSession, finishLine, sessionSummary, type SummaryRow, buildRoutine, mainOnce, proposeAfter, settingsForDay, settingsOf, shownAmount, swapOptions, rotates, recordSwap, toggleHidden, hiddenOptions, harderThan, markTooEasy, difficultyOf, type Proposal } from "../routine";
 import type { Feeling, RoutineSettings } from "../types";
 import { addDays, todayKey } from "../calc";
 import { useDaily15 } from "../store";
@@ -362,6 +362,20 @@ export function RoutinePlayer({ mode, breath, onClose, minimised = false, onMini
               >
                 <EyeOff className="h-3.5 w-3.5" />Not for me
               </button>
+              <button
+                className="flex items-center gap-1.5 text-sm underline underline-offset-2"
+                onClick={() => {
+                  const slot = ex.id.split("~")[0];
+                  const from = ex.name;
+                  const alt = harderThan(ex, settings);
+                  update((s) => ({ ...s, routineSettings: markTooEasy(settingsOf(s), slot, from, alt?.name ?? null) }));
+                  if (alt) setSwaps((x) => ({ ...x, [slot]: alt }));
+                  else setAmounts((a) => ({ ...a, [slot]: Math.round(ex.amount * 1.2) }));
+                  toast.success(alt ? `Swapped for ${alt.name}. Harder ones come up more here from now on.` : `This is the hardest of its kind here, so more ${ex.kind === "reps" ? "reps" : "time"} today, and from now on.`);
+                }}
+              >
+                <ArrowUp className="h-3.5 w-3.5" />Too easy
+              </button>
             </div>
             {swapOpen && (
               <div className="mt-2 flex flex-wrap gap-1.5" role="list" aria-label={removing ? "Tap to remove" : "Swap for"}>
@@ -384,6 +398,9 @@ export function RoutinePlayer({ mode, breath, onClose, minimised = false, onMini
                   >
                     {removing && <X className="h-3 w-3" />}
                     {o.name}
+                    {!removing && difficultyOf(o.name) !== difficultyOf(ex.name) && (
+                      <span className="text-xs text-muted-foreground">{difficultyOf(o.name) > difficultyOf(ex.name) ? "harder" : "easier"}</span>
+                    )}
                   </button>
                 ))}
                 {!allSwaps && swapOptions(ex, settings).length > 8 && (

@@ -50,8 +50,11 @@ const BASE = process.env.BASE_URL || "http://127.0.0.1:8092/";
   await tab("Profile");
   const dueDate = new Date(TODAY.getTime() + 20 * 7 * 86400000).toISOString().slice(0, 10);
   await p.locator('input[type="date"]').first().fill(dueDate);
+  // Fix today's exercises (no rotation) so the glute slot is glute bridges.
+  await p.evaluate(() => { const st = JSON.parse(localStorage.getItem("daily15:v1")); st.routineSettings = { ...(st.routineSettings || { level: 0, rounds: 2 }), variety: false }; localStorage.setItem("daily15:v1", JSON.stringify(st)); });
+  await p.reload();
   await tab("Workouts");
-  // The glute slot rotates; whichever bridge is on today is done lying on the back.
+  // Glute bridges are done lying on the back.
   await p.getByRole("button", { name: /Glute bridge/i }).first().click();
   ok("lying-on-back exercise warned at 20 weeks", (await p.getByText(/avoid exercises lying flat on your back/).count()) === 1);
 

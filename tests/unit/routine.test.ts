@@ -241,3 +241,27 @@ test("the session summary adds rounds together; the finish line fits the time of
   assert.match(finishLine(19), /evening/);
   assert.match(finishLine(23), /bed/);
 });
+
+test("too easy brings in harder versions of the same move", async () => {
+  const { harderThan, markTooEasy, swapOptions, difficultyOf } = await import("../../src/app/routine");
+  const push = buildRoutine(DEFAULT_ROUTINE, "standard", DEFAULT_SETTINGS, DAY).find((e) => e.id === "pushup")!;
+  assert.equal(push.name, "Push-ups");
+  // The swap list leads with push-up variations, harder ones first, and doesn't open on glute bridges.
+  const opts = swapOptions(push, DEFAULT_SETTINGS).map((o) => o.name);
+  assert.ok(difficultyOf(opts[0]) > difficultyOf("Push-ups"), opts.join(", "));
+  assert.ok(opts.indexOf("Knee push-ups") > opts.indexOf("Archer push-ups"));
+  assert.deepEqual(new Set(opts.slice(0, 7)), new Set(["Plank up-downs", "Diamond push-ups", "Decline push-ups", "Pike push-ups", "Archer push-ups", "Knee push-ups", "Wall push-ups"]));
+  const up = harderThan(push, DEFAULT_SETTINGS)!;
+  assert.ok(difficultyOf(up.name) > difficultyOf("Push-ups"));
+  assert.equal(up.kind, "reps", up.name);
+  // After 'too easy', the slot rotates through harder push-ups.
+  let s = DEFAULT_SETTINGS;
+  s = markTooEasy(s, "pushup", "Push-ups", up.name);
+  const names = new Set(Array.from({ length: 30 }, (_, n) => buildRoutine(DEFAULT_ROUTINE, "standard", s, addDays(DAY, n)).find((e) => e.id === "pushup")!.name));
+  assert.ok([...names].some((n) => difficultyOf(n) >= 4), [...names].join(", "));
+  assert.ok(![...names].includes("Knee push-ups") && ![...names].includes("Wall push-ups"));
+  // A higher level brings in jump squats and Bulgarian split squats; a beginner doesn't get them.
+  const legs = (level: number) => new Set(Array.from({ length: 40 }, (_, n) => buildRoutine(DEFAULT_ROUTINE, "standard", { ...DEFAULT_SETTINGS, level }, addDays(DAY, n)).find((e) => e.id === "squat")!.name));
+  assert.ok(!legs(0).has("Jump squats"));
+  assert.ok([...legs(3)].some((n) => difficultyOf(n) >= 4), [...legs(3)].join(", "));
+});

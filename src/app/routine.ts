@@ -42,15 +42,59 @@ const sub = (name: string): Omit<RoutineExercise, "id"> => {
 
 /** Similar movements for each default slot. The first is the default. */
 const VARIANTS: Record<string, Omit<RoutineExercise, "id">[]> = {
-  squat: [DEFAULT_ROUTINE.find((e) => e.id === "squat")!, sub("Reverse lunges"), sub("Step-ups")],
-  bridge: [DEFAULT_ROUTINE.find((e) => e.id === "bridge")!, sub("Single-leg glute bridges"), sub("Glute bridge march"), sub("Donkey kicks")],
-  plank: [DEFAULT_ROUTINE.find((e) => e.id === "plank")!, sub("Dead bug"), sub("Lying leg raises"), sub("Reverse crunches"), sub("Bird dog"), sub("Hollow hold"), sub("Side plank"), sub("Bicycle crunches")],
+  squat: [DEFAULT_ROUTINE.find((e) => e.id === "squat")!, sub("Reverse lunges"), sub("Step-ups"), sub("Wall sit"), sub("Jump squats"), sub("Cossack squats"), sub("Bulgarian split squats"), sub("Jumping lunges")],
+  pushup: [DEFAULT_ROUTINE.find((e) => e.id === "pushup")!, sub("Plank up-downs"), sub("Diamond push-ups"), sub("Decline push-ups"), sub("Pike push-ups"), sub("Archer push-ups")],
+  bridge: [DEFAULT_ROUTINE.find((e) => e.id === "bridge")!, sub("Single-leg glute bridges"), sub("Glute bridge march"), sub("Donkey kicks"), sub("Single-leg Romanian deadlifts"), sub("Single-leg hip thrusts")],
+  plank: [DEFAULT_ROUTINE.find((e) => e.id === "plank")!, sub("Dead bug"), sub("Lying leg raises"), sub("Reverse crunches"), sub("Bird dog"), sub("Hollow hold"), sub("Side plank"), sub("Bicycle crunches"), sub("Plank shoulder taps"), sub("V-ups")],
   // The warm-up is already marching with high knees, so the cardio slot rotates different moves.
-  knees: [sub("Jumping jacks"), sub("Skater steps"), sub("Shadow boxing"), sub("Mountain climbers"), sub("Burpees")],
+  knees: [sub("Jumping jacks"), sub("Skater steps"), sub("Shadow boxing"), sub("Mountain climbers"), sub("Squat thrusts"), sub("Burpees"), sub("Tuck jumps")],
 };
 
-/** Exercises that only join the rotation from this level up. Below it they're still there to swap in. */
-const ROTATE_FROM_LEVEL: Record<string, number> = { Burpees: 1 };
+/*
+ * What each exercise works and how hard it is, from 1 (gentle) to 5 (hard). Rotation picks
+ * exercises near the person's level for that slot; swaps list the same kind of move first.
+ */
+type Pattern = "push" | "legs" | "glutes" | "core" | "cardio";
+const MOVES: Record<string, [Pattern, number]> = {
+  "Wall push-ups": ["push", 1], "Knee push-ups": ["push", 2], "Push-ups": ["push", 3], "Plank up-downs": ["push", 4], "Diamond push-ups": ["push", 4], "Decline push-ups": ["push", 4], "Pike push-ups": ["push", 4], "Archer push-ups": ["push", 5],
+  "Chair sit-to-stand": ["legs", 1], "Air squats": ["legs", 2], "Step-ups": ["legs", 2], "Reverse lunges": ["legs", 2], "Wall sit": ["legs", 3], "Jump squats": ["legs", 4], "Cossack squats": ["legs", 4], "Bulgarian split squats": ["legs", 4], "Jumping lunges": ["legs", 5],
+  "Donkey kicks": ["glutes", 1], "Glute bridges": ["glutes", 1], "Glute bridge march": ["glutes", 2], "Single-leg glute bridges": ["glutes", 3], "Single-leg Romanian deadlifts": ["glutes", 3], "Single-leg hip thrusts": ["glutes", 4],
+  "Bird dog": ["core", 1], "Dead bug": ["core", 1], "Plank": ["core", 2], "Side plank": ["core", 2], "Reverse crunches": ["core", 2], "Bicycle crunches": ["core", 2], "Lying leg raises": ["core", 3], "Hollow hold": ["core", 3], "Plank shoulder taps": ["core", 3], "V-ups": ["core", 4],
+  "Standing knee raises": ["cardio", 1], "Jumping jacks": ["cardio", 2], "Shadow boxing": ["cardio", 2], "Skater steps": ["cardio", 3], "Mountain climbers": ["cardio", 3], "Squat thrusts": ["cardio", 3], "Burpees": ["cardio", 4], "Tuck jumps": ["cardio", 5],
+};
+const SLOT_PATTERN: Record<string, Pattern> = { squat: "legs", pushup: "push", bridge: "glutes", plank: "core", knees: "cardio" };
+export const difficultyOf = (name: string) => MOVES[name]?.[1] ?? 2;
+const patternOf = (name: string, slot?: string) => MOVES[name]?.[0] ?? (slot ? SLOT_PATTERN[slot] : undefined);
+
+/** Each slot's starting difficulty, at level 0: push-ups are a 3, the glute and core slots a 2. */
+const SLOT_BASE: Record<string, number> = { squat: 2, pushup: 3, bridge: 2, plank: 2, knees: 3 };
+
+/** The difficulty that suits someone in a slot: the slot's starting point, one more for every two levels (and slot bias). */
+export function targetDifficulty(settings: RoutineSettings | undefined, slot: string): number {
+  const level = settings ? levelFor(settings, slot) : 0;
+  return Math.max(1, Math.min(5, (SLOT_BASE[slot] ?? 2) + Math.round(level / 2)));
+}
+
+/** A harder exercise of the same kind, for 'too easy': the gentlest step up, favouring ones swapped in before. */
+export function harderThan(e: Pick<RoutineExercise, "name" | "id" | "kind">, settings?: RoutineSettings): Omit<RoutineExercise, "id"> | null {
+  const slot = e.id.split("~")[0];
+  const pattern = patternOf(e.name, slot);
+  const d = difficultyOf(e.name);
+  const pool = [...(VARIANTS[slot] ?? []), ...SUBSTITUTES].filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i);
+  const up = pool.filter((x) => patternOf(x.name) === pattern && difficultyOf(x.name) > d && !isHidden(settings, x.name));
+  // Same difficulty step: counted reps stay counted reps (diamond push-ups over a timed plank move).
+  up.sort((a, b) => difficultyOf(a.name) - difficultyOf(b.name) || Number(a.kind !== e.kind) - Number(b.kind !== e.kind) || scoreOf(settings, slot, b.name) - scoreOf(settings, slot, a.name));
+  return up[0] ?? null;
+}
+
+/** 'Too easy': this slot steps up a level, so harder exercises and more reps come up there from now on. */
+export function markTooEasy(settings: RoutineSettings, slotId: string, from: string, to: string | null): RoutineSettings {
+  const slot = slotId.split("~")[0];
+  const bias = { ...(settings.bias ?? {}) };
+  if (levelFor(settings, slot) < MAX_LEVEL) bias[slot] = (bias[slot] ?? 0) + 1;
+  const next = { ...settings, bias };
+  return to ? recordSwap(next, slot, from, to) : next;
+}
 
 const SCORE_LIMIT = 3;
 
@@ -87,11 +131,19 @@ const isHidden = (settings: RoutineSettings | undefined, name: string) => !!sett
 function rotationPool(slot: string, settings?: RoutineSettings): { ex: Omit<RoutineExercise, "id">; weight: number }[] {
   const own = VARIANTS[slot] ?? [];
   const extra = SUBSTITUTES.filter((x) => scoreOf(settings, slot, x.name) > 0 && !own.some((o) => o.name === x.name));
-  const level = settings?.level ?? 0;
-  return [...own, ...extra]
-    .filter((x) => !isHidden(settings, x.name))
-    .filter((x) => level >= (ROTATE_FROM_LEVEL[x.name] ?? -Infinity) || scoreOf(settings, slot, x.name) > 0)
-    .map((ex) => ({ ex, weight: weightOf(scoreOf(settings, slot, ex.name)) }));
+  // Exercises at the difficulty that suits the person or one step easier; one step harder too once
+  // they've moved up a level. Plus any they've swapped in. With none, the nearest in difficulty.
+  const target = targetDifficulty(settings, slot);
+  const above = settings && levelFor(settings, slot) > 0 ? 1 : 0;
+  const fits = (x: Omit<RoutineExercise, "id">) => difficultyOf(x.name) >= target - 1 && difficultyOf(x.name) <= target + above;
+  const visible = [...own, ...extra].filter((x) => !isHidden(settings, x.name));
+  let pool = visible.filter((x) => fits(x) || scoreOf(settings, slot, x.name) > 0);
+  if (!pool.length && visible.length) {
+    const gap = (x: Omit<RoutineExercise, "id">) => Math.abs(difficultyOf(x.name) - target);
+    const best = Math.min(...visible.map(gap));
+    pool = visible.filter((x) => gap(x) === best);
+  }
+  return pool.map((ex) => ({ ex, weight: weightOf(scoreOf(settings, slot, ex.name)) }));
 }
 
 /**
@@ -103,9 +155,17 @@ export function swapOptions(e: RoutineExercise, settings?: RoutineSettings): Omi
   if (slot === WARM_UP || slot === COOL_DOWN || slot === "breathe" || /^(pil|yoga|mob)-/.test(slot)) return [];
   const own = (VARIANTS[slot] ?? []).filter((x) => x.name !== e.name);
   const rest = SUBSTITUTES.filter((x) => x.name !== e.name && !own.some((o) => o.name === x.name));
-  // Ones you've swapped in before come first, ones you swapped out go last. Hidden ones are left out.
-  const ranked = [...own, ...rest].map((x, i) => ({ x, i, score: scoreOf(settings, slot, x.name) }));
-  ranked.sort((a, b) => Math.sign(b.score) - Math.sign(a.score) || b.score - a.score || a.i - b.i);
+  // The same kind of move first (push-ups for push-ups), harder before easier, gentlest step up first.
+  // Within that, ones you've swapped in before come first. Hidden ones are left out.
+  const pattern = patternOf(e.name, slot);
+  const d = difficultyOf(e.name);
+  const rank = (x: Omit<RoutineExercise, "id">) => {
+    const xd = difficultyOf(x.name);
+    return xd >= d ? xd - d : 10 + (d - xd);
+  };
+  const ranked = [...own, ...rest].map((x, i) => ({ x, i: i + (x.kind === e.kind ? 0 : 1000), same: patternOf(x.name) === pattern ? 0 : 1, rank: rank(x), score: scoreOf(settings, slot, x.name) }));
+  // Ones you've swapped out go last of all.
+  ranked.sort((a, b) => Number(a.score < 0) - Number(b.score < 0) || a.same - b.same || Math.sign(b.score) - Math.sign(a.score) || a.rank - b.rank || b.score - a.score || a.i - b.i);
   return ranked.map((r) => r.x).filter((x) => !isHidden(settings, x.name));
 }
 
@@ -204,7 +264,8 @@ export function buildRoutine(base: RoutineExercise[], mode: RoutineMode, setting
   const warm = base.filter((e) => e.id === WARM_UP).map((e) => warmUpFor(e, mode, settings.level));
   const cool = base.filter((e) => e.id === COOL_DOWN);
   let main = base.filter((e) => e.id !== WARM_UP && e.id !== COOL_DOWN);
-  if (settings.variety) main = main.map((e) => vary(e, date, settings));
+  // Light days rotate through gentler versions: two levels down.
+  if (settings.variety) main = main.map((e) => vary(e, date, mode === "light" ? { ...settings, level: Math.min(settings.level, 0) - 2 } : settings));
   else main = main.map((e) => (isHidden(settings, e.name) && swapOptions(e, settings)[0] ? { ...swapOptions(e, settings)[0], id: e.id } : e));
   // Don't repeat a warm-up move in the main set: star jumps or skaters in the warm-up mean shadow boxing in the cardio slot.
   const warmMoves = new Set((stepsFor(warm[0]?.name ?? "") ?? []).map((st) => st.name));

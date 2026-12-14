@@ -83,6 +83,23 @@ export const SUBSTITUTES: Omit<RoutineExercise, "id">[] = [
   { name: "Reverse crunches", kind: "reps", amount: 12, instructions: "Lie on your back, knees bent over your hips. Use your lower abs to curl your hips off the floor towards your chest, then lower with control. No swinging." },
   { name: "Lying leg raises", kind: "reps", amount: 12, instructions: "Lie on your back, hands under your hips. Keep your legs straight and lower them slowly towards the floor, stopping before your lower back lifts, then raise them again. Bend your knees to make it easier." },
   { name: "Bicycle crunches", kind: "reps", amount: 20, instructions: "Lie on your back, hands lightly behind your head. Bring one knee in as you turn the opposite elbow towards it, straightening the other leg. Alternate sides slowly." },
+  // Harder bodyweight moves, for when the standard ones feel easy.
+  { name: "Diamond push-ups", kind: "reps", amount: 8, instructions: "A push-up with your hands close together under your chest, thumbs and index fingers touching. Keep your elbows close to your sides." },
+  { name: "Decline push-ups", kind: "reps", amount: 8, instructions: "A push-up with your feet up on a step, sofa or chair. Keep a straight line from head to heels. The higher the feet, the harder it is." },
+  { name: "Pike push-ups", kind: "reps", amount: 8, instructions: "Start in an upside-down V, hips high. Bend your elbows to lower the top of your head towards the floor between your hands, then press back up. Works the shoulders." },
+  { name: "Archer push-ups", kind: "reps", amount: 6, instructions: "Hands wide. Lower towards one hand while the other arm straightens out to the side, then press up and switch sides. Count each side as one." },
+  { name: "Plank up-downs", kind: "time", amount: 30, instructions: "From a forearm plank, press up onto one hand, then the other, into a high plank. Lower back down one arm at a time. Keep your hips still." },
+  { name: "Jump squats", kind: "reps", amount: 12, instructions: "Squat down, then jump up explosively. Land softly with bent knees and go straight into the next squat." },
+  { name: "Bulgarian split squats", kind: "reps", amount: 16, instructions: "Back foot up on a chair or step, front foot well forward. Lower until the front thigh is about level, then push up through the front heel. Half the reps on each leg." },
+  { name: "Jumping lunges", kind: "reps", amount: 16, instructions: "From a lunge, jump and switch legs in the air, landing softly in a lunge on the other side. Step through instead of jumping to make it easier." },
+  { name: "Cossack squats", kind: "reps", amount: 12, instructions: "Feet very wide. Sit down over one leg, keeping the other straight with toes up, then shift across to the other side. Go only as low as is comfortable." },
+  { name: "Wall sit", kind: "time", amount: 45, instructions: "Back against a wall, slide down until your thighs are about level and knees over ankles. Hold, breathing steadily." },
+  { name: "Single-leg hip thrusts", kind: "reps", amount: 16, instructions: "Shoulders on the edge of a sofa, one foot flat, the other leg lifted. Drive through the heel to lift your hips level, squeeze, lower. Half the reps on each leg." },
+  { name: "Single-leg Romanian deadlifts", kind: "reps", amount: 16, instructions: "Stand on one leg with a soft knee. Hinge forward, reaching towards the floor as the other leg lifts behind you, back flat. Stand tall. Half on each leg." },
+  { name: "V-ups", kind: "reps", amount: 10, instructions: "Lie flat, arms overhead. Lift your legs and upper body together to touch your toes, then lower with control. Bend your knees to make it easier." },
+  { name: "Plank shoulder taps", kind: "time", amount: 30, instructions: "In a high plank, feet a little wide, tap one shoulder with the opposite hand, then switch. Keep your hips from rocking." },
+  { name: "Squat thrusts", kind: "time", amount: 30, instructions: "Squat, hands to the floor, jump your feet back to a high plank, jump them back in and stand. Keep a steady pace." },
+  { name: "Tuck jumps", kind: "reps", amount: 10, instructions: "Jump up and pull your knees towards your chest, then land softly on bent knees. Reset between jumps if you need to." },
 ];
 
 /** Exercises made of several moves done in turn, splitting the time equally. */
