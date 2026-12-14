@@ -33,7 +33,8 @@ const NEXT: Record<string, string> = {
 
 /** The sessions on offer: yours first, then the ready-made ones that use kit. */
 export function gymChoices(state: Pick<AppState, "templates">): GymChoice[] {
-  const mine: GymChoice[] = state.templates.map((t) => ({
+  // Only saved workouts with exercises in them: a session with nothing to do can't be run.
+  const mine: GymChoice[] = state.templates.filter((t) => t.exercises?.some((e) => e.sets?.length)).map((t) => ({
     id: t.id,
     name: t.name,
     mine: true,

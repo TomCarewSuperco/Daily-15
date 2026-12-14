@@ -180,7 +180,16 @@ export function GymPlayer({ session, onClose, minimised = false, onMinimise }: {
     setHoldSignalled(false);
   }, [ex, set]);
 
-  const current = plan[ex];
+  // Nothing to run (a saved workout with no exercises), or a resumed session that no longer lines up.
+  const current = plan[ex] as ExerciseEntry | undefined;
+  useEffect(() => {
+    if (!current) {
+      clearInProgress();
+      toast.error("That workout has no exercises to run.");
+      onClose();
+    }
+  }, [current, onClose]);
+  if (!current || !done[ex] || !targets[ex]) return null;
   const lib = findExercise(current.name);
   const last = lastTimeFor(state.workouts, current.name);
   const suggestion = suggestNext(current.name, targets[ex][set] ?? 0, last);

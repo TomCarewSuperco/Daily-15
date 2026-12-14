@@ -18,3 +18,9 @@ test("gym day: My workouts come first and no-kit sessions are left out", () => {
   assert.equal(choices[0].name, "My legs");
   assert.ok(!choices.some((c) => c.id.startsWith("home-")));
 });
+
+test("saved workouts with no exercises aren't offered as gym sessions", () => {
+  const choices = gymChoices({ templates: [{ id: "t2", name: "Evening run", category: "Running", intensity: "moderate", exercises: [] }] });
+  assert.equal(choices.some((c) => c.id === "t2"), false);
+  assert.ok(choices.length > 0);
+});
