@@ -21,7 +21,19 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   for (let i = 0; i < 12; i++) {
     if (i === 6) await p.screenshot({ path: OUT + "/routine-round2.png" });
     // Count 7 reps on the first squats, then mark done: the summary shows what was counted.
-    if (i === 1) for (let r = 0; r < 7; r++) await p.getByRole("button", { name: "Count a rep" }).click();
+    if (i === 1) {
+      // The target can be changed mid-workout, and the change carries to the next round.
+      const before = Number((await p.getByRole("button", { name: "Count a rep" }).textContent()).match(/of (\d+)/)[1]);
+      await p.getByRole("button", { name: "More reps" }).click();
+      await p.getByRole("button", { name: "More reps" }).click();
+      ok("reps can be changed during the workout", (await p.getByText(`of ${before + 2}`, { exact: true }).count()) === 1);
+      globalThis.changedTo = before + 2;
+      for (let r = 0; r < 7; r++) await p.getByRole("button", { name: "Count a rep" }).click();
+    }
+    if (i > 1 && globalThis.changedTo && (await p.getByText(`of ${globalThis.changedTo}`, { exact: true }).count()) === 1 && (await p.getByText(/round 2/).count())) {
+      ok("changed target carries to the next round", true);
+      globalThis.changedTo = 0;
+    }
     await p.getByRole("button", { name: /Mark done|^Done$/ }).click();
   }
   // First what was done, exercise by exercise.

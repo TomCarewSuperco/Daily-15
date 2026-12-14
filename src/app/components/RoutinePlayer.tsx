@@ -46,13 +46,17 @@ export function RoutinePlayer({ mode, breath, onClose, minimised = false, onMini
   const [removing, setRemoving] = useState(false);
   const [allSwaps, setAllSwaps] = useState(false);
   const [addingWeight, setAddingWeight] = useState(false);
+  // Targets changed during this session (more or fewer push-ups), by slot, so every round changes together.
+  const [amounts, setAmounts] = useState<Record<string, number>>({});
   const list = useMemo(
     () =>
       baseList.map((e) => {
-        const sw = swaps[e.id.split("~")[0]];
-        return sw ? { ...sw, id: e.id, round: e.round, amount: shownAmount({ ...sw, id: e.id.split("~")[0] }, settings) } : e;
+        const slot = e.id.split("~")[0];
+        const sw = swaps[slot];
+        const item = sw ? { ...sw, id: e.id, round: e.round, amount: shownAmount({ ...sw, id: slot }, settings) } : e;
+        return amounts[slot] ? { ...item, amount: amounts[slot] } : item;
       }),
-    [baseList, swaps], // eslint-disable-line react-hooks/exhaustive-deps
+    [baseList, swaps, amounts], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const [finishedScreen, setFinishedScreen] = useState(false);
   const log = state.routineLogs[today];
@@ -127,7 +131,16 @@ export function RoutinePlayer({ mode, breath, onClose, minimised = false, onMini
     setRunning(false);
     setReps(0);
     setSwapOpen(false);
-  }, [idx, ex.kind, ex.amount, ex.name]);
+  }, [idx, ex.kind, ex.name]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** More or fewer reps or seconds for this exercise, today only. A running countdown keeps going with the change. */
+  const changeAmount = (dir: 1 | -1) => {
+    const stepBy = ex.kind === "reps" ? 1 : ex.amount >= 60 ? 15 : 5;
+    const min = ex.kind === "reps" ? 1 : 10;
+    const amount = Math.max(min, ex.amount + dir * stepBy);
+    if (amount === ex.amount) return;
+    if (ex.kind === "time") setLeft((l) => Math.max(0, l + (amount - ex.amount)));
+    setAmounts((a) => ({ ...a, [ex.id.split("~")[0]]: amount }));
+  };
 
   // The countdown runs off the clock, not a tick count, so time away from the app
   // (another app, the screen locked) still counts.
@@ -275,7 +288,20 @@ export function RoutinePlayer({ mode, breath, onClose, minimised = false, onMini
 
       <div className="flex flex-1 flex-col overflow-y-auto py-4">
         {!pattern && <ExerciseDemo key={step ? step.name : ex.id} name={step ? step.name : ex.name} className="mx-auto mb-2 h-36 w-auto max-w-full" />}
-        <p className="text-sm text-muted-foreground">{step ? `${ex.name} · ${stepIdx + 1} of ${steps!.length} · ${stepSeconds} s each` : `${fmtAmount(ex)}${weightKg ? ` · holding ${weightKg} kg` : ""}`}</p>
+        {step || pattern ? (
+          <p className="text-sm text-muted-foreground">{step ? `${ex.name} · ${stepIdx + 1} of ${steps!.length} · ${stepSeconds} s each` : fmtAmount(ex)}</p>
+        ) : (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <button className="flex h-8 w-8 items-center justify-center rounded-full border text-foreground" onClick={() => changeAmount(-1)} aria-label={ex.kind === "reps" ? "Fewer reps" : "Less time"}>
+              <Minus className="h-3.5 w-3.5" />
+            </button>
+            <span className="min-w-[4.5rem] text-center tabular-nums" aria-live="polite">{fmtAmount(ex)}</span>
+            <button className="flex h-8 w-8 items-center justify-center rounded-full border text-foreground" onClick={() => changeAmount(1)} aria-label={ex.kind === "reps" ? "More reps" : "More time"}>
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+            {weightKg ? <span>· holding {weightKg} kg</span> : null}
+          </div>
+        )}
         <h2 className="mt-1 text-4xl leading-tight">{step ? step.name : ex.name}</h2>
         <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{step ? step.instructions : ex.instructions}</p>
         {canWeight && !running && (
