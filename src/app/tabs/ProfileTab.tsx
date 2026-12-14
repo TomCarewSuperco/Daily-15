@@ -21,6 +21,8 @@ import { ACTIVITY_LABELS, GOAL_LABELS, latestWeight, startWeight, limitsFor, tod
 import { energyBalance, targetsFor } from "../energy";
 import { REMINDER_LABELS, allReminders } from "../data";
 import { Choice, Field, NumField, WeightField } from "../components/Field";
+import { WebPushControls } from "../components/WebPushCard";
+import { disablePush } from "../push";
 import type { WeightUnit } from "../units";
 import { Card, CardHeading } from "../components/Section";
 import { useAuth } from "../cloud/AuthProvider";
@@ -63,6 +65,8 @@ export function ProfileTab() {
   const signOut = async () => {
     const saved = await sync.flush();
     if (!saved && !window.confirm("Some recent changes haven't saved to your account yet. Sign out anyway and lose them?")) return;
+    // Stop this device getting the account's reminders once signed out.
+    await disablePush().catch(() => {});
     await supabase?.auth.signOut();
     // Don't leave health data on a shared device.
     clearStorage(userId);
@@ -352,13 +356,17 @@ export function ProfileTab() {
             );
           })}
         </ul>
-        {notifPerm === "default" && (
-          <Button variant="outline" size="sm" className="mt-2 w-full" onClick={askNotifications}>Allow notifications</Button>
+        {isNative ? (
+          <>
+            {notifPerm === "default" && (
+              <Button variant="outline" size="sm" className="mt-2 w-full" onClick={askNotifications}>Allow notifications</Button>
+            )}
+            {notifPerm === "denied" && <p className="mt-2 text-xs text-muted-foreground">Notifications are off for Quarter. Turn them on in the iPhone's Settings app.</p>}
+            <p className="mt-2 text-xs text-muted-foreground">Reminders arrive even when the app is closed.</p>
+          </>
+        ) : (
+          <WebPushControls userId={userId} state={state} />
         )}
-        {notifPerm === "denied" && isNative && <p className="mt-2 text-xs text-muted-foreground">Notifications are off for Quarter. Turn them on in the iPhone's Settings app.</p>}
-        <p className="mt-2 text-xs text-muted-foreground">
-          {isNative ? "Reminders arrive even when the app is closed." : "The web version reminds you while it's open. The iPhone app sends reminders when it's closed."}
-        </p>
       </Card>
 
       <Card>

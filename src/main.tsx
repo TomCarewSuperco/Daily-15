@@ -5,6 +5,7 @@ import { Daily15App } from "./app/Daily15App";
 import { ErrorBoundary } from "./app/components/ErrorBoundary";
 import "./index.css";
 import { bootstrapNative, hideSplash } from "./app/native/bootstrap";
+import { registerServiceWorker } from "./app/push";
 
 // Restore native storage before the app reads it.
 bootstrapNative().finally(() => {
@@ -17,4 +18,5 @@ bootstrapNative().finally(() => {
     </StrictMode>,
   );
   hideSplash();
+  registerServiceWorker();
 });
