@@ -208,6 +208,8 @@ export function RoutinePlayer({ mode, breath, onClose, minimised = false, onMini
   const stepIdx = steps && ex.kind === "time" ? Math.min(steps.length - 1, Math.floor(((ex.amount - left) / ex.amount) * steps.length)) : 0;
   const step = steps ? steps[stepIdx] : null;
   const stepSeconds = steps ? Math.round(ex.amount / steps.length) : 0;
+  // Seconds left in the current move: the last move takes whatever is left of the block.
+  const stepLeft = steps ? (stepIdx === steps.length - 1 ? left : Math.max(0, (stepIdx + 1) * stepSeconds - (ex.amount - left))) : 0;
   if (steps && running && stepIdx !== lastStep.current) {
     lastStep.current = stepIdx;
     if (stepIdx > 0) {
@@ -271,7 +273,7 @@ export function RoutinePlayer({ mode, breath, onClose, minimised = false, onMini
         ))}
       </div>
 
-      <div className="flex flex-1 flex-col justify-center overflow-y-auto py-4">
+      <div className="flex flex-1 flex-col overflow-y-auto py-4">
         {!pattern && <ExerciseDemo key={step ? step.name : ex.id} name={step ? step.name : ex.name} className="mx-auto mb-2 h-36 w-auto max-w-full" />}
         <p className="text-sm text-muted-foreground">{step ? `${ex.name} · ${stepIdx + 1} of ${steps!.length} · ${stepSeconds} s each` : `${fmtAmount(ex)}${weightKg ? ` · holding ${weightKg} kg` : ""}`}</p>
         <h2 className="mt-1 text-4xl leading-tight">{step ? step.name : ex.name}</h2>
@@ -401,7 +403,15 @@ export function RoutinePlayer({ mode, breath, onClose, minimised = false, onMini
                   <div className="mt-2 text-2xl font-semibold tabular-nums">{mm}:{ss}</div>
                 </>
               ) : (
-                <div className="text-7xl font-semibold tabular-nums" aria-live="polite">{mm}:{ss}</div>
+                step ? (
+                  <>
+                    {/* A block of moves: the big clock counts down this move; the block's time left is underneath. */}
+                    <div className="text-7xl font-semibold tabular-nums" aria-live="polite" aria-label="This move">{fmtClock(stepLeft)}</div>
+                    <p className="mt-1 text-sm text-muted-foreground tabular-nums">{mm}:{ss} left in {ex.name.split(":")[0].toLowerCase()}</p>
+                  </>
+                ) : (
+                  <div className="text-7xl font-semibold tabular-nums" aria-live="polite">{mm}:{ss}</div>
+                )
               )}
               <div className="mt-6 flex gap-3">
                 <Button size="lg" onClick={() => { primeCue(); setRunning((r) => !r); }} disabled={left === 0}>
