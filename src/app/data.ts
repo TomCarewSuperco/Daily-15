@@ -73,7 +73,7 @@ export const SUBSTITUTES: Omit<RoutineExercise, "id">[] = [
   { name: "Shadow boxing", kind: "time", amount: 30, instructions: "Feet staggered, hands up by your chin. Throw alternate straight punches at shoulder height, turning through your hips, and stay light on your feet." },
   { name: "Mountain climbers", kind: "time", amount: 30, instructions: "Start in a high plank, hands under shoulders. Drive one knee towards your chest, then switch legs quickly, keeping your hips level. Slow it to a step for an easier version." },
   { name: "Burpees", kind: "reps", amount: 8, instructions: "Squat, put your hands on the floor and jump or step your feet back to a plank. Jump or step them back in, stand and reach up. Leave out the jump to make it easier." },
-  { name: "Side plank", kind: "time", amount: 20, instructions: "On one forearm, feet stacked, lift your hips. Split the time between sides." },
+  { name: "Side plank", kind: "time", amount: 40, instructions: "On one forearm, feet stacked, lift your hips into a straight line. The time is split: one side, then the other." },
   // Glutes
   { name: "Single-leg glute bridges", kind: "reps", amount: 12, instructions: "Lie on your back, one foot flat and the other leg straight. Squeeze your glutes and lift your hips until they line up with the straight leg. Lower slowly. Switch legs halfway." },
   { name: "Glute bridge march", kind: "time", amount: 30, instructions: "Lift into a glute bridge and hold your hips level while you lift one knee towards your chest, then the other. Don't let your hips drop or twist." },
@@ -149,6 +149,14 @@ export const WARM_UP_STEPS: Record<string, ExerciseStep[]> = {
 };
 
 /** Yoga poses done as a pair, splitting the time. */
+/** One-sided holds: the time is split, left side then right, with a cue to switch. */
+const SIDE_STEPS: Record<string, ExerciseStep[]> = {
+  "Side plank": [
+    { name: "Left side", instructions: "On your left forearm, elbow under your shoulder, feet stacked. Lift your hips into a straight line and hold." },
+    { name: "Right side", instructions: "Switch to your right forearm, elbow under your shoulder, feet stacked. Lift your hips into a straight line and hold." },
+  ],
+};
+
 const FLOW_STEPS: Record<string, ExerciseStep[]> = {
   "Warrior I and II": [
     { name: "Warrior I", instructions: "Front knee bent over the ankle, back foot turned out a little, hips facing forward. Reach both arms up. Thirty seconds, then switch legs." },
@@ -159,6 +167,7 @@ const FLOW_STEPS: Record<string, ExerciseStep[]> = {
 export function stepsFor(exerciseName: string, date?: string): ExerciseStep[] | null {
   if (WARM_UP_STEPS[exerciseName]) return WARM_UP_STEPS[exerciseName];
   if (FLOW_STEPS[exerciseName]) return FLOW_STEPS[exerciseName];
+  if (SIDE_STEPS[exerciseName]) return SIDE_STEPS[exerciseName];
   if (exerciseName.trim().toLowerCase() !== "gentle stretching") return null;
   const d = date ? new Date(`${date}T12:00:00`) : new Date();
   const day = Math.floor(d.getTime() / 86_400_000);

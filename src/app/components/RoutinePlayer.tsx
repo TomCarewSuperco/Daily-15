@@ -16,6 +16,7 @@ import { cue, primeCue } from "../cue";
 import { useWakeLock } from "../wakeLock";
 import { useSessionStatus } from "../session";
 import { exerciseWarning, lifeStageOf } from "../pregnancy";
+import { hasDemo } from "../exercises";
 import type { RoutineExercise, RoutineMode } from "../types";
 
 export function routineFor(base: RoutineExercise[], mode: RoutineMode, settings: RoutineSettings, date?: string, breath?: string): RoutineExercise[] {
@@ -287,7 +288,7 @@ export function RoutinePlayer({ mode, breath, onClose, minimised = false, onMini
       </div>
 
       <div className="flex flex-1 flex-col overflow-y-auto py-4">
-        {!pattern && <ExerciseDemo key={step ? step.name : ex.id} name={step ? step.name : ex.name} className="mx-auto mb-2 h-36 w-auto max-w-full" />}
+        {!pattern && <ExerciseDemo key={step && hasDemo(step.name) ? step.name : ex.id} name={step && hasDemo(step.name) ? step.name : ex.name} className="mx-auto mb-2 h-36 w-auto max-w-full" />}
         {step || pattern ? (
           <p className="text-sm text-muted-foreground">{step ? `${ex.name} · ${stepIdx + 1} of ${steps!.length} · ${stepSeconds} s each` : fmtAmount(ex)}</p>
         ) : (
@@ -450,7 +451,7 @@ export function RoutinePlayer({ mode, breath, onClose, minimised = false, onMini
                   <>
                     {/* A block of moves: the big clock counts down this move; the block's time left is underneath. */}
                     <div className="text-7xl font-semibold tabular-nums" aria-live="polite" aria-label="This move">{fmtClock(stepLeft)}</div>
-                    <p className="mt-1 text-sm text-muted-foreground tabular-nums">{mm}:{ss} left in {ex.name.split(":")[0].toLowerCase()}</p>
+                    {stepIdx < steps!.length - 1 && <p className="mt-1 text-sm text-muted-foreground tabular-nums">{mm}:{ss} left in {ex.name.split(":")[0].toLowerCase()}</p>}
                   </>
                 ) : (
                   <div className="text-7xl font-semibold tabular-nums" aria-live="polite">{mm}:{ss}</div>
