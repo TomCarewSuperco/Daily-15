@@ -59,6 +59,19 @@ function food(name: string, unit: "g" | "ml", kcal: number, protein: number, car
  * app's original estimates; most are replaced with CoFID 2021 values at the
  * bottom of this file. Unit weights are typical edible weights.
  */
+/** Pizza sizes, by where it came from. Takeaway small, medium and large are about 9, 12 and 14 inches; a slice is an eighth of a medium. */
+const PIZZA = [
+  u("slice", 80),
+  u("thin slice", 55),
+  u("small takeaway", 400, "small takeaway pizzas"),
+  u("medium takeaway", 600, "medium takeaway pizzas"),
+  u("large takeaway", 850, "large takeaway pizzas"),
+  u("restaurant", 380, "restaurant pizzas"),
+  u("supermarket thin", 300, "supermarket thin pizzas"),
+  u("supermarket stonebaked", 400, "supermarket stonebaked pizzas"),
+  u("supermarket deep pan", 450, "supermarket deep pan pizzas"),
+]
+
 const BASE: FoodItem[] = [
   // Breakfast and bakery
   food("Porridge oats, dry", "g", 375, 11, 60, 8, 9, [u("bowl", 50), u("sachet", 27)]),
@@ -347,7 +360,17 @@ const BASE: FoodItem[] = [
   food("Roast potatoes, in goose fat or lard", "g", 161, 2.6, 26.4, 5.7, 2.7, [u("roast potato", 50, "roast potatoes"), u("portion of 4", 200, "portions of 4")]),
   food("Roast potatoes, frozen, oven-cooked", "g", 157, 2.5, 23.4, 6.6, 3, [u("roast potato", 50, "roast potatoes"), u("portion of 4", 200, "portions of 4")]),
   food("Sweet potato, baked", "g", 90, 2, 21, 0.2, 3.3, [u("medium sweet potato", 150, "medium sweet potatoes")]),
-  food("Pizza, margherita", "g", 250, 11, 32, 9, 2, [u("slice", 80), u("whole supermarket pizza", 400, "whole supermarket pizzas"), u("whole takeaway pizza (12 inch)", 650, "whole takeaway pizzas")]),
+  // Pizza: the kind sets the figures per 100 g, the size sets the weight (estimates for typical UK pizzas).
+  food("Pizza, margherita", "g", 250, 11, 32, 9, 2, PIZZA),
+  food("Pizza, pepperoni", "g", 280, 12.5, 30, 12, 2, PIZZA),
+  food("Pizza, ham and mushroom", "g", 230, 12, 30, 7, 2, PIZZA),
+  food("Pizza, ham and pineapple", "g", 260, 13.5, 34.4, 8.6, 2.5, PIZZA),
+  food("Pizza, meat feast", "g", 255, 13.2, 29.1, 10.3, 2, PIZZA),
+  food("Pizza, chicken", "g", 246, 13.4, 31.3, 8.3, 2.7, PIZZA),
+  food("Pizza, vegetarian", "g", 216, 10.8, 29.6, 6.9, 3.1, PIZZA),
+  food("Pizza, four cheese", "g", 285, 13.5, 30, 12.5, 1.8, PIZZA),
+  food("Pizza, tuna", "g", 226, 13.3, 28, 7.5, 2, PIZZA),
+  food("Pizza, homemade", "g", 193, 3.3, 22.6, 10.6, 1.4, PIZZA),
 
   // Vegetables
   food("Broccoli", "g", 34, 2.8, 7, 0.4, 2.6, [u("floret", 15), u("5-a-day portion (about 6 florets)", 80, "5-a-day portions")]),
@@ -881,6 +904,15 @@ const EXTRA: Record<string, Extra> = {
   "Porridge, made with oat milk": [0.4, 3.5, 0.1],
   "Sweet potato, baked": [0.1, 6.5, 0.1, "fv"],
   "Pizza, margherita": [4.5, 3.5, 1.2],
+  "Pizza, pepperoni": [5.2, 3.5, 1.5],
+  "Pizza, ham and mushroom": [3.5, 3, 1.2],
+  "Pizza, four cheese": [6.5, 3, 1.3],
+  "Pizza, ham and pineapple": [3.8, 4, 1],
+  "Pizza, meat feast": [4.5, 3, 1.1],
+  "Pizza, chicken": [3.3, 3, 0.95],
+  "Pizza, vegetarian": [3, 4, 0.82],
+  "Pizza, tuna": [2.8, 3, 1],
+  "Pizza, homemade": [3, 3, 0.85],
   Broccoli: [0.1, 1.7, 0.03, "fv"],
   Carrots: [0, 4.7, 0.1, "fv"],
   "Peas, boiled": [0.1, 4, 0, "fv"],

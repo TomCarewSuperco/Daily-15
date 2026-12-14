@@ -213,3 +213,18 @@ test("greens start on butter; others start plain", async () => {
   assert.equal(lastVegCook("Leeks"), "butter");
   assert.equal(lastVegCook("Carrots"), "plain");
 });
+
+test("pizza offers kinds and sizes, and search shows one row", async () => {
+  const { searchFoods } = await import("../../src/app/cofid");
+  const v = variantsFor("Pizza, margherita")!;
+  assert.deepEqual(v.options.map((o) => o.label).slice(0, 4), ["Margherita", "Pepperoni", "Ham and mushroom", "Hawaiian"]);
+  assert.equal(variantsFor("Pizza, cheese and tomato, retail")!.options[0].food.name, "Pizza, margherita");
+  const units = item("Pizza, pepperoni").units.map((u) => u.name);
+  assert.ok(units.includes("medium takeaway") && units.includes("supermarket stonebaked"));
+  const rows = collapse(searchFoods(FOOD_DB, "pizza", 20), "pizza", []).map((r) => r.title ?? r.food.name);
+  assert.equal(rows[0], "Pizza");
+  assert.equal(rows.filter((r) => /^Pizza,/.test(r)).length, 0, rows.join(" | "));
+  assert.equal(variantsFor("Pizza, tomato, homemade")!.options.length, 10);
+  const pep = collapse(searchFoods(FOOD_DB, "pepperoni pizza", 10), "pepperoni pizza", []);
+  assert.equal(pep[0].food.name, "Pizza, pepperoni");
+});
