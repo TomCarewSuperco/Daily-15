@@ -1,7 +1,7 @@
 import { usePremium } from "../premium/PremiumProvider";
 import { fmtClock } from "./RoutinePlayer";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeftRight, Check, ChevronDown, Minus, Play, Plus, SkipForward, X } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, Play, Plus, SkipForward, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { todayKey, uid } from "../calc";
@@ -110,16 +110,23 @@ export function GymPlayer({ session, onClose, minimised = false, onMinimise }: {
     onClose();
   };
   const [targets, setTargets] = useState<number[][]>(() => session.exercises.map((e) => e.sets.map((x) => x.reps)));
-  const [swapOpen, setSwapOpen] = useState(false);
+  const [swapOpen, setSwapOpen] = useState<number | null>(null);
+  // How-to panels: open to start with for exercises never done before.
+  const [howTo, setHowTo] = useState<Set<number>>(() => new Set(session.exercises.flatMap((e, i) => (lastTimeFor(state.workouts, e.name) ? [] : [i]))));
+  const cards = useRef<(HTMLElement | null)[]>([]);
+  // Moving on to another exercise brings its card into view.
+  useEffect(() => {
+    cards.current[ex]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [ex]);
   // Swap the current exercise for another that works the same muscles. Sets already done stay as they were.
-  const swapTo = (name: string) => {
+  const swapTo = (i: number, name: string) => {
     const timed = !!findExercise(name)?.timed;
-    const wasTimed = !!findExercise(plan[ex].name)?.timed;
+    const wasTimed = !!findExercise(plan[i].name)?.timed;
     const reps = (r: number) => (timed === wasTimed ? r : timed ? 30 : 10);
-    const fresh = planSession([{ name, sets: plan[ex].sets.map((x) => ({ reps: reps(x.reps), weightKg: 0 })) }], state.workouts, premium)[0];
-    setPlan((p) => p.map((e, i) => (i === ex ? { name, sets: e.sets.map((x, j) => (done[i][j] ? x : fresh.sets[j])) } : e)));
-    setTargets((t) => t.map((row, i) => (i === ex ? row.map(reps) : row)));
-    setSwapOpen(false);
+    const fresh = planSession([{ name, sets: plan[i].sets.map((x) => ({ reps: reps(x.reps), weightKg: 0 })) }], state.workouts, premium)[0];
+    setPlan((p) => p.map((e, k) => (k === i ? { name, sets: e.sets.map((x, j) => (done[k][j] ? x : fresh.sets[j])) } : e)));
+    setTargets((t) => t.map((row, k) => (k === i ? row.map(reps) : row)));
+    setSwapOpen(null);
   };
 
   // Drop focus from any text box so iOS has less to offer to 'undo' when the phone moves.
@@ -174,8 +181,13 @@ export function GymPlayer({ session, onClose, minimised = false, onMinimise }: {
       cue();
     }
   }, [held, holdStart, holdSignalled, holdTarget]);
-  // A new set starts with the timer stopped.
+  // A new set starts with the timer stopped, unless the move was to start its timer.
+  const keepHold = useRef(false);
   useEffect(() => {
+    if (keepHold.current) {
+      keepHold.current = false;
+      return;
+    }
     setHoldStart(null);
     setHoldSignalled(false);
   }, [ex, set]);
@@ -190,41 +202,70 @@ export function GymPlayer({ session, onClose, minimised = false, onMinimise }: {
     }
   }, [current, onClose]);
   if (!current || !done[ex] || !targets[ex]) return null;
-  const lib = findExercise(current.name);
   const last = lastTimeFor(state.workouts, current.name);
   const suggestion = suggestNext(current.name, targets[ex][set] ?? 0, last);
-  const unit = lib?.timed ? "sec" : "reps";
-  const setVal = (key: "reps" | "weightKg", v: number) =>
-    setPlan((p) => p.map((e, i) => (i !== ex ? e : { ...e, sets: e.sets.map((s, j) => (j === set ? { ...s, [key]: Math.max(0, v) } : key === "weightKg" && j > set && !done[i][j] ? { ...s, weightKg: Math.max(0, v) } : s)) })));
+  /** Change one set. A new weight also fills the later sets of that exercise not yet done. */
+  const setValAt = (i: number, j: number, key: "reps" | "weightKg", v: number) =>
+    setPlan((p) => p.map((e, k) => (k !== i ? e : { ...e, sets: e.sets.map((st, m) => (m === j ? { ...st, [key]: Math.max(0, v) } : key === "weightKg" && m > j && !done[k][m] ? { ...st, weightKg: Math.max(0, v) } : st)) })));
+  const setVal = (key: "reps" | "weightKg", v: number) => setValAt(ex, set, key, v);
 
-  const next = () => {
-    const d = done.map((r) => [...r]);
-    d[ex][set] = true;
-    setDone(d);
-    // Next unfinished set, moving through exercises in order.
-    for (let i = ex; i < plan.length; i++) {
-      for (let j = i === ex ? set + 1 : 0; j < plan[i].sets.length; j++) {
-        if (!d[i][j]) {
-          // A new exercise with no weight yet (never done before) starts from the weight just used,
-          // when it's the same kind of equipment: the bar from squats is still loaded for rows.
-          const used = plan[ex].sets[set].weightKg;
-          const sameKit = findExercise(plan[i].name)?.equipment === findExercise(plan[ex].name)?.equipment;
-          if (i !== ex && used > 0 && sameKit && plan[i].sets.every((st) => !st.weightKg)) {
-            setPlan((p) => p.map((e, k) => (k === i ? { ...e, sets: e.sets.map((st) => ({ ...st, weightKg: used })) } : e)));
-          }
-          setEx(i);
-          setSet(j);
-          const doneName = plan[ex].name;
-          const restSecs = restFor(doneName, rests);
-          setRestAfter({ name: doneName, started: Date.now() });
-          // 'No rest' goes straight to the next set.
-          setRestUntil(restSecs > 0 ? Date.now() + restSecs * 1000 : null);
-          setNow(Date.now());
-          return;
-        }
-      }
+  /** The first set not yet done, starting after (i, j) and wrapping round to the top. */
+  const nextOpen = (d: boolean[][], i: number, j: number): [number, number] | null => {
+    const order: [number, number][] = [];
+    plan.forEach((e, k) => e.sets.forEach((_, m) => order.push([k, m])));
+    const at = order.findIndex(([k, m]) => k === i && m === j);
+    for (let n = 1; n <= order.length; n++) {
+      const [k, m] = order[(at + n) % order.length];
+      if (!d[k]?.[m]) return [k, m];
     }
-    setFinished(true);
+    return null;
+  };
+
+  /** Tick a set done, or untick it. Ticking starts the rest timer and moves on to the next set. */
+  const tick = (i: number, j: number) => {
+    const d = done.map((r) => [...r]);
+    if (d[i][j]) {
+      d[i][j] = false;
+      setDone(d);
+      setEx(i);
+      setSet(j);
+      return;
+    }
+    if (holdStart && i === ex && j === set) {
+      setValAt(i, j, "reps", Math.max(1, held));
+      setHoldStart(null);
+    }
+    d[i][j] = true;
+    setDone(d);
+    const nxt = nextOpen(d, i, j);
+    if (nxt) {
+      const [k, m] = nxt;
+      // A new exercise with no weight yet starts from the weight just used, on the same kind of kit:
+      // the bar from squats is still loaded for rows.
+      const used = plan[i].sets[j].weightKg;
+      const sameKit = findExercise(plan[k].name)?.equipment === findExercise(plan[i].name)?.equipment;
+      if (k !== i && used > 0 && sameKit && plan[k].sets.every((st) => !st.weightKg)) {
+        setPlan((p) => p.map((e, n) => (n === k ? { ...e, sets: e.sets.map((st) => ({ ...st, weightKg: used })) } : e)));
+      }
+      setEx(k);
+      setSet(m);
+    }
+    const restSecs = nxt ? restFor(plan[i].name, rests) : 0;
+    setRestAfter({ name: plan[i].name, started: Date.now() });
+    // 'No rest' goes straight on.
+    setRestUntil(restSecs > 0 ? Date.now() + restSecs * 1000 : null);
+    setNow(Date.now());
+  };
+
+  const addSet = (i: number) => {
+    const lastSet = plan[i].sets[plan[i].sets.length - 1] ?? { reps: 10, weightKg: 0 };
+    setPlan((p) => p.map((e, k) => (k === i ? { ...e, sets: [...e.sets, { ...lastSet }] } : e)));
+    setDone((d) => d.map((r, k) => (k === i ? [...r, false] : r)));
+    setTargets((t) => t.map((r, k) => (k === i ? [...r, lastSet.reps] : r)));
+    if (done[ex]?.[set]) {
+      setEx(i);
+      setSet(plan[i].sets.length);
+    }
   };
 
   const save = (asTemplate: boolean) => {
@@ -344,147 +385,209 @@ export function GymPlayer({ session, onClose, minimised = false, onMinimise }: {
   const s = current.sets[set];
   const mm = Math.floor(restLeft / 60);
   const ss = String(restLeft % 60).padStart(2, "0");
+  const fmtSet = (x: { reps: number; weightKg: number }, timed: boolean) => (timed ? `${x.reps} s` : x.weightKg ? `${x.reps} × ${x.weightKg}` : `${x.reps}`);
+  const toggleHowTo = (i: number) => setHowTo((h) => { const n = new Set(h); if (n.has(i)) n.delete(i); else n.add(i); return n; });
 
   return (
-    <div className="fixed inset-0 z-50 mx-auto flex h-[100dvh] max-w-md flex-col bg-background px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
-      <div className="flex items-center justify-between">
+    <div className="fixed inset-0 z-50 mx-auto flex h-[100dvh] max-w-md flex-col bg-background pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
+      <div className="flex items-center justify-between px-3">
         <Button variant="ghost" size="icon" onClick={() => (doneSets ? setFinished(true) : close())} aria-label={doneSets ? "Finish early" : "Close"}>
           <X className="h-5 w-5" />
         </Button>
-        <span className="text-sm text-muted-foreground">
-          {session.name} · set {doneSets + 1} of {totalSets} · <span className="tabular-nums" aria-label="Time so far">{fmtClock(Math.floor((now - started.current) / 1000))}</span>
+        <span className="min-w-0 truncate text-sm text-muted-foreground">
+          {session.name} · {doneSets} of {totalSets} sets · <span className="tabular-nums" aria-label="Time so far">{fmtClock(Math.floor((now - started.current) / 1000))}</span>
         </span>
         <Button variant="ghost" size="icon" onClick={onMinimise} aria-label="Minimise" disabled={!onMinimise}>
           <ChevronDown className="h-5 w-5" />
         </Button>
       </div>
-      <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+      <div className="mx-5 mt-2 h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
         <div className="h-full bg-foreground transition-all" style={{ width: `${(doneSets / totalSets) * 100}%` }} />
       </div>
 
-      {restUntil ? (
-        <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">Rest</p>
-          <div className="mt-2 text-7xl font-semibold tabular-nums" aria-live="polite">{mm}:{ss}</div>
-          <div className="mt-4 flex gap-2">
-            <Button variant="outline" onClick={() => setRestUntil((u) => (u ? Math.max(Date.now(), u - 15000) : u))}>−15 s</Button>
-            <Button variant="outline" onClick={() => setRestUntil((u) => (u ? u + 15000 : u))}>+15 s</Button>
-            <Button onClick={() => setRestUntil(null)}>
-              <SkipForward className="mr-1.5 h-4 w-4" />Skip
-            </Button>
-          </div>
-          <p className="mt-8 text-sm text-muted-foreground">Next: {current.name}, set {set + 1} of {current.sets.length}</p>
-          {restAfter && (
-            <label className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-              Rest after {restAfter.name.toLowerCase()}
-              <select
-                className="rounded-md border bg-card px-2 py-1"
-                value={restFor(restAfter.name, rests)}
-                onChange={(e) => {
-                  const secs = Number(e.target.value);
-                  rememberRest(restAfter.name, secs);
-                  setRests(rememberedRests());
-                  setRestUntil(restAfter.started + secs * 1000);
-                }}
-              >
-                {REST_OPTIONS.map((r) => <option key={r} value={r}>{restLabel(r)}</option>)}
-              </select>
-            </label>
-          )}
-        </div>
-      ) : (
-        <div className="flex flex-1 flex-col overflow-y-auto py-4">
-          {lib && <ExerciseDemo key={current.name} name={current.name} className="mx-auto h-32 w-auto max-w-full" />}
-          <p className="text-sm text-muted-foreground">Set {set + 1} of {current.sets.length} · target {targets[ex][set]} {unit}</p>
-          <h2 className="mt-1 text-4xl leading-tight">{current.name}</h2>
-          {lib && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{lib.instructions}</p>}
-          {gymSwaps(current.name).length > 0 && (
-            <div className="mt-3">
-              <button className="flex items-center gap-1.5 text-sm underline underline-offset-2" onClick={() => setSwapOpen((o) => !o)} aria-expanded={swapOpen}>
-                <ArrowLeftRight className="h-3.5 w-3.5" />Swap this exercise
-              </button>
-              {swapOpen && (
-                <div className="mt-2 flex flex-wrap gap-1.5" role="list" aria-label="Swap for">
-                  {gymSwaps(current.name).map((o) => (
-                    <button key={o.name} role="listitem" className="rounded-full border bg-card px-3 py-1.5 text-left text-sm" onClick={() => swapTo(o.name)}>
-                      {o.name} <span className="text-muted-foreground">· {o.equipment === "none" ? "no kit" : EQUIPMENT_LABELS[o.equipment as keyof typeof EQUIPMENT_LABELS].toLowerCase()}</span>
-                    </button>
-                  ))}
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
+        {plan.map((e, i) => {
+          const info = findExercise(e.name);
+          const timed = !!info?.timed;
+          const weighted = info?.equipment !== "none";
+          const prev = lastTimeFor(state.workouts, e.name);
+          const sug = i === ex ? suggestion : null;
+          const allDone = done[i].length > 0 && done[i].every(Boolean);
+          const swaps = gymSwaps(e.name);
+          return (
+            <section key={i} ref={(el) => { cards.current[i] = el; }} aria-label={e.name} className={`rounded-2xl border bg-card p-3 ${i === ex && !allDone ? "border-primary shadow-sm" : ""}`}>
+              <div className="flex items-start justify-between gap-2">
+                <h2 className="text-xl leading-tight">{e.name}</h2>
+                <button className="shrink-0 rounded-full border px-2.5 py-1 text-xs" onClick={() => toggleHowTo(i)} aria-expanded={howTo.has(i)}>
+                  {howTo.has(i) ? "Hide" : "How to"}
+                </button>
+              </div>
+              {prev ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Last time: {describeLast(prev)}
+                  {sug && premium && <span className="block">{sug.note}</span>}
+                </p>
+              ) : (
+                <p className="mt-1 text-xs text-muted-foreground">First time: pick a weight you could lift a few more times.</p>
+              )}
+              {howTo.has(i) && (
+                <div className="mt-2 rounded-xl bg-muted p-2.5">
+                  {info && <ExerciseDemo name={e.name} className="mx-auto h-24 w-auto max-w-full" />}
+                  {info && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{info.instructions}</p>}
+                  <label className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+                    Rest after each set
+                    <select
+                      className="rounded-md border bg-card px-2 py-1"
+                      aria-label={i === ex ? "Rest after each set" : `${e.name}: rest between sets`}
+                      value={restFor(e.name, rests)}
+                      onChange={(ev) => {
+                        rememberRest(e.name, Number(ev.target.value));
+                        setRests(rememberedRests());
+                      }}
+                    >
+                      {REST_OPTIONS.map((r) => <option key={r} value={r}>{restLabel(r)}</option>)}
+                    </select>
+                  </label>
                 </div>
               )}
-            </div>
-          )}
-          {last && (
-            <p className="mt-3 rounded-lg bg-muted p-2.5 text-sm">
-              Last time: {describeLast(last)}
-              {suggestion && premium && <span className="block text-muted-foreground">{suggestion.note}</span>}
-            </p>
-          )}
+              {swaps.length > 0 && !done[i].some(Boolean) && (
+                <div className="mt-2">
+                  <button className="flex items-center gap-1.5 text-xs underline underline-offset-2" onClick={() => setSwapOpen((o) => (o === i ? null : i))} aria-expanded={swapOpen === i}>
+                    <ArrowLeftRight className="h-3 w-3" />{i === ex ? "Swap this exercise" : `Swap ${e.name.toLowerCase()}`}
+                  </button>
+                  {swapOpen === i && (
+                    <div className="mt-2 flex flex-wrap gap-1.5" role="list" aria-label="Swap for">
+                      {swaps.map((o) => (
+                        <button key={o.name} role="listitem" className="rounded-full border bg-card px-3 py-1.5 text-left text-sm" onClick={() => swapTo(i, o.name)}>
+                          {o.name} <span className="text-muted-foreground">· {o.equipment === "none" ? "no kit" : EQUIPMENT_LABELS[o.equipment as keyof typeof EQUIPMENT_LABELS].toLowerCase()}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
-          <div className="mt-5 grid grid-cols-2 gap-4">
-            <Stepper label={unit === "sec" ? "Seconds" : "Reps"} value={s.reps} step={1} onChange={(v) => setVal("reps", v)} />
-            {lib?.equipment !== "none" && <Stepper label="Weight (kg)" value={s.weightKg} step={lib?.equipment === "barbell" ? 2.5 : lib?.equipment === "machine" ? 5 : 1} onChange={(v) => setVal("weightKg", v)} />}
-          </div>
-          {unit === "sec" && (
-            <div className="mt-6 rounded-2xl bg-muted p-4 text-center" aria-live="polite">
-              {holdStart ? (
-                <>
-                  <div className={`text-6xl font-semibold tabular-nums ${held >= s.reps ? "text-[hsl(var(--d15-done))]" : ""}`}>
-                    {held < s.reps ? `${Math.floor((s.reps - held) / 60)}:${String((s.reps - held) % 60).padStart(2, "0")}` : `+${held - s.reps}s`}
+              <div className="mt-3 grid grid-cols-[1.75rem_1fr_4.5rem_3.75rem_2.75rem] items-center gap-x-2 gap-y-1.5 text-sm" role="table" aria-label={`${e.name} sets`}>
+                <span className="text-xs text-muted-foreground" role="columnheader">Set</span>
+                <span className="text-xs text-muted-foreground" role="columnheader">Last time</span>
+                <span className="text-center text-xs text-muted-foreground" role="columnheader">{weighted ? "kg" : ""}</span>
+                <span className="text-center text-xs text-muted-foreground" role="columnheader">{timed ? "Sec" : "Reps"}</span>
+                <span role="columnheader" />
+                {e.sets.map((x, j) => {
+                  const isDone = done[i][j];
+                  const isNext = i === ex && j === set && !isDone;
+                  const p = prev?.sets[Math.min(j, prev.sets.length - 1)];
+                  const here = i === ex && j === set;
+                  const tint = isDone ? "bg-[hsl(var(--d15-done)/0.12)]" : isNext ? "bg-muted" : "";
+                  return (
+                    <div key={j} role="row" className={`col-span-5 grid grid-cols-subgrid items-center rounded-lg py-1 ${tint}`}>
+                      <span className="pl-1 tabular-nums font-medium">{j + 1}</span>
+                      <span className="truncate tabular-nums text-muted-foreground">{p ? fmtSet(p, timed) : "–"}</span>
+                      {weighted ? (
+                        <Input type="number" inputMode="decimal" value={x.weightKg || ""} placeholder="0" onFocus={(ev) => ev.target.select()} onChange={(ev) => setValAt(i, j, "weightKg", Number(ev.target.value) || 0)} className="h-10 bg-background px-1 text-center text-base font-semibold tabular-nums" aria-label={here ? "Weight (kg)" : `${e.name}, set ${j + 1}, kg`} />
+                      ) : (
+                        <span className="text-center text-xs text-muted-foreground">body</span>
+                      )}
+                      <Input type="number" inputMode="numeric" value={x.reps || ""} placeholder={String(targets[i]?.[j] ?? "")} onFocus={(ev) => ev.target.select()} onChange={(ev) => setValAt(i, j, "reps", Number(ev.target.value) || 0)} className="h-10 bg-background px-1 text-center text-base font-semibold tabular-nums" aria-label={here ? (timed ? "Seconds" : "Reps") : `${e.name}, set ${j + 1}, ${timed ? "sec" : "count"}`} />
+                      <button
+                        onClick={() => tick(i, j)}
+                        aria-pressed={isDone}
+                        aria-label={here && !isDone ? "Done set" : isDone ? `Undo ${e.name} set ${j + 1}` : `Done ${e.name} set ${j + 1}`}
+                        className={`flex h-10 w-10 items-center justify-center rounded-lg border ${isDone ? "border-transparent bg-[hsl(var(--d15-done))] text-white" : isNext ? "border-primary text-primary" : "text-muted-foreground"}`}
+                      >
+                        <Check className="h-5 w-5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+              {timed && (() => {
+                const open = done[i].findIndex((x) => !x);
+                if (open < 0) return null;
+                const live = holdStart !== null && i === ex;
+                const target = i === ex && !done[i][set] ? s.reps : e.sets[open].reps;
+                return (
+                  <div className="mt-3 rounded-xl bg-muted p-3 text-center" aria-live="polite">
+                    {live ? (
+                      <>
+                        <div className={`text-5xl font-semibold tabular-nums ${held >= target ? "text-[hsl(var(--d15-done))]" : ""}`}>
+                          {held < target ? `${Math.floor((target - held) / 60)}:${String((target - held) % 60).padStart(2, "0")}` : `+${held - target}s`}
+                        </div>
+                        <p className="mt-1 text-sm text-muted-foreground">{held < target ? `Hold for ${target} seconds` : `Target done. Held ${held} seconds.`}</p>
+                        <Button variant="outline" className="mt-2" onClick={() => { setVal("reps", Math.max(1, held)); setHoldStart(null); }}>Stop at {held} s</Button>
+                      </>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => {
+                          if (i !== ex || done[i][set]) {
+                            keepHold.current = true;
+                            setEx(i);
+                            setSet(open);
+                          }
+                          primeCue();
+                          setRestUntil(null);
+                          setHoldSignalled(false);
+                          setNow(Date.now());
+                          setHoldStart(Date.now());
+                        }}
+                      >
+                        <Play className="mr-1.5 h-4 w-4" />Start {target}-second timer
+                      </Button>
+                    )}
                   </div>
-                  <p className="mt-1 text-sm text-muted-foreground">{held < s.reps ? `Hold for ${s.reps} seconds` : `Target done. Held ${held} seconds.`}</p>
-                  <Button variant="outline" className="mt-3" onClick={() => { setVal("reps", Math.max(1, held)); setHoldStart(null); }}>Stop at {held} s</Button>
-                </>
-              ) : (
-                <Button size="lg" variant="outline" className="w-full" onClick={() => { primeCue(); setHoldSignalled(false); setNow(Date.now()); setHoldStart(Date.now()); }}>
-                  <Play className="mr-1.5 h-4 w-4" />Start {s.reps}-second timer
-                </Button>
+                );
+              })()}
+              <button className="mt-2 flex items-center gap-1 text-xs text-muted-foreground" onClick={() => addSet(i)}>
+                <Plus className="h-3.5 w-3.5" />Add a set
+              </button>
+            </section>
+          );
+        })}
+      </div>
+
+      <div className="border-t px-4 pt-3">
+        {restUntil ? (
+          <div>
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Rest</p>
+                <p className="text-3xl font-semibold tabular-nums" aria-live="polite">{mm}:{ss}</p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => setRestUntil((u) => (u ? Math.max(Date.now(), u - 15000) : u))}>−15 s</Button>
+              <Button variant="outline" size="sm" onClick={() => setRestUntil((u) => (u ? u + 15000 : u))}>+15 s</Button>
+              <Button size="sm" onClick={() => setRestUntil(null)}>
+                <SkipForward className="mr-1 h-4 w-4" />Skip
+              </Button>
+            </div>
+            <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span className="truncate">Next: {current.name}, set {set + 1}</span>
+              {restAfter && (
+                <label className="flex shrink-0 items-center gap-1.5">
+                  Rest after {restAfter.name.toLowerCase()}
+                  <select
+                    className="rounded-md border bg-card px-1.5 py-0.5"
+                    aria-label={`Rest after ${restAfter.name.toLowerCase()}`}
+                    value={restFor(restAfter.name, rests)}
+                    onChange={(ev) => {
+                      const secs = Number(ev.target.value);
+                      rememberRest(restAfter.name, secs);
+                      setRests(rememberedRests());
+                      setRestUntil(restAfter.started + secs * 1000);
+                    }}
+                  >
+                    {REST_OPTIONS.map((r) => <option key={r} value={r}>{restLabel(r)}</option>)}
+                  </select>
+                </label>
               )}
             </div>
-          )}
-          <label className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-            Rest after each set
-            <select
-              className="rounded-md border bg-card px-2 py-1"
-              aria-label="Rest after each set"
-              value={restFor(current.name, rests)}
-              onChange={(e) => {
-                rememberRest(current.name, Number(e.target.value));
-                setRests(rememberedRests());
-              }}
-            >
-              {REST_OPTIONS.map((r) => <option key={r} value={r}>{restLabel(r)}</option>)}
-            </select>
-          </label>
-        </div>
-      )}
-
-      {!restUntil && (
-        <div className="grid gap-2">
-          <Button size="lg" onClick={() => { if (holdStart) { setVal("reps", Math.max(1, held)); setHoldStart(null); } next(); }}>
-            <Check className="mr-1.5 h-4 w-4" />Done set
+          </div>
+        ) : (
+          <Button size="lg" className="w-full" variant={doneSets === totalSets ? "default" : "outline"} onClick={() => (doneSets ? setFinished(true) : close())}>
+            {doneSets === totalSets ? "Finish workout" : doneSets ? "Finish workout early" : "Cancel workout"}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => { const d = done.map((r) => [...r]); d[ex] = d[ex].map(() => false); setDone(d); const nextEx = ex + 1 < plan.length ? ex + 1 : ex; if (nextEx === ex) setFinished(true); else { setEx(nextEx); setSet(0); } }}>
-            Skip this exercise
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Stepper({ label, value, step, onChange }: { label: string; value: number; step: number; onChange: (v: number) => void }) {
-  return (
-    <div className="text-center">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <div className="mt-1 flex items-center justify-between gap-1">
-        <Button variant="outline" size="icon" className="h-11 w-11 shrink-0 rounded-full" onClick={() => onChange(Math.round((value - step) * 10) / 10)} aria-label={`Less ${label}`}>
-          <Minus className="h-4 w-4" />
-        </Button>
-        <Input type="number" inputMode="decimal" value={value || ""} placeholder="0" onChange={(e) => onChange(Number(e.target.value) || 0)} className="h-11 border-0 bg-transparent px-0 text-center text-2xl font-semibold tabular-nums shadow-none focus-visible:ring-0" aria-label={label} />
-        <Button variant="outline" size="icon" className="h-11 w-11 shrink-0 rounded-full" onClick={() => onChange(Math.round((value + step) * 10) / 10)} aria-label={`More ${label}`}>
-          <Plus className="h-4 w-4" />
-        </Button>
+        )}
       </div>
     </div>
   );

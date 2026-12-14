@@ -105,8 +105,8 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   await p.getByRole("spinbutton", { name: "Weight (kg)" }).fill("50");
   await p.getByRole("button", { name: "Done set" }).click();
   // Rest after a heavy squat starts at 2.5 minutes; a change is remembered for that exercise.
-  const restSelect = p.getByRole("combobox");
-  ok("heavy lift rests 2.5 minutes", (await restSelect.inputValue()) === "150" && (await p.getByText(/Rest after back squat/).count()) === 1);
+  const restSelect = p.getByRole("combobox", { name: "Rest after back squat" });
+  ok("heavy lift rests 2.5 minutes", (await restSelect.inputValue()) === "150" && (await restSelect.count()) === 1);
   await restSelect.selectOption("180");
   ok("rest change remembered for the exercise", await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:rest") || "{}")["back squat"] === 180));
   await p.reload();
@@ -117,7 +117,7 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   await p.getByRole("button", { name: "Skip", exact: true }).click().catch(() => {});
   const resumedWeight = await p.getByRole("spinbutton", { name: "Weight (kg)" }).inputValue();
   ok("interrupted session offered on return", offered);
-  ok("resumed session keeps its weights and progress", resumedWeight === "50" && (await p.getByText(/set 2 of 12/).count()) === 1);
+  ok("resumed session keeps its weights and progress", resumedWeight === "50" && (await p.getByText(/1 of 12 sets/).count()) === 1);
   await p.getByRole("button", { name: "Finish early" }).click();
   await p.getByRole("button", { name: "Discard" }).click();
   await p.getByRole("button", { name: "Tap again to discard" }).click();
@@ -133,10 +133,11 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
     await p.getByRole("button", { name: "Skip", exact: true }).click();
   }
   ok("next exercise starts from the weight just used", (await p.getByRole("spinbutton", { name: "Weight (kg)" }).inputValue()) === "50" && (await p.getByText(/^Bench press$/).count()) >= 1);
-  // 'No rest' goes straight to the next set; the setting is on the set screen too.
+  // 'No rest' goes straight to the next set; the setting is under 'How to' too.
+  if (!(await p.getByRole("combobox", { name: "Rest after each set" }).count())) await p.getByRole("region", { name: "Bench press" }).getByRole("button", { name: "How to" }).click();
   await p.getByRole("combobox", { name: "Rest after each set" }).selectOption("0");
   await p.getByRole("button", { name: "Done set" }).click();
-  ok("no rest skips the timer", (await p.getByRole("button", { name: "Skip", exact: true }).count()) === 0 && (await p.getByText(/set 5 of 12/).count()) === 1);
+  ok("no rest skips the timer", (await p.getByRole("button", { name: "Skip", exact: true }).count()) === 0 && (await p.getByText(/4 of 12 sets/).count()) === 1);
   await p.getByRole("button", { name: "Finish early" }).click();
   await p.getByRole("button", { name: "Discard" }).click();
   await p.getByRole("button", { name: "Tap again to discard" }).click();
@@ -145,9 +146,16 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   await p.getByRole("button", { name: "Ready-made", exact: true }).click();
   await p.locator("li", { hasText: "Core, no equipment" }).getByRole("button", { name: "Start" }).click();
   await p.getByRole("button", { name: "Skip warm-up" }).click();
-  await p.getByRole("button", { name: "Skip this exercise" }).click();
-  await p.getByRole("button", { name: "Skip this exercise" }).click();
-  await p.getByRole("button", { name: /Start 20-second timer/ }).click();
+  ok("every exercise in the session is on one screen", (await p.getByRole("button", { name: /^Done .+ set 1$/ }).count()) >= 2);
+  // Any set can be ticked in any order, unticked, and sets can be added.
+  await p.getByRole("button", { name: "Done Plank set 1" }).click();
+  const outOfOrder = (await p.getByText(/1 of 12 sets/).count()) === 1;
+  await p.getByRole("button", { name: "Skip", exact: true }).click().catch(() => {});
+  await p.getByRole("button", { name: "Undo Plank set 1" }).click();
+  const undone = (await p.getByText(/0 of 12 sets/).count()) === 1;
+  await p.getByRole("region", { name: "Dead bug" }).getByRole("button", { name: "Add a set" }).click();
+  ok("sets ticked out of order, unticked and added", outOfOrder && undone && (await p.getByText(/0 of 13 sets/).count()) === 1);
+  await p.getByRole("button", { name: /Start 20-second timer/ }).first().click();
   await p.waitForTimeout(2300);
   await p.getByRole("button", { name: /^Stop at/ }).click();
   ok("hold timer records the time held", (await p.getByRole("spinbutton", { name: "Seconds" }).inputValue()) === "2");
