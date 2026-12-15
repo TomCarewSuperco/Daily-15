@@ -291,7 +291,7 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
                       <ChefHat className="h-5 w-5 shrink-0 text-primary" />
                       <span>
                         <span className="font-medium">{homemade.prompt ?? `Made ${homemade.title.toLowerCase()} yourself?`}</span>
-                        <span className="block text-xs text-muted-foreground">{homemade.kind === "bowl" ? "Choose the broth, tick what went in and say how much." : homemade.key === "wrap" ? "Choose the wrap, tick the filling and sauces." : homemade.kind === "plate" ? "Tick the cheeses, crackers and extras, and count what you had." : `Tick what went in and choose the ${homemade.piece} size.`}</span>
+                        <span className="block text-xs text-muted-foreground">{homemade.blurb ? homemade.blurb : homemade.kind === "bowl" ? "Choose the broth, tick what went in and say how much." : homemade.kind === "plate" ? "Tick the cheeses, crackers and extras, and count what you had." : `Tick what went in and choose the ${homemade.piece} size.`}</span>
                       </span>
                     </button>
                   )}
@@ -1167,8 +1167,8 @@ function BuildStep({ build, query: searched = "", onLog }: { build: Build; query
         </Field>
       )}
       <Field
-        label={bowl ? "What else went in?" : plate ? "What did you have?" : "What went in?"}
-        hint={bowl ? "Tap to tick or untick. Count what went in this bowl." : plate ? (build.key === "wrap" ? "Tap to tick or untick. Count what went in this wrap." : "Tap to tick or untick. Count what you ate, not what was on the board.") : "Tap to tick or untick. Count spoons, scoops and handfuls for the whole batch."}
+        label={bowl ? "What else went in?" : build.key === "cheese-board" ? "What did you have?" : "What went in?"}
+        hint={bowl ? "Tap to tick or untick. Count what went in this bowl." : plate ? (build.key !== "cheese-board" ? `Tap to tick or untick. Count what went in this ${build.piece}.` : "Tap to tick or untick. Count what you ate, not what was on the board.") : "Tap to tick or untick. Count spoons, scoops and handfuls for the whole batch."}
       >
         <ul className="divide-y rounded-xl border">
           {offered.map((k) => {

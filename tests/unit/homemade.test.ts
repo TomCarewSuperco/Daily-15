@@ -87,3 +87,18 @@ test("a steak wrap starts with steak, a chicken wrap with chicken, and adds up",
   const kcal = (per100.kcal * grams) / 100;
   assert.ok(kcal > 400 && kcal < 500, String(kcal));
 });
+
+test("overnight oats: one pot from oats, milk, yoghurt and toppings", async () => {
+  const { startingPoint } = await import("../../src/app/homemade");
+  const b = buildFor("overnight oats")!;
+  assert.equal(b.key, "overnight-oats");
+  assert.equal(buildFor("bircher")!.key, "overnight-oats");
+  const { amounts } = startingPoint(b);
+  // 40 g oats, 150 ml semi-skimmed, 2 tbsp Greek yoghurt, chia, berries, honey: about 400 kcal.
+  const { grams, per100 } = batchOf(partsOf(amounts));
+  const kcal = (per100.kcal * grams) / 100;
+  assert.ok(kcal > 350 && kcal < 450, String(kcal));
+  // A protein pot: swap the yoghurt for 0% and add a scoop.
+  const p = batchOf(partsOf({ ...amounts, greekYog: 0, greekYogFree: 2, whey: 1 }));
+  assert.ok((p.per100.protein * p.grams) / 100 > 40);
+});

@@ -101,6 +101,22 @@ export const INGREDIENTS: Record<string, Ingredient> = Object.fromEntries(
     I("lightMayo", "Light mayonnaise", "tablespoon", "tablespoons", 15, [288, 1, 8, 28, 0, 2.5, 5, 1.4]),
     I("peppercorn", "Peppercorn sauce", "tablespoon", "tablespoons", 20, [120, 2, 6, 9.5, 0.3, 6, 2, 1]),
     I("hotSauce", "Hot sauce", "teaspoon", "teaspoons", 5, [100, 2, 20, 1, 1, 0.1, 15, 5]),
+    // Overnight oats, one pot. Milks are per ml (g = 1); CoFID 2021 or typical labels for the plant drinks.
+    I("oatsPot", "Porridge oats", "portion (40 g)", "portions (40 g)", 40, [381, 10.9, 70.7, 8.1, 7.8, 1.3, 0.3, 0], 0.5),
+    I("milkSemi", "Semi-skimmed milk", "ml", "ml", 1, [46, 3.5, 4.7, 1.7, 0, 1.1, 4.7, 0.1], 25),
+    I("milkWhole", "Whole milk", "ml", "ml", 1, [63, 3.4, 4.6, 3.6, 0, 2.3, 4.6, 0.1], 25),
+    I("milkSkimmed", "Skimmed milk", "ml", "ml", 1, [34, 3.5, 5, 0.1, 0, 0.1, 5, 0.1], 25),
+    I("oatDrink", "Oat drink", "ml", "ml", 1, [45, 0.5, 6.5, 1.5, 0.8, 0.2, 3.3, 0.1], 25),
+    I("almondDrink", "Almond drink, unsweetened", "ml", "ml", 1, [13, 0.4, 0, 1.1, 0.3, 0.1, 0, 0.13], 25),
+    I("greekYog", "Greek yoghurt", "tablespoon", "tablespoons", 30, [133, 5.7, 4.8, 10.2, 0, 7, 4.8, 0.13]),
+    I("greekYogFree", "0% Greek-style yoghurt", "tablespoon", "tablespoons", 30, [57, 10.3, 4, 0.2, 0, 0.1, 4, 0.1]),
+    I("berries", "Berries", "handful", "handfuls", 80, [40, 0.9, 7.5, 0.3, 2.4, 0, 7, 0], 0.5),
+    I("bananaHalf", "Banana", "half banana", "half bananas", 55, [95, 1.2, 20.3, 0.3, 1.4, 0.1, 18.1, 0]),
+    I("apple", "Grated apple", "half apple", "half apples", 75, [51, 0.6, 11.6, 0.1, 1.8, 0, 11.6, 0]),
+    I("flax", "Ground flaxseed", "tablespoon", "tablespoons", 10, [534, 18.3, 1.6, 42.2, 27.3, 3.7, 1.6, 0.08]),
+    I("seeds", "Mixed seeds", "tablespoon", "tablespoons", 10, [580, 24, 9, 49, 6, 6, 1, 0.02]),
+    I("honeyTsp", "Honey", "teaspoon", "teaspoons", 7, [288, 0.4, 76.4, 0, 0, 0, 76.4, 0.03]),
+    I("mapleTsp", "Maple syrup", "teaspoon", "teaspoons", 7, [260, 0, 67, 0, 0, 0, 60, 0.02]),
   ].map((i) => [i.key, i]),
 );
 
@@ -117,6 +133,8 @@ export interface Build {
   kind?: "batch" | "bowl" | "plate";
   /** Choose one: the broth, or the wrap. */
   base?: string[];
+  /** The line under the search prompt. */
+  blurb?: string;
   /** The question for the base, when it isn't broth. */
   baseLabel?: string;
   /** Fillings named in a search ('steak wrap'): ticking one leaves the others out. */
@@ -196,6 +214,7 @@ export const BUILDS: Build[] = [
     kind: "plate",
     title: "Wrap",
     prompt: "Made a wrap?",
+    blurb: "Choose the wrap, tick the filling and sauces.",
     name: "Wrap",
     piece: "wrap",
     pieces: "wraps",
@@ -206,6 +225,24 @@ export const BUILDS: Build[] = [
     sizes: [{ label: "Wrap", hint: "", g: 1 }],
     size: 0,
     usual: [["tortilla", 1], ["steakStrips", 1], ["pepperOnion", 1], ["lettuce", 1], ["gratedCheese", 0], ["mayo", 0], ["chicken", 0], ["halloumi", 0], ["falafel", 0], ["tomato", 0], ["guac", 0], ["sourCream", 0], ["salsa", 0], ["lightMayo", 0], ["peppercorn", 0], ["hotSauce", 0]],
+  },
+  {
+    key: "overnight-oats",
+    kind: "plate",
+    title: "Overnight oats",
+    prompt: "Made overnight oats?",
+    blurb: "Tick the oats, milk, yoghurt and toppings for one pot.",
+    name: "Overnight oats",
+    piece: "pot",
+    pieces: "pots",
+    match: /\b(overnight oats?|bircher|proats)\b/,
+    sizes: [{ label: "Pot", hint: "", g: 1 }],
+    size: 0,
+    usual: [
+      ["oatsPot", 1], ["milkSemi", 150], ["greekYog", 2], ["chia", 1], ["berries", 1], ["honeyTsp", 1],
+      ["milkWhole", 0], ["milkSkimmed", 0], ["oatDrink", 0], ["almondDrink", 0], ["greekYogFree", 0], ["whey", 0], ["peanut", 0],
+      ["bananaHalf", 0], ["apple", 0], ["raisins", 0], ["nuts", 0], ["flax", 0], ["seeds", 0], ["coconut", 0], ["cocoa", 0], ["choc", 0], ["mapleTsp", 0],
+    ],
   },
   {
     key: "broth",
