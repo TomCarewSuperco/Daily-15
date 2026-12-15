@@ -6,7 +6,7 @@ Copy for App Store Connect, checked against Apple's character limits. Bracketed 
 
 | Field | Value | Limit |
 |---|---|---|
-| Name | DAILY 15 | 8 of 30 |
+| Name | Quarter (fallback if taken: Quarter: 15-minute fitness) | 7 of 30 |
 | Subtitle | Workouts, food, steps, weight | 29 of 30 |
 | Primary category | Health & Fitness | |
 | Secondary category | Food & Drink | |
@@ -31,10 +31,10 @@ Support URL: `https://[your Vercel domain]/support`
 Marketing URL: optional
 Privacy policy URL: `https://[your Vercel domain]/privacy`
 
-Description (2164 of 4,000):
+Description (2163 of 4,000):
 
 ```
-DAILY 15 is a simple daily fitness, nutrition and accountability app. It brings exercise, food, steps and weight together in one place, so you can see what you're doing, whether it's working and what to do next.
+Quarter is a simple daily fitness, nutrition and accountability app. It brings exercise, food, steps and weight together in one place, so you can see what you're doing, whether it's working and what to do next.
 
 SHOW UP EVERY DAY
 A 15-minute daily routine you can do anywhere: brisk walk, squats, push-ups, glute bridges, plank, knee raises and stretching. Guided step by step with animated demonstrations, timers and a rep counter. Adjust the reps, swap any exercise, or choose light or recovery mode on busy or sore days.
@@ -57,7 +57,7 @@ Streaks reward showing up, and planned rest days pause your streak rather than b
 YOUR DATA, YOUR CHOICE
 Sync across devices with your account. Export everything or delete your account at any time. No adverts, no tracking and no selling your data.
 
-DAILY 15 provides general fitness information, not medical advice. Calorie and nutrition figures are estimates. Speak to a GP before starting a new exercise or diet plan if you have a health condition.
+Quarter provides general fitness information, not medical advice. Calorie and nutrition figures are estimates. Speak to a GP before starting a new exercise or diet plan if you have a health condition.
 ```
 
 ## Screenshots
@@ -94,7 +94,7 @@ Not collected: location, contacts, browsing history, search history, purchases, 
 ## Notes for App Review
 
 ```
-DAILY 15 is a daily fitness, food and weight tracker. An account is required so data can sync across devices.
+Quarter is a daily fitness, food and weight tracker. An account is required so data can sync across devices.
 
 Demo account
 Email: [review account email]
