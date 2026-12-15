@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import { fileURLToPath, URL } from "node:url";
 import { execSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 
 // Label scanning reads text on the device. Its engine and English data are served from the app
 // itself (public/ocr, copied from node_modules, not committed) so no photo or request leaves it.
@@ -26,6 +26,19 @@ function ocrAssets() {
   };
 }
 
+// The home-screen icon goes in the page itself. iOS fetches a linked icon separately, without the
+// browser's sign-in, so a protected host (Vercel Deployment Protection) hands it a login page and
+// the phone shows a grey letter. A 4 KB inline copy can't be blocked. The file stays for other uses.
+function inlineTouchIcon() {
+  return {
+    name: "inline-touch-icon",
+    transformIndexHtml(html: string) {
+      const png = readFileSync("public/apple-touch-icon.png").toString("base64");
+      return html.replace('href="./apple-touch-icon.png"', `href="data:image/png;base64,${png}"`);
+    },
+  };
+}
+
 // Commit and date shown in Profile, so it's clear which version is running.
 function commit(): string {
   if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7);
@@ -40,7 +53,7 @@ function commit(): string {
 export default defineConfig({
   base: "./",
   server: { host: "127.0.0.1", port: 8081 },
-  plugins: [react(), ocrAssets()],
+  plugins: [react(), ocrAssets(), inlineTouchIcon()],
   define: {
     __APP_BUILD__: JSON.stringify(`${process.env.npm_package_version ?? "0"} · ${commit()} · ${new Date().toISOString().slice(0, 10)}`),
   },
