@@ -279,3 +279,12 @@ test("'pate' starts with one Pâté row, then asks which kind and what it's on",
   for (const n of ["Chicken liver pâté", "Veal tongue, cooked", "Ham hock terrine", "Liver pâté"]) assert.equal(companionFor(n)?.key, "pate", n);
   assert.equal(companionFor("Pâté with toast and pickles"), null);
 });
+
+test("everyday fruit is found fresh first, including easy peelers and a misspelt tangerine", async () => {
+  const { FOOD_DB } = await import("../../src/app/foods");
+  const { searchFoods } = await import("../../src/app/cofid");
+  const top = (q: string) => searchFoods(FOOD_DB, q, 3)[0]?.name;
+  for (const [q, want] of [["tangerine", "Tangerine"], ["tangarine", "Tangerine"], ["satsuma", "Satsuma"], ["clementine", "Clementine (easy peeler)"], ["easy peeler", "Clementine (easy peeler)"], ["pear", "Pear"], ["plum", "Plum"], ["cherries", "Cherries"], ["raspberries", "Raspberries"], ["mango", "Mango"], ["persimmon", "Sharon fruit (persimmon)"], ["dried mango", "Dried mango"]])
+    assert.equal(top(q), want, q);
+  assert.equal(FOOD_DB.find((f) => f.name === "Satsuma")!.fiveADay, "fv");
+});
