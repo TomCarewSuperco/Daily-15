@@ -81,6 +81,26 @@ export const INGREDIENTS: Record<string, Ingredient> = Object.fromEntries(
     I("chutney", "Chutney or pickle", "tablespoon", "tablespoons", 15, [160, 0.5, 38, 0.3, 1.5, 0, 35, 1.4]),
     I("butterKnob", "Butter", "knob", "knobs", 10, [744, 0.6, 0.6, 82.2, 0, 52.1, 0.6, 1.82]),
     I("celery", "Celery", "stick", "sticks", 40, [8, 0.5, 0.9, 0.2, 1.1, 0, 0.9, 0.15]),
+    // Wraps. Tortillas are CoFID 2021 (11-925) or typical labels; steak is CoFID grilled rump; the rest
+    // CoFID or close to it, except the sauces, which are typical labels.
+    I("tortilla", "Tortilla wrap", "wrap", "wraps", 62, [285, 7.8, 48.6, 6.8, 2.8, 2.5, 2.5, 1.18]),
+    I("tortillaLarge", "Large tortilla wrap", "wrap", "wraps", 80, [285, 7.8, 48.6, 6.8, 2.8, 2.5, 2.5, 1.18]),
+    I("tortillaWholemeal", "Wholemeal wrap", "wrap", "wraps", 62, [270, 9, 43, 6, 6, 2.3, 2.5, 1.05]),
+    I("tortillaLight", "Low-calorie wrap", "wrap", "wraps", 40, [250, 9, 40, 4, 8, 1, 2, 1.1]),
+    I("steakStrips", "Sliced steak", "palm-size portion (about 100 g cooked)", "palm-size portions (about 100 g cooked)", 100, [203, 29.5, 0, 9.4, 0, 4, 0, 0.13], 0.5),
+    I("halloumi", "Halloumi", "slice", "slices", 25, [316, 21.3, 1.6, 24.7, 0, 17, 1.6, 2.7]),
+    I("falafel", "Falafel", "falafel", "falafels", 17, [258, 7.6, 22.8, 15.2, 5.5, 1.6, 1.6, 0.73]),
+    I("pepperOnion", "Fried peppers and onions", "handful", "handfuls", 50, [70, 1, 7, 4, 1.8, 0.5, 5, 0.01], 0.5),
+    I("lettuce", "Lettuce or salad leaves", "handful", "handfuls", 20, [15, 1, 1.7, 0.3, 1.2, 0, 1.5, 0.01], 0.5),
+    I("tomato", "Tomato", "slice", "slices", 15, [18, 0.7, 3.1, 0.3, 1, 0.1, 3.1, 0.02]),
+    I("gratedCheese", "Grated cheese", "handful", "handfuls", 20, [416, 25.4, 0.1, 34.9, 0, 21.7, 0.1, 1.81], 0.5),
+    I("guac", "Avocado or guacamole", "tablespoon", "tablespoons", 20, [170, 1.6, 3, 16, 3.5, 3.5, 1, 0.4]),
+    I("sourCream", "Soured cream", "tablespoon", "tablespoons", 15, [205, 2.9, 3.8, 19.9, 0, 12.4, 3.8, 0.1]),
+    I("salsa", "Salsa", "tablespoon", "tablespoons", 15, [40, 1.3, 7, 0.3, 1.5, 0, 5, 1]),
+    I("mayo", "Mayonnaise", "tablespoon", "tablespoons", 15, [691, 1.1, 1.7, 75.6, 0, 6, 1.3, 1.1]),
+    I("lightMayo", "Light mayonnaise", "tablespoon", "tablespoons", 15, [288, 1, 8, 28, 0, 2.5, 5, 1.4]),
+    I("peppercorn", "Peppercorn sauce", "tablespoon", "tablespoons", 20, [120, 2, 6, 9.5, 0.3, 6, 2, 1]),
+    I("hotSauce", "Hot sauce", "teaspoon", "teaspoons", 5, [100, 2, 20, 1, 1, 0.1, 15, 5]),
   ].map((i) => [i.key, i]),
 );
 
@@ -95,8 +115,12 @@ export interface Build {
   title: string;
   /** A batch cut into pieces, or one bowl measured by how much broth. */
   kind?: "batch" | "bowl" | "plate";
-  /** Choose one: the broth. */
+  /** Choose one: the broth, or the wrap. */
   base?: string[];
+  /** The question for the base, when it isn't broth. */
+  baseLabel?: string;
+  /** Fillings named in a search ('steak wrap'): ticking one leaves the others out. */
+  named?: Record<string, string>;
   prompt?: string;
   /** Saved as this name in My foods. */
   name: string;
@@ -166,6 +190,22 @@ export const BUILDS: Build[] = [
     sizes: [{ label: "Plate", hint: "", g: 1 }],
     size: 0,
     usual: [["cheddar", 1], ["brie", 1], ["creamCrackers", 3], ["grapes", 1], ["chutney", 1], ["blue", 0], ["goats", 0], ["oatcakes", 0], ["waterBiscuits", 0], ["crispbread", 0], ["baguette", 0], ["butterKnob", 0], ["celery", 0], ["nuts", 0]],
+  },
+  {
+    key: "wrap",
+    kind: "plate",
+    title: "Wrap",
+    prompt: "Made a wrap?",
+    name: "Wrap",
+    piece: "wrap",
+    pieces: "wraps",
+    match: /\bwraps?\b/,
+    base: ["tortilla", "tortillaLarge", "tortillaWholemeal", "tortillaLight"],
+    baseLabel: "Which wrap?",
+    named: { steak: "steakStrips", chicken: "chicken", halloumi: "halloumi", falafel: "falafel" },
+    sizes: [{ label: "Wrap", hint: "", g: 1 }],
+    size: 0,
+    usual: [["tortilla", 1], ["steakStrips", 1], ["pepperOnion", 1], ["lettuce", 1], ["gratedCheese", 0], ["mayo", 0], ["chicken", 0], ["halloumi", 0], ["falafel", 0], ["tomato", 0], ["guac", 0], ["sourCream", 0], ["salsa", 0], ["lightMayo", 0], ["peppercorn", 0], ["hotSauce", 0]],
   },
   {
     key: "broth",
@@ -260,8 +300,22 @@ export interface Remembered {
   leftSome?: boolean;
 }
 
-/** Last time's ingredients and size for this build, or the usual recipe. */
-export function startingPoint(build: Build): Remembered {
+/**
+ * Where to start: last time's ingredients and size, or the usual recipe. A search that names a filling
+ * ('chicken wrap') starts with that filling instead of last time's.
+ */
+export function startingPoint(build: Build, query = ""): Remembered & { name?: string } {
+  const start = remembered(build);
+  const word = Object.keys(build.named ?? {}).find((w) => new RegExp(`\\b${w}\\b`, "i").test(query));
+  if (!word) return start;
+  const fillings = Object.values(build.named!);
+  const key = build.named![word];
+  const amounts = Object.fromEntries(Object.entries(start.amounts).filter(([k]) => !fillings.includes(k)));
+  const usual = build.usual.find(([k]) => k === key)?.[1] || 2;
+  return { ...start, amounts: { ...amounts, [key]: usual }, name: `${word[0].toUpperCase()}${word.slice(1)} ${build.title.toLowerCase()}` };
+}
+
+function remembered(build: Build): Remembered {
   try {
     const raw = localStorage.getItem(KEY + build.key);
     if (raw) {

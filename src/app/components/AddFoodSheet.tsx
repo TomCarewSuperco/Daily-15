@@ -88,7 +88,7 @@ function portionOf(p: Pending): { amount: number; label: string } {
 }
 
 function unitHint(f: FoodItem | CustomFood): string {
-  const first = f.units[0];
+  const first = f.units[("defaultUnit" in f && f.defaultUnit) || 0];
   if (f.unit === "serving") return `${Math.round(f.kcal)} kcal per serving`;
   if (!first) return `${Math.round(f.kcal)} kcal per ${f.per} ${f.unit}`;
   return `${Math.round((f.kcal * first.g) / f.per)} kcal per ${first.name} (${first.g} ${f.unit})`;
@@ -106,6 +106,7 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
   const { state, update } = useDaily15();
   const [mode, setMode] = useState<Mode>("search");
   const [recipeStart, setRecipeStart] = useState<string | undefined>();
+  const [recipeQuery, setRecipeQuery] = useState("");
   const [meal, setMeal] = useState<Meal>(defaultMeal());
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
@@ -277,6 +278,23 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
                       aria-label="Search foods"
                     />
                   </div>
+                  {/* A build the search names ("steak wrap", "protein balls") comes first: it is what was asked for. */}
+                  {homemade && (
+                    <button
+                      onClick={() => {
+                        setRecipeStart(homemade.key);
+                        setRecipeQuery(q);
+                        setMode("recipe");
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl border border-note bg-note/25 p-3 text-left text-sm"
+                    >
+                      <ChefHat className="h-5 w-5 shrink-0 text-primary" />
+                      <span>
+                        <span className="font-medium">{homemade.prompt ?? `Made ${homemade.title.toLowerCase()} yourself?`}</span>
+                        <span className="block text-xs text-muted-foreground">{homemade.kind === "bowl" ? "Choose the broth, tick what went in and say how much." : homemade.key === "wrap" ? "Choose the wrap, tick the filling and sauces." : homemade.kind === "plate" ? "Tick the cheeses, crackers and extras, and count what you had." : `Tick what went in and choose the ${homemade.piece} size.`}</span>
+                      </span>
+                    </button>
+                  )}
                   {myFoods.length > 0 && (
                     <ResultGroup title="My foods">
                       {myFoods.map((f) => (
@@ -322,21 +340,6 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
                       {dbRows.map((r) => <ResultRow key={r.title ?? r.food.name} name={r.title ?? r.food.name} detail={r.detail ?? unitHint(r.food)} onClick={() => pickDb(r.food)} />)}
                     </ResultGroup>
                   )}
-                  {homemade && (
-                    <button
-                      onClick={() => {
-                        setRecipeStart(homemade.key);
-                        setMode("recipe");
-                      }}
-                      className="flex w-full items-center gap-3 rounded-xl border border-note bg-note/25 p-3 text-left text-sm"
-                    >
-                      <ChefHat className="h-5 w-5 shrink-0 text-primary" />
-                      <span>
-                        <span className="font-medium">{homemade.prompt ?? `Made ${homemade.title.toLowerCase()} yourself?`}</span>
-                        <span className="block text-xs text-muted-foreground">{homemade.kind === "bowl" ? "Choose the broth, tick what went in and say how much." : homemade.kind === "plate" ? "Tick the cheeses, crackers and extras, and count what you had." : `Tick what went in and choose the ${homemade.piece} size.`}</span>
-                      </span>
-                    </button>
-                  )}
                   {q.length >= 3 && MEALS_OUT.some((m) => matchesAll(m.name, q)) && (
                     <button onClick={() => setMode("out")} className="flex w-full items-center gap-3 rounded-xl border border-note bg-note/25 p-3 text-left text-sm">
                       <UtensilsCrossed className="h-5 w-5 shrink-0 text-primary" />
@@ -362,7 +365,7 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
               {mode === "out" && <EatingOutStep onAdd={add} />}
               {mode === "barcode" && <BarcodeStep onFound={setPending} />}
               {mode === "manual" && <ManualStep onNext={setPending} />}
-              {mode === "recipe" && <RecipeStep initial={recipeStart} onSaved={() => setMode("search")} onLog={setPending} />}
+              {mode === "recipe" && <RecipeStep initial={recipeStart} query={recipeQuery} onSaved={() => setMode("search")} onLog={setPending} />}
             </>
           )}
         </div>
@@ -1096,7 +1099,7 @@ function ManualStep({ onNext }: { onNext: (p: Pending) => void }) {
 }
 
 /** Recipe tab: a homemade build (protein balls, flapjack) or a free recipe. */
-function RecipeStep({ initial, onSaved, onLog }: { initial?: string; onSaved: () => void; onLog: (p: Pending) => void }) {
+function RecipeStep({ initial, query, onSaved, onLog }: { initial?: string; query?: string; onSaved: () => void; onLog: (p: Pending) => void }) {
   const [kind, setKind] = useState<string>(initial ?? "own");
   const build = BUILDS.find((b) => b.key === kind);
   return (
@@ -1104,7 +1107,7 @@ function RecipeStep({ initial, onSaved, onLog }: { initial?: string; onSaved: ()
       <Field label="Start from">
         <Choice value={kind} onChange={setKind} options={[...BUILDS.map((b) => ({ value: b.key, label: b.title })), { value: "own", label: "Own recipe" }]} />
       </Field>
-      {build ? <BuildStep key={build.key} build={build} onLog={onLog} /> : <OwnRecipe onSaved={onSaved} />}
+      {build ? <BuildStep key={build.key} build={build} query={build.key === initial ? query : ""} onLog={onLog} /> : <OwnRecipe onSaved={onSaved} />}
     </div>
   );
 }
@@ -1120,12 +1123,12 @@ function Stepper({ value, step, onChange, label }: { value: number; step: number
 }
 
 /** Tick what went in, count spoons and scoops, choose a size. Saved to My foods per ball or piece. */
-function BuildStep({ build, onLog }: { build: Build; onLog: (p: Pending) => void }) {
+function BuildStep({ build, query: searched = "", onLog }: { build: Build; query?: string; onLog: (p: Pending) => void }) {
   const { state, update } = useDaily15();
-  const start = useMemo(() => startingPoint(build), [build]);
+  const start = useMemo(() => startingPoint(build, searched), [build, searched]);
   const [amounts, setAmounts] = useState<Amounts>(start.amounts);
   const [size, setSize] = useState(start.size);
-  const [name, setName] = useState(build.name);
+  const [name, setName] = useState(start.name ?? build.name);
   const [query, setQuery] = useState("");
   const [extras, setExtras] = useState<{ food: FoodItem; qty: number; unit: string; g: number }[]>([]);
   const bowl = build.kind === "bowl";
@@ -1158,14 +1161,14 @@ function BuildStep({ build, onLog }: { build: Build; onLog: (p: Pending) => void
 
   return (
     <div className="space-y-4">
-      {bowl && (
-        <Field label="Which broth?">
+      {baseKeys.length > 0 && (
+        <Field label={build.baseLabel ?? "Which broth?"}>
           <Choice value={chosenBase} onChange={(k) => setAmounts((a) => ({ ...a, ...Object.fromEntries(baseKeys.map((b) => [b, b === k ? 1 : 0])) }))} options={baseKeys.map((k) => ({ value: k, label: INGREDIENTS[k].label }))} />
         </Field>
       )}
       <Field
         label={bowl ? "What else went in?" : plate ? "What did you have?" : "What went in?"}
-        hint={bowl ? "Tap to tick or untick. Count what went in this bowl." : plate ? "Tap to tick or untick. Count what you ate, not what was on the board." : "Tap to tick or untick. Count spoons, scoops and handfuls for the whole batch."}
+        hint={bowl ? "Tap to tick or untick. Count what went in this bowl." : plate ? (build.key === "wrap" ? "Tap to tick or untick. Count what went in this wrap." : "Tap to tick or untick. Count what you ate, not what was on the board.") : "Tap to tick or untick. Count spoons, scoops and handfuls for the whole batch."}
       >
         <ul className="divide-y rounded-xl border">
           {offered.map((k) => {

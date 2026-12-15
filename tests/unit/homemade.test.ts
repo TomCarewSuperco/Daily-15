@@ -72,3 +72,18 @@ test("cheese board: found by its usual names, logged as one plate", () => {
   assert.ok(kcal > 350 && kcal < 450, `${kcal}`);
   for (const [k] of b.usual) assert.ok(INGREDIENTS[k], k);
 });
+
+test("a steak wrap starts with steak, a chicken wrap with chicken, and adds up", async () => {
+  const { startingPoint } = await import("../../src/app/homemade");
+  const wrap = buildFor("Steak wrap")!;
+  assert.equal(wrap.key, "wrap");
+  const steak = startingPoint(wrap, "Steak wrap");
+  assert.equal(steak.name, "Steak wrap");
+  assert.ok(steak.amounts.steakStrips > 0 && steak.amounts.tortilla === 1);
+  const chicken = startingPoint(wrap, "chicken wrap");
+  assert.ok(chicken.amounts.chicken > 0 && !chicken.amounts.steakStrips, JSON.stringify(chicken.amounts));
+  // Tortilla, 100 g steak, peppers and onions, lettuce: about 450 kcal and 37 g protein.
+  const { grams, per100 } = batchOf(partsOf(steak.amounts));
+  const kcal = (per100.kcal * grams) / 100;
+  assert.ok(kcal > 400 && kcal < 500, String(kcal));
+});
