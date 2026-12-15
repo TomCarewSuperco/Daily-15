@@ -248,6 +248,29 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    key: "steak", title: "Steak", question: "Which cut?", usual: 0,
+    options: [
+      ["Rump", "Rump steak, grilled"],
+      ["Sirloin", "Sirloin steak, grilled"],
+      ["Fillet", "Fillet steak, grilled"],
+      ["Ribeye", "Ribeye steak, grilled"],
+      ["T-bone", "T-bone steak, grilled"],
+      ["Flat iron", "Flat iron steak, grilled"],
+      ["Bavette or flank", "Bavette steak, grilled"],
+      ["Minute steak", "Minute steak, fried"],
+    ],
+  },
+  {
+    key: "steak-trimmed", title: "Steak, fat trimmed", question: "Which cut?", usual: 0,
+    options: [
+      ["Rump", "Rump steak, grilled, fat trimmed"],
+      ["Sirloin", "Sirloin steak, grilled, fat trimmed"],
+      ["Fillet", "Fillet steak, grilled, fat trimmed"],
+      ["Ribeye", "Ribeye steak, grilled, fat trimmed"],
+      ["T-bone", "T-bone steak, grilled, fat trimmed"],
+    ],
+  },
+  {
     key: "pate", title: "Pâté", question: KIND, usual: 0,
     options: [
       ["Chicken liver", "Chicken liver pâté"],
@@ -386,6 +409,12 @@ const ALIASES: [RegExp, string][] = [
   [/^Pate, meat, reduced fat$/, "Pâté, reduced fat"],
   [/^Pate, tuna$/, "Tuna pâté"],
   [/^Tongue, ox, meat only, stewed$/, "Ox tongue, sliced"],
+  [/^Beef, rump steak, grilled, lean and fat$/, "Rump steak, grilled"],
+  [/^Beef, rump steak, grilled, lean( only)?$/, "Rump steak, grilled, fat trimmed"],
+  [/^Beef, sirloin steak, grilled, lean and fat$/, "Sirloin steak, grilled"],
+  [/^Beef, sirloin steak, grilled, lean( only)?$/, "Sirloin steak, grilled, fat trimmed"],
+  [/^Beef, fillet steak, grilled, lean and fat$/, "Fillet steak, grilled"],
+  [/^Beef, fillet steak, grilled, lean( only)?$/, "Fillet steak, grilled, fat trimmed"],
   [/^Pizza, cheese and tomato, retail$/, "Pizza, margherita"],
   [/^Pizza, ham and pineapple, retail$/, "Pizza, ham and pineapple"],
   [/^Pizza, meat topped/, "Pizza, meat feast"],
@@ -481,9 +510,9 @@ export function collapse(results: FoodItem[], query: string, history: readonly {
   const rows: Row[] = [];
   for (const f of results) {
     let g = groupOf(f.name);
-    // 'Skin removed' groups fold into the main row ('Salmon'); the skin choice is on the portion screen.
-    if (g?.key.endsWith("-no-skin")) {
-      const base = GROUPS.find((x) => x.key === g!.key.replace(/-no-skin$/, ""));
+    // 'Skin removed' and 'fat trimmed' groups fold into the main row ('Salmon', 'Steak'); that choice is on the portion screen.
+    if (g?.key.endsWith("-no-skin") || g?.key.endsWith("-trimmed")) {
+      const base = GROUPS.find((x) => x.key === g!.key.replace(/-(no-skin|trimmed)$/, ""));
       if (base && matchesAll(base.title, query)) g = base;
     }
     // A search naming a fat % ('0% yoghurt') is after one particular version, so it isn't folded into one row.

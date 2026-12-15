@@ -228,3 +228,21 @@ test("pizza offers kinds and sizes, and search shows one row", async () => {
   const pep = collapse(searchFoods(FOOD_DB, "pepperoni pizza", 10), "pepperoni pizza", []);
   assert.equal(pep[0].food.name, "Pizza, pepperoni");
 });
+
+test("steak asks which cut, keeps the fat choice and search shows one row", async () => {
+  const { searchFoods, fatOptions } = await import("../../src/app/cofid");
+  const v = variantsFor("Rump steak, grilled")!;
+  assert.deepEqual(v.options.map((o) => o.label).slice(0, 5), ["Rump", "Sirloin", "Fillet", "Ribeye", "T-bone"]);
+  assert.equal(v.options.length, 8);
+  // With the fat cut off, the cuts offered are the trimmed ones.
+  const t = variantsFor("Ribeye steak, grilled, fat trimmed")!;
+  assert.ok(t.options.every((o) => o.food.name.endsWith("fat trimmed")));
+  assert.equal(fatOptions("Ribeye steak, grilled", FOOD_DB)!.length, 2);
+  assert.equal(fatOptions("Flat iron steak, grilled", FOOD_DB), null);
+  assert.equal(variantsFor("Beef, sirloin steak, grilled, lean and fat")!.options[0].food.name, "Rump steak, grilled");
+  const rows = collapse(searchFoods(FOOD_DB, "steak", 30), "steak", []).map((r) => r.title ?? r.food.name);
+  assert.equal(rows[0], "Steak");
+  assert.equal(rows.filter((r) => /^(Rump|Sirloin|Ribeye) steak/.test(r)).length, 0, rows.join(" | "));
+  const rib = collapse(searchFoods(FOOD_DB, "ribeye", 10), "ribeye", []);
+  assert.equal(rib[0].food.name, "Ribeye steak, grilled");
+});
