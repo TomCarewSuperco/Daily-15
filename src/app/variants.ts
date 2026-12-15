@@ -257,7 +257,7 @@ const GROUPS: Group[] = [
       ["T-bone", "T-bone steak, grilled"],
       ["Flat iron", "Flat iron steak, grilled"],
       ["Bavette or flank", "Bavette steak, grilled"],
-      ["Minute steak", "Minute steak, fried"],
+      ["Minute steak", "Minute steak, grilled"],
     ],
   },
   {
@@ -409,6 +409,7 @@ const ALIASES: [RegExp, string][] = [
   [/^Pate, meat, reduced fat$/, "Pâté, reduced fat"],
   [/^Pate, tuna$/, "Tuna pâté"],
   [/^Tongue, ox, meat only, stewed$/, "Ox tongue, sliced"],
+  [/^Minute steak, fried$/, "Minute steak, grilled"],
   [/^Beef, rump steak, grilled, lean and fat$/, "Rump steak, grilled"],
   [/^Beef, rump steak, grilled, lean( only)?$/, "Rump steak, grilled, fat trimmed"],
   [/^Beef, sirloin steak, grilled, lean and fat$/, "Sirloin steak, grilled"],
@@ -565,7 +566,8 @@ export function switchTo<P extends Portion>(p: P, f: FoodItem): P {
     unitIdx = same >= 0 ? same : f.units.length ? best : -1;
     qty = same >= 0 ? p.qty : unitIdx >= 0 ? halves(f.units[unitIdx].g) : Math.round(amount);
   }
-  return { ...p, name: f.name, base: f, per: f.per, baseUnit: f.unit, units: f.units, unitIdx, qty, caffeine: f.caffeine, estimated: true };
+  // A cooking choice belongs to the old food; the cooking picker puts the remembered one back.
+  return { ...p, name: f.name, base: f, per: f.per, baseUnit: f.unit, units: f.units, unitIdx, qty, caffeine: f.caffeine, raw: f.raw, veg: undefined, estimated: true };
 }
 
 /*

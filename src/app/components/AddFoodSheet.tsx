@@ -19,7 +19,7 @@ import { cameraAvailable, lookupBarcode, scanWithCamera, searchProducts, type Of
 import { Choice, Field, NumField } from "./Field";
 import { Estimate } from "./Section";
 import { unitsFromOff } from "../offUnits";
-import { cooked, lastVegCook, rememberVegCook, VEG_COOK, vegCookingFor, type VegCook } from "../vegCooking";
+import { cooked, cookedName, cookTable, lastVegCook, rememberVegCook, vegCookingFor, type VegCook } from "../vegCooking";
 import { COCKTAIL_SPIRIT, shotOptions, MEASURES, MIXER_AMOUNTS, MIXERS, parseSpirit, rememberedSpirit, rememberSpirit, spiritDrink, spiritName, SPIRITS, withShots, type SpiritChoice } from "../drinks";
 import { batchOf, bowlParts, BUILDS, buildFor, INGREDIENTS, partsOf, piecesFrom, remember, startingPoint, toCustomFood, type Amounts, type Build, type Part } from "../homemade";
 import { amountsFor, companionFor, companionFood, lastChoice, rememberChoice, switchOption, type CompanionChoice } from "../companions";
@@ -54,7 +54,9 @@ export interface Pending {
   style?: { level: Style; typical: Nutrients; name: string };
   /** A spirit and mixer built from the measure and mixer. */
   drink?: SpiritChoice;
-  /** A vegetable cooked with butter, oil or bacon; keeps the plain version to switch back. */
+  /** Steak: the amounts are raw weight, as on the pack or the menu. */
+  raw?: boolean;
+  /** A vegetable cooked with butter, oil or bacon, or a steak fried; keeps the plain version to switch back. */
   veg?: { how: VegCook; plain: Nutrients; name: string };
   /** A cocktail with extra shots; keeps the listed drink to switch back. */
   shots?: { extra: number; base: Nutrients; per: number; units: FoodUnit[]; abv: number; name: string };
@@ -65,8 +67,8 @@ const SERVING: FoodUnit = { name: "serving", plural: "servings", g: 1 };
 function fromItem(f: FoodItem | CustomFood, estimated: boolean): Pending {
   if (f.unit === "serving") return { name: f.name, base: f, per: f.per, baseUnit: "serving", units: [SERVING], unitIdx: 0, qty: 1, estimated };
   const hasUnits = f.units.length > 0;
-  const extra = "typical" in f ? { fiveADay: f.fiveADay, abv: f.abv, caffeine: f.caffeine } : {};
-  return { name: f.name, base: f, per: f.per, baseUnit: f.unit, units: f.units, unitIdx: hasUnits ? 0 : -1, qty: hasUnits ? 1 : "typical" in f ? f.typical : 100, estimated, ...extra };
+  const extra = "typical" in f ? { fiveADay: f.fiveADay, abv: f.abv, caffeine: f.caffeine, ...(f.raw ? { raw: true } : {}) } : {};
+  return { name: f.name, base: f, per: f.per, baseUnit: f.unit, units: f.units, unitIdx: hasUnits ? ("defaultUnit" in f && f.defaultUnit) || 0 : -1, qty: hasUnits ? 1 : "typical" in f ? f.typical : 100, estimated, ...extra };
 }
 
 function fromOff(p: OffProduct): Pending {
@@ -78,10 +80,11 @@ function fromOff(p: OffProduct): Pending {
 /** Amount in the food's base unit, and a readable portion label. */
 function portionOf(p: Pending): { amount: number; label: string } {
   const unit = p.unitIdx >= 0 ? p.units[p.unitIdx] : null;
-  if (!unit) return { amount: p.qty, label: `${p.qty} ${p.baseUnit}` };
+  const raw = p.raw ? " raw" : "";
+  if (!unit) return { amount: p.qty, label: `${p.qty} ${p.baseUnit}${raw}` };
   const amount = p.qty * unit.g;
   if (p.baseUnit === "serving") return { amount, label: formatQty(p.qty, unit) };
-  return { amount, label: `${formatQty(p.qty, unit)} (${Math.round(amount)} ${p.baseUnit})` };
+  return { amount, label: `${formatQty(p.qty, unit)} (${Math.round(amount)} ${p.baseUnit}${raw})` };
 }
 
 function unitHint(f: FoodItem | CustomFood): string {
@@ -439,9 +442,9 @@ export function PortionPicker({ pending, setPending }: { pending: Pending; setPe
     <div className="space-y-4">
       <SpiritPicker pending={pending} setPending={setPending} />
       <ShotsPicker pending={pending} setPending={setPending} />
-      <VegPicker pending={pending} setPending={setPending} />
       <VariantPicker pending={pending} setPending={setPending} />
       <FatPicker pending={pending} setPending={setPending} />
+      <VegPicker pending={pending} setPending={setPending} />
       <StylePicker pending={pending} setPending={setPending} />
       {(pending.units.length > 1 || pending.baseUnit !== "serving") && (
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Measure">
@@ -490,7 +493,7 @@ export function PortionPicker({ pending, setPending }: { pending: Pending; setPe
               onClick={() => chooseUnit(-1)}
               className={`rounded-full border px-3 py-1.5 text-sm ${pending.unitIdx === -1 ? "border-foreground bg-foreground text-background" : "bg-card"}`}
             >
-              {pending.baseUnit === "ml" ? "millilitres" : "grams"}
+              {pending.baseUnit === "ml" ? "millilitres" : pending.raw ? "grams raw" : "grams"}
             </button>
           )}
         </div>
@@ -606,13 +609,21 @@ function ShotsPicker({ pending, setPending }: { pending: Pending; setPending: (p
   return <Chips label={`How much ${info.spirits ? "spirit" : info.spirit.toLowerCase()}?`} value={pending.shots?.extra ?? 0} options={options.map((o) => ({ value: o.extra, label: o.label, hint: o.hint }))} onChange={set} />;
 }
 
+/** Another version of the food (a different cut, the fat cut off), cooked the same way as now. */
+function switchCooked(p: Pending, f: FoodItem): Pending {
+  const next = switchTo(p, f);
+  const how = p.veg?.how;
+  if (!how || !vegCookingFor(f.name, f.fat)?.includes(how)) return next;
+  return { ...next, name: cookedName(f.name, how), base: cooked(f, f.per, how, f.name), veg: { how, plain: f, name: f.name } };
+}
+
 /** Cooked vegetables: steamed, with butter, in oil or with bacon, each at the amount it would log. */
 function VegPicker({ pending, setPending }: { pending: Pending; setPending: (p: Pending) => void }) {
   const plain = pending.veg?.plain ?? pending.base;
   const plainName = pending.veg?.name ?? pending.name;
   const options = pending.baseUnit === "g" ? vegCookingFor(plainName, plain.fat) : null;
   const apply = (how: VegCook) =>
-    setPending({ ...pending, name: `${plainName}${VEG_COOK[how].suffix}`, base: how === "plain" ? plain : cooked(plain, pending.per, how), veg: how === "plain" ? undefined : { how, plain, name: plainName } });
+    setPending({ ...pending, name: cookedName(plainName, how), base: how === "plain" ? plain : cooked(plain, pending.per, how, plainName), veg: how === "plain" ? undefined : { how, plain, name: plainName } });
   // Start on how this vegetable was cooked last time, or how it's usually served (greens with butter).
   useEffect(() => {
     if (!options || pending.veg) return;
@@ -628,7 +639,7 @@ function VegPicker({ pending, setPending }: { pending: Pending; setPending: (p: 
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="How was it cooked?">
         {options.map((how) => {
           const on = how === current;
-          const n = how === "plain" ? plain : cooked(plain, pending.per, how);
+          const n = how === "plain" ? plain : cooked(plain, pending.per, how, plainName);
           return (
             <button
               key={how}
@@ -640,8 +651,8 @@ function VegPicker({ pending, setPending }: { pending: Pending; setPending: (p: 
               }}
               className={`rounded-xl border px-2.5 py-2 text-left text-sm ${on ? "border-foreground bg-foreground text-background" : "bg-card"}`}
             >
-              <span className="block font-medium">{VEG_COOK[how].label}</span>
-              <span className={`block tabular-nums ${on ? "" : "text-muted-foreground"}`}>{Math.round((n.kcal * amount) / pending.per)} kcal · {VEG_COOK[how].hint}</span>
+              <span className="block font-medium">{cookTable(plainName)[how].label}</span>
+              <span className={`block tabular-nums ${on ? "" : "text-muted-foreground"}`}>{Math.round((n.kcal * amount) / pending.per)} kcal · {cookTable(plainName)[how].hint}</span>
             </button>
           );
         })}
@@ -690,22 +701,24 @@ function FatPicker({ pending, setPending }: { pending: Pending; setPending: (p: 
     loadCofid().then((c) => live && setCofid(c)).catch(() => {});
     return () => { live = false; };
   }, []);
-  const opts = fatOptions(pending.name, FOOD_DB, cofid);
+  // A fried steak is still the same cut: the fat choice goes by the uncooked name.
+  const name = pending.veg?.name ?? pending.name;
+  const opts = fatOptions(name, FOOD_DB, cofid);
   if (!opts) return null;
   const LABEL = { eaten: "Eaten", partly: "Partly trimmed", trimmed: "Cut off" } as const;
   return (
     <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Fat">
       <span className="text-sm">Fat</span>
       {opts.map(({ level, food }) => {
-        const on = food.name === pending.name;
-        const target = on ? pending : switchTo(pending, food);
-        const kcal = Math.round((food.kcal * amountOf(target)) / food.per);
+        const on = food.name === name;
+        const target = on ? pending : switchCooked(pending, food);
+        const kcal = Math.round((target.base.kcal * amountOf(target)) / target.per);
         return (
           <button
             key={level}
             role="radio"
             aria-checked={on}
-            onClick={() => !on && setPending(switchTo(pending, food))}
+            onClick={() => !on && setPending(switchCooked(pending, food))}
             className={`rounded-full border px-3 py-1.5 text-sm ${on ? "border-foreground bg-foreground text-background" : "bg-card"}`}
           >
             {LABEL[level]} <span className={on ? "opacity-80" : "text-muted-foreground"}>{kcal} kcal</span>
@@ -717,10 +730,15 @@ function FatPicker({ pending, setPending }: { pending: Pending; setPending: (p: 
 }
 
 function VariantPicker({ pending, setPending }: { pending: Pending; setPending: (p: Pending) => void }) {
-  const v = variantsFor(pending.name);
+  const v = variantsFor(pending.veg?.name ?? pending.name);
   if (!v) return null;
   // Parts of a mixed plate start at one of that part; other versions keep the amount.
-  const kcalOf = (o: Option, on: boolean) => Math.round((o.food.kcal * (on ? amountOf(pending) : v.mixable ? o.food.units[0]?.g ?? 100 : amountOf(switchTo(pending, o.food)))) / o.food.per);
+  const kcalOf = (o: Option, on: boolean) => {
+    if (on) return Math.round((pending.base.kcal * amountOf(pending)) / pending.per);
+    if (v.mixable) return Math.round((o.food.kcal * (o.food.units[0]?.g ?? 100)) / o.food.per);
+    const t = switchCooked(pending, o.food);
+    return Math.round((t.base.kcal * amountOf(t)) / t.per);
+  };
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium">{v.question}</p>
@@ -732,7 +750,7 @@ function VariantPicker({ pending, setPending }: { pending: Pending; setPending: 
               key={o.food.name}
               role="radio"
               aria-checked={on}
-              onClick={() => !on && setPending(v.mixable ? { ...switchTo(pending, o.food), unitIdx: 0, qty: 1 } : switchTo(pending, o.food))}
+              onClick={() => !on && setPending(v.mixable ? { ...switchTo(pending, o.food), unitIdx: 0, qty: 1 } : switchCooked(pending, o.food))}
               className={`flex items-baseline justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm ${on ? "border-foreground bg-foreground text-background" : "bg-card"}`}
             >
               <span>{o.label}</span>
@@ -808,7 +826,7 @@ function AmountStep({ pending, setPending, onAdd, onBack }: { pending: Pending; 
       <div>
         <p className="font-medium">{pending.name}{pending.estimated && <Estimate />}</p>
         <p className="text-xs text-muted-foreground">
-          {pending.baseUnit === "serving" ? `${Math.round(pending.base.kcal)} kcal per serving` : `${Math.round(pending.base.kcal)} kcal per ${pending.per} ${pending.baseUnit}`}
+          {pending.baseUnit === "serving" ? `${Math.round(pending.base.kcal)} kcal per serving` : `${Math.round(pending.base.kcal)} kcal per ${pending.per} ${pending.baseUnit}${pending.raw ? " raw" : ""}`}
         </p>
       </div>
       <PortionPicker pending={pending} setPending={setPending} />

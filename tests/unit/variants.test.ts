@@ -243,6 +243,13 @@ test("steak asks which cut, keeps the fat choice and search shows one row", asyn
   const rows = collapse(searchFoods(FOOD_DB, "steak", 30), "steak", []).map((r) => r.title ?? r.food.name);
   assert.equal(rows[0], "Steak");
   assert.equal(rows.filter((r) => /^(Rump|Sirloin|Ribeye) steak/.test(r)).length, 0, rows.join(" | "));
+  // A fried steak keeps its cut and fat choices; frying adds oil per 100 g raw.
+  const { cooked, cookedName, vegCookingFor } = await import("../../src/app/vegCooking");
+  const rump = FOOD_DB.find((f) => f.name === "Rump steak, grilled")!;
+  assert.deepEqual(vegCookingFor(rump.name, rump.fat), ["plain", "oil", "butter"]);
+  assert.equal(cookedName(rump.name, "butter"), "Rump steak, fried in butter");
+  assert.ok(cooked(rump, 100, "oil", rump.name).fat > rump.fat);
+  assert.equal(vegCookingFor("Lamb leg steak, grilled", 13), null);
   const rib = collapse(searchFoods(FOOD_DB, "ribeye", 10), "ribeye", []);
   assert.equal(rib[0].food.name, "Ribeye steak, grilled");
 });

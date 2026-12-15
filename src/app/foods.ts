@@ -31,21 +31,23 @@ export interface FoodItem extends Nutrients {
   caffeine?: number;
   /** CoFID food code when the values come from CoFID 2021; absent for the app's own estimates. */
   cofid?: string;
+  /** Values and measures are per raw weight, as sold or on the menu (steak). */
+  raw?: boolean;
+  /** The measure to start on, when it isn't the first (sizes listed small to large). */
+  defaultUnit?: number;
 }
 
 const u = (name: string, g: number, plural = pluralOf(name)): FoodUnit => ({ name, plural, g });
 const uh = (name: string, g: number, hint: string, plural = pluralOf(name)): FoodUnit => ({ name, plural, g, hint });
 
 /*
- * Meat by the piece as it's sold, in cooked weight of the part you eat (bone out). Steaks are sold by
- * raw weight, so the size says it: an 8 oz (227 g) raw sirloin grills to about 170 g. Chops as thin-cut,
- * standard and thick-cut. Typical UK supermarket and butcher sizes: estimates.
+ * Meat by the piece as it's sold, in cooked weight of the part you eat (bone out), except steak, which
+ * is logged by raw weight as on the pack or the menu (an 8 oz sirloin). Chops as thin-cut, standard and
+ * thick-cut. Typical UK supermarket and butcher sizes: estimates.
  */
-const STEAK = (small: number, mid: number, large: number, oz: [number, number, number]): FoodUnit[] => [
-  uh("steak", mid, `${oz[1]} oz raw`),
-  uh("small steak", small, `${oz[0]} oz raw`),
-  uh("large steak", large, `${oz[2]} oz raw`),
-];
+const oz = (n: number): FoodUnit => u(`${n} oz`, Math.round(n * 28.35), `${n} oz`);
+/** Steak by raw weight as sold or on the menu, small to large. The values are scaled to raw weight below. */
+const STEAK = (...sizes: number[]): FoodUnit[] => sizes.map(oz);
 const PORK_CHOP: FoodUnit[] = [u("chop", 120), u("thin-cut chop", 80), u("thick-cut chop", 185)];
 const LAMB_CHOP: FoodUnit[] = [u("chop", 70), u("small chop", 50), u("large chop", 95), u("cutlet", 35)];
 const ROAST: FoodUnit[] = [u("slice", 30), u("portion (3 slices)", 90, "portions"), u("large portion (5 slices)", 150, "large portions")];
@@ -196,20 +198,20 @@ const BASE: FoodItem[] = [
   food("Beef burger, grilled", "g", 250, 23, 2, 17, 0, [u("burger", 90)]),
   // Steaks, chops and roasts with the fat eaten, and with it cut off (', fat trimmed'). CoFID 'lean and fat'
   // and 'lean' values. The fat choice is on the portion screen.
-  food("Sirloin steak, grilled", "g", 213, 26, 0, 12.6, 0, STEAK(130, 170, 215, [6, 8, 10])),
-  food("Sirloin steak, grilled, fat trimmed", "g", 176, 27, 0, 7.7, 0, STEAK(130, 170, 215, [6, 8, 10])),
-  food("Rump steak, grilled", "g", 203, 29, 0, 9.4, 0, STEAK(130, 170, 215, [6, 8, 10])),
-  food("Rump steak, grilled, fat trimmed", "g", 177, 31, 0, 5.9, 0, STEAK(130, 170, 215, [6, 8, 10])),
-  food("Fillet steak, grilled", "g", 200, 31, 0, 9.5, 0, STEAK(100, 130, 170, [5, 6, 8])),
-  food("Fillet steak, grilled, fat trimmed", "g", 188, 31, 0, 8, 0, STEAK(100, 130, 170, [5, 6, 8])),
-  // Cuts CoFID doesn't list, grilled: estimates from typical values for each cut. T-bone is sold with the bone in.
-  food("Ribeye steak, grilled", "g", 290, 24, 0, 21.5, 0, STEAK(170, 215, 255, [8, 10, 12])),
-  food("Ribeye steak, grilled, fat trimmed", "g", 205, 28, 0, 10, 0, STEAK(170, 215, 255, [8, 10, 12])),
-  food("T-bone steak, grilled", "g", 270, 24, 0, 19, 0, [uh("steak", 270, "16 oz raw, bone in"), uh("small steak", 200, "12 oz raw, bone in"), uh("large steak", 340, "20 oz raw, bone in")]),
-  food("T-bone steak, grilled, fat trimmed", "g", 195, 27, 0, 9.5, 0, [uh("steak", 270, "16 oz raw, bone in"), uh("small steak", 200, "12 oz raw, bone in"), uh("large steak", 340, "20 oz raw, bone in")]),
-  food("Flat iron steak, grilled", "g", 220, 26, 0, 12.8, 0, STEAK(130, 170, 215, [6, 8, 10])),
-  food("Bavette steak, grilled", "g", 195, 28, 0, 8.5, 0, STEAK(130, 170, 215, [6, 8, 10])),
-  food("Minute steak, fried", "g", 195, 29, 0, 8.5, 0, STEAK(85, 105, 130, [4, 5, 6])),
+  food("Sirloin steak, grilled", "g", 213, 26, 0, 12.6, 0, STEAK(6, 8, 10, 12, 16)),
+  food("Sirloin steak, grilled, fat trimmed", "g", 176, 27, 0, 7.7, 0, STEAK(6, 8, 10, 12, 16)),
+  food("Rump steak, grilled", "g", 203, 29, 0, 9.4, 0, STEAK(6, 8, 10, 12, 16)),
+  food("Rump steak, grilled, fat trimmed", "g", 177, 31, 0, 5.9, 0, STEAK(6, 8, 10, 12, 16)),
+  food("Fillet steak, grilled", "g", 200, 31, 0, 9.5, 0, STEAK(4, 6, 8, 10)),
+  food("Fillet steak, grilled, fat trimmed", "g", 188, 31, 0, 8, 0, STEAK(4, 6, 8, 10)),
+  // Cuts CoFID doesn't list, grilled: estimates from typical values for each cut.
+  food("Ribeye steak, grilled", "g", 290, 24, 0, 21.5, 0, STEAK(8, 10, 12, 16)),
+  food("Ribeye steak, grilled, fat trimmed", "g", 205, 28, 0, 10, 0, STEAK(8, 10, 12, 16)),
+  food("T-bone steak, grilled", "g", 270, 24, 0, 19, 0, STEAK(12, 16, 20, 24)),
+  food("T-bone steak, grilled, fat trimmed", "g", 195, 27, 0, 9.5, 0, STEAK(12, 16, 20, 24)),
+  food("Flat iron steak, grilled", "g", 220, 26, 0, 12.8, 0, STEAK(6, 8, 10, 12, 16)),
+  food("Bavette steak, grilled", "g", 195, 28, 0, 8.5, 0, STEAK(6, 8, 10, 12, 16)),
+  food("Minute steak, grilled", "g", 195, 29, 0, 8.5, 0, STEAK(4, 5, 6, 8)),
   food("Pork chop, grilled", "g", 237, 33, 0, 11.5, 0, PORK_CHOP),
   food("Pork chop, grilled, fat trimmed", "g", 194, 35, 0, 5.9, 0, PORK_CHOP),
   food("Lamb chop, grilled", "g", 305, 26, 0, 22, 0, LAMB_CHOP),
@@ -765,7 +767,7 @@ const EXTRA: Record<string, Extra> = {
   "T-bone steak, grilled, fat trimmed": [3.6, 0, 0.15],
   "Flat iron steak, grilled": [5.2, 0, 0.15],
   "Bavette steak, grilled": [3.4, 0, 0.15],
-  "Minute steak, fried": [3.2, 0, 0.15],
+  "Minute steak, grilled": [3.2, 0, 0.15],
   "Pork chop, grilled": [4.3, 0, 0.18],
   "Salmon fillet, cooked, skin on": [3.2, 0, 0.13],
   "Trout fillet, cooked": [1.4, 0, 0.23],
@@ -1220,6 +1222,25 @@ const PLATE_FOODS: FoodItem[] = PLATES.filter((p) => !baseNames.has(p.name)).map
   return { ...food(p.name, "g", Math.round(p.kcal * k), r1(p.protein * k), r1(p.carbs * k), r1(p.fat * k), r1(p.fibre * k), [u("plate", p.g)]), satFat: r1(p.satFat * k), sugars: r1(p.sugars * k), salt: Math.round(p.salt * k * 100) / 100 };
 });
 
+/*
+ * Steak is logged by raw weight, as on the pack or the menu. The values above are per 100 g cooked
+ * (CoFID grilled where it has the cut), so they're scaled by the cooked weight of the meat you eat per
+ * gram raw: about 0.75 for a grilled steak, and 0.6 for a T-bone, which is sold with the bone in.
+ */
+export const STEAK_RE = /^(Rump|Sirloin|Fillet|Ribeye|T-bone|Flat iron|Bavette|Minute) steak, grilled/;
+const DEFAULT_OZ: Record<string, number> = { Fillet: 6, "T-bone": 16, Minute: 5 };
+function rawSteak(f: FoodItem): FoodItem {
+  const cut = STEAK_RE.exec(f.name)![1];
+  const y = cut === "T-bone" ? 0.6 : 0.75;
+  const r1 = (v: number) => Math.round(v * y * 10) / 10;
+  const want = `${DEFAULT_OZ[cut] ?? 8} oz`;
+  return {
+    ...f, raw: true, defaultUnit: Math.max(0, f.units.findIndex((x) => x.name === want)), typical: f.units.find((x) => x.name === want)?.g ?? 227,
+    kcal: Math.round(f.kcal * y), protein: r1(f.protein), fat: r1(f.fat),
+    ...(f.satFat !== undefined ? { satFat: r1(f.satFat) } : {}), ...(f.salt !== undefined ? { salt: Math.round(f.salt * y * 100) / 100 } : {}),
+  };
+}
+
 export const FOOD_DB: FoodItem[] = [...BASE, ...GENERATED, ...PLATE_FOODS].map((f) => {
   const x = EXTRA[f.name];
   const caffeine = CAFFEINE[f.name] ?? f.caffeine;
@@ -1247,6 +1268,7 @@ export const FOOD_DB: FoodItem[] = [...BASE, ...GENERATED, ...PLATE_FOODS].map((
       ...(c.abv ? { abv: c.abv } : {}),
     };
   }
+  if (STEAK_RE.test(item.name)) return rawSteak(item);
   const checked = checkedUnits(item.name);
   return { ...item, units: checked ?? withSizes(item.units, item.unit) };
 });
@@ -1266,5 +1288,7 @@ export function extrasFor(food: { fiveADay?: FiveADayKind; abv?: number; caffein
 /** "2 large eggs", "½ slice", "1.5 pints". */
 export function formatQty(qty: number, unit: FoodUnit): string {
   const n = qty === 0.5 ? "½" : qty === 1.5 ? "1½" : qty === 2.5 ? "2½" : String(Math.round(qty * 100) / 100);
+  // '1 × 8 oz' for measures that are already a number.
+  if (/^\d/.test(unit.name)) return `${n} × ${unit.name}`;
   return `${n} ${qty > 1 ? unit.plural : unit.name}`;
 }

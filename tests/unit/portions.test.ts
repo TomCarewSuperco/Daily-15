@@ -104,7 +104,10 @@ test("meat: fat eaten by default, with trimmed versions on the portion screen; s
   const rows = unitLayout(chop.units);
   assert.deepEqual(rows[0].kind === "sizes" && rows[0].items.map((x) => `${x.size} ${chop.units[x.i].g}`), ["thin-cut 80", "standard 120", "thick-cut 185"]);
   const steak = FOOD_DB.find((f) => f.name === "Sirloin steak, grilled")!;
-  assert.equal(steak.units[0].hint, "8 oz raw");
+  // Steak by raw weight as on the pack or menu, starting on 8 oz; values per 100 g raw (CoFID grilled x 0.75).
+  assert.deepEqual(steak.units.map((x) => x.name), ["6 oz", "8 oz", "10 oz", "12 oz", "16 oz"]);
+  assert.equal(steak.units[steak.defaultUnit!].g, 227);
+  assert.ok(steak.raw && steak.kcal === Math.round(213 * 0.75));
   // Search shows each cut once; asking for lean shows the trimmed one.
   const found = foldFat(searchFoods(FOOD_DB, "pork chop"), "pork chop", FOOD_DB).map((f) => f.name);
   assert.ok(found.includes("Pork chop, grilled") && !found.includes("Pork chop, grilled, fat trimmed"), found.join(", "));
