@@ -74,6 +74,23 @@ export function DayDial({ size = 36, startMinute, minutes, rest, today }: { size
   );
 }
 
+/**
+ * The smile, still: the quarter at the bottom with two eyes. On Home once today's 15 is done, and
+ * on the app icon. On blue the eyes are white over a faint ring; on white they're deep blue.
+ */
+export function SmileMark({ size = 48, ground = "blue", title }: { size?: number; ground?: "blue" | "light"; title?: string }) {
+  const ring = ground === "blue" ? "rgba(255,255,255,0.35)" : "#DDE2F7";
+  const eye = ground === "blue" ? "#FFFFFF" : BRAND.deep;
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+      <circle cx="50" cy="50" r={R} fill="none" stroke={ring} strokeWidth={14} />
+      <path d={arcPath(135, 90)} fill="none" stroke={BRAND.signal} strokeWidth={14} strokeLinecap="round" />
+      <circle cx="39" cy="40" r="6" fill={eye} />
+      <circle cx="61" cy="40" r="6" fill={eye} />
+    </svg>
+  );
+}
+
 function reducedMotion() {
   try {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;

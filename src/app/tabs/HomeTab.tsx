@@ -36,7 +36,7 @@ import { buildRoutine, estimateMinutes, settingsOf } from "../routine";
 import { suggestDay } from "../dayplan";
 import { MODE_INFO, modeFor } from "../data";
 import { yesterdayBrief } from "../yesterday";
-import { DayDial, QuarterLogo } from "../components/Brand";
+import { DayDial, QuarterLogo, SmileMark } from "../components/Brand";
 import { weeklyActivity } from "../activity";
 import { milestoneFor } from "../milestones";
 
@@ -192,6 +192,8 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
       <Card className="border-transparent bg-electric text-white">
         <div className="flex items-start justify-between gap-3">
           <div>
+            {/* The earned smile stays on Home for the rest of the day. */}
+            {routine?.finished && <div className="mb-2"><SmileMark size={56} title="Today's 15 done" /></div>}
             <p className="text-xs font-semibold uppercase tracking-widest opacity-80">Today's 15</p>
             <p className="font-display mt-1.5 text-3xl">
               {routine?.finished ? (new Date().getHours() >= 17 || new Date().getHours() < 4 ? "Done. Enjoy your evening." : "Done. The rest is yours.") : restToday ? "Rest day." : routine?.completedIds.length ? "Halfway there." : "Ready when you are."}
@@ -253,7 +255,7 @@ export function HomeTab({ onNavigate }: { onNavigate: Navigate }) {
                 <span className={`text-[10px] ${selected && viewing ? "font-semibold opacity-100" : "opacity-75"}`}>{formatDay(d, { weekday: "narrow" })}</span>
                 {/* The week as it happened: each quarter sits where the minute hand was; rest days are yellow, missed days stay empty. */}
                 <span className={`rounded-full bg-white p-0.5 ${selected && viewing ? "ring-2 ring-white ring-offset-2 ring-offset-electric" : ""}`}>
-                  <DayDial size={30} rest={rest && !active} startMinute={dial(d).start} minutes={dial(d).minutes} today={d === today} />
+                  {d === today && routine?.finished ? <SmileMark size={30} ground="light" /> : <DayDial size={30} rest={rest && !active} startMinute={dial(d).start} minutes={dial(d).minutes} today={d === today} />}
                 </span>
                 <span className="text-[10px] tabular-nums opacity-80">{rest && !active ? "Rest" : dial(d).time ?? (active ? "Done" : "—")}</span>
               </button>
