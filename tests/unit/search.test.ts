@@ -288,3 +288,15 @@ test("everyday fruit is found fresh first, including easy peelers and a misspelt
     assert.equal(top(q), want, q);
   assert.equal(FOOD_DB.find((f) => f.name === "Satsuma")!.fiveADay, "fv");
 });
+
+test("curry is one row with a choice of curries, and the everyday names find them", async () => {
+  const { collapse, variantsFor } = await import("../../src/app/variants");
+  for (const q of ["curry", "curries"]) {
+    const rows = collapse(searchFoods(FOOD_DB, q, 15), q, []);
+    assert.equal(rows[0]?.title, "Curry", q);
+  }
+  assert.equal(variantsFor("Chicken korma")?.question, "Which curry?");
+  const top = (q: string) => searchFoods(FOOD_DB, q, 3)[0]?.name;
+  for (const [q, want] of [["korma", "Chicken korma"], ["tikka masala", "Chicken tikka masala"], ["dal", "Red lentil dhal"], ["jalfrezi", "Chicken jalfrezi"], ["rogan josh", "Lamb rogan josh"], ["biryani", "Chicken biryani"]])
+    assert.equal(top(q), want, q);
+});
