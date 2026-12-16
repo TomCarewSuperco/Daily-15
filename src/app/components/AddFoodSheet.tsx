@@ -238,7 +238,18 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
           <Choice columns={4} value={meal} onChange={setMeal} options={MEALS} />
 
           {pending ? (
-            <AmountStep pending={pending} setPending={setPending} onAdd={add} onBack={() => setPending(null)} />
+            <AmountStep
+              pending={pending}
+              setPending={setPending}
+              onAdd={add}
+              onBack={() => setPending(null)}
+              onBuild={(key) => {
+                setRecipeStart(key);
+                setRecipeQuery(pending.name);
+                setPending(null);
+                setMode("recipe");
+              }}
+            />
           ) : (
             <>
               <div className="grid grid-cols-5 gap-1 rounded-xl bg-muted p-1 text-[11px]">
@@ -799,8 +810,16 @@ function VariantPicker({ pending, setPending }: { pending: Pending; setPending: 
 
 type NewEntry = Omit<FoodEntry, "id" | "date" | "meal">;
 
-function AmountStep({ pending, setPending, onAdd, onBack }: { pending: Pending; setPending: (p: Pending) => void; onAdd: (e: NewEntry | NewEntry[]) => void; onBack: () => void }) {
+const BOUGHT_RE = /shop-bought|ready-made|restaurant|fast-food|stock cube|^tortilla/i;
+
+function AmountStep({ pending, setPending, onAdd, onBack, onBuild }: { pending: Pending; setPending: (p: Pending) => void; onAdd: (e: NewEntry | NewEntry[]) => void; onBack: () => void; onBuild: (key: string) => void }) {
   const { state } = useDaily15();
+  // A set food with a builder behind it ('Overnight oats, made with milk'): offer the builder. Not for
+  // a bought or branded one, a bare tortilla, or something already built and saved.
+  const build =
+    pending.branded || BOUGHT_RE.test(pending.name) || (state.customFoods ?? []).some((f) => f.name.toLowerCase() === pending.name.toLowerCase())
+      ? undefined
+      : buildFor(pending.name);
   const flags = flagsForFood(lifeStageOf(state.profile), { name: pending.name, abv: pending.abv });
   const entry = entryFromPending(pending);
   // Cereal: what went on it, logged as its own entry.
@@ -832,6 +851,15 @@ function AmountStep({ pending, setPending, onAdd, onBack }: { pending: Pending; 
           {pending.baseUnit === "serving" ? `${Math.round(pending.base.kcal)} kcal per serving` : `${Math.round(pending.base.kcal)} kcal per ${pending.per} ${pending.baseUnit}${pending.raw ? " raw" : ""}`}
         </p>
       </div>
+      {build && (
+        <button onClick={() => onBuild(build.key)} className="flex w-full items-center gap-3 rounded-xl border border-note bg-note/25 p-3 text-left text-sm">
+          <ChefHat className="h-5 w-5 shrink-0 text-primary" />
+          <span>
+            <span className="font-medium">{build.prompt ?? `Made ${build.title.toLowerCase()} yourself?`}</span>
+            <span className="block text-xs text-muted-foreground">{build.blurb ?? "Tick what went in and how much."}</span>
+          </span>
+        </button>
+      )}
       <PortionPicker pending={pending} setPending={setPending} />
       {companion && (
         <div className="space-y-2">
