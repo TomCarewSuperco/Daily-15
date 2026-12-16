@@ -15,12 +15,33 @@ export interface EatingOutSide {
   group?: string;
 }
 
+/** One of several: which curry, which rice. `name` is how it reads in the logged entry. */
+export interface EatingOutOption {
+  id: string;
+  label: string;
+  parts: Component[];
+  name?: string;
+}
+
+export interface EatingOutPick {
+  id: string;
+  question: string;
+  options: EatingOutOption[];
+  usual: number;
+}
+
 export interface EatingOutMeal {
   id: string;
   name: string;
   cuisine: string;
   parts: Component[];
   sides: EatingOutSide[];
+  /** Choose-one questions (curry, rice, bread); the entry's name is built from the answers. */
+  picks?: EatingOutPick[];
+  /** Searches that open this meal straight away from 'Had this at a restaurant or takeaway?'. */
+  match?: RegExp;
+  /** Shown under the name in the list. */
+  blurb?: string;
 }
 
 export const SIZES = [
@@ -43,17 +64,83 @@ const iceCream: EatingOutSide = { id: "ice-cream", label: "Scoop of ice cream", 
 const custard: EatingOutSide = { id: "custard", label: "Custard", parts: [["12-573", 100]] };
 const pilau: Component = ["11-968", 250];
 
+/*
+ * Curry house: the curry, rice and bread are choices, starters and sides are ticks. A takeaway
+ * main is about 400 g. Codes starting 'db:' are the app's own foods (estimates where CoFID has
+ * no entry), looked up by name.
+ */
+const CURRY = (id: string, label: string, code: string, name = label): EatingOutOption => ({ id, label, parts: [[code, 400]], name });
+const CURRY_HOUSE: EatingOutMeal = {
+  id: "curry-house",
+  name: "Curry, restaurant or takeaway",
+  cuisine: "Indian",
+  blurb: "Choose the curry, rice, bread and sides",
+  match: /^(?!.*\b(thai|katsu|massaman|japanese|jerk|goat|curry (paste|powder|sauce|leaves))\b)(?=.*\b(curry|curries|korma|tikka|masala|jalfrezi|madras|bhuna|balti|vindaloo|rogan josh|butter chicken|dhal|dahl|dal|chana|indian|naan|bhaji|poppadoms?|papadums?)\b)/,
+  parts: [],
+  picks: [
+    {
+      id: "curry", question: "Which curry?", usual: 0,
+      options: [
+        CURRY("tikka", "Tikka masala", "19-296", "Chicken tikka masala"),
+        CURRY("korma", "Korma", "19-565", "Chicken korma"),
+        CURRY("jalfrezi", "Jalfrezi", "db:Chicken jalfrezi", "Chicken jalfrezi"),
+        CURRY("madras", "Madras", "db:Chicken madras", "Chicken madras"),
+        CURRY("butter", "Butter chicken", "db:Butter chicken"),
+        CURRY("bhuna", "Bhuna", "db:Chicken bhuna", "Chicken bhuna"),
+        CURRY("balti", "Balti", "19-449", "Chicken balti"),
+        CURRY("vindaloo", "Vindaloo", "19-567", "Chicken vindaloo"),
+        CURRY("rogan", "Lamb rogan josh", "19-595"),
+        CURRY("lamb-vindaloo", "Lamb vindaloo", "19-599"),
+        CURRY("beef", "Beef curry", "19-549"),
+        CURRY("prawn-madras", "Prawn madras", "16-366"),
+        CURRY("prawn-bhuna", "Prawn bhuna", "16-365"),
+        CURRY("dhal", "Tarka dhal", "15-764"),
+        CURRY("chana", "Chana masala", "15-108"),
+        CURRY("veg", "Vegetable curry", "15-789"),
+      ],
+    },
+    {
+      id: "rice", question: "Rice", usual: 0,
+      options: [
+        { id: "pilau", label: "Pilau", parts: [pilau], name: "pilau rice" },
+        { id: "boiled", label: "Plain boiled", parts: [["11-858", 250]], name: "boiled rice" },
+        { id: "egg", label: "Egg fried", parts: [["11-444", 250]], name: "egg fried rice" },
+        { id: "half", label: "Half a portion", parts: [["11-968", 125]], name: "half pilau rice" },
+        { id: "none", label: "None", parts: [] },
+      ],
+    },
+    {
+      id: "bread", question: "Bread", usual: 0,
+      options: [
+        { id: "none", label: "None", parts: [] },
+        { id: "naan", label: "Naan", parts: [["11-973", 160]], name: "naan" },
+        { id: "half-naan", label: "Half a naan", parts: [["11-973", 80]], name: "half a naan" },
+        { id: "peshwari", label: "Peshwari naan", parts: [["11-910", 160]], name: "peshwari naan" },
+        { id: "chapati", label: "2 chapatis", parts: [["11-987", 90]], name: "2 chapatis" },
+      ],
+    },
+  ],
+  sides: [
+    { id: "poppadoms", label: "2 poppadoms and chutney", parts: [["11-998", 26], ["17-343", 30]] },
+    { id: "bhaji", label: "2 onion bhajis", parts: [["15-828", 100]] },
+    samosas,
+    { id: "pakora", label: "Vegetable pakora", parts: [["15-620", 100]] },
+    { id: "saag", label: "Saag aloo, side", parts: [["15-695", 150]] },
+    { id: "bombay", label: "Bombay potatoes, side", parts: [["15-739", 150]] },
+    { id: "dhal-side", label: "Tarka dhal, side", parts: [["15-764", 150]] },
+    { id: "raita", label: "Raita", parts: [["17-832", 60]] },
+    { id: "chips", label: "Chips", parts: [["13-485", 150]] },
+  ],
+};
+
 export const MEALS_OUT: EatingOutMeal[] = [
   // Indian
-  { id: "tikka-masala", name: "Chicken tikka masala with pilau rice", cuisine: "Indian", parts: [["19-296", 400], pilau], sides: [naan, halfNaan, samosas] },
-  { id: "korma", name: "Chicken korma with pilau rice", cuisine: "Indian", parts: [["19-565", 400], pilau], sides: [naan, halfNaan, samosas] },
-  { id: "balti", name: "Chicken balti or jalfrezi with pilau rice", cuisine: "Indian", parts: [["19-449", 400], pilau], sides: [naan, halfNaan, samosas] },
-  { id: "madras", name: "Prawn madras with pilau rice", cuisine: "Indian", parts: [["16-366", 400], pilau], sides: [naan, halfNaan, samosas] },
+  CURRY_HOUSE,
   { id: "biryani", name: "Lamb biryani", cuisine: "Indian", parts: [["19-591", 450]], sides: [naan, halfNaan, samosas] },
   // Chinese and Thai
   { id: "sweet-sour", name: "Sweet and sour chicken with egg fried rice", cuisine: "Chinese", parts: [["19-324", 350], ["11-444", 300]], sides: [prawnCrackers, springRolls] },
   { id: "chow-mein", name: "Chicken chow mein", cuisine: "Chinese", parts: [["19-321", 450]], sides: [prawnCrackers, springRolls] },
-  { id: "thai-green", name: "Thai green chicken curry with rice", cuisine: "Thai", parts: [["19-465", 350], ["11-875", 250]], sides: [prawnCrackers, springRolls] },
+  { id: "thai-green", name: "Thai green chicken curry with rice", cuisine: "Thai", match: /\bthai\b|\bgreen curry\b/, parts: [["19-465", 350], ["11-875", 250]], sides: [prawnCrackers, springRolls] },
   // British and pub
   { id: "fish-chips", name: "Cod and chips", cuisine: "British", parts: [["16-428", 220], ["13-485", 300]], sides: [{ id: "mushy-peas", label: "Mushy peas", parts: [["13-563", 100]] }, { id: "ketchup", label: "Ketchup", parts: [["17-709", 20]] }] },
   { id: "scampi", name: "Scampi and chips", cuisine: "British", parts: [["16-443", 150], ["13-485", 250]], sides: [{ id: "peas", label: "Peas", parts: [["13-536", 80]] }, salad] },
@@ -83,3 +170,19 @@ export const MEALS_OUT: EatingOutMeal[] = [
 ];
 
 export const CUISINES = [...new Set(MEALS_OUT.map((m) => m.cuisine))];
+
+/** The meal a search names ('curry', 'korma'), to open straight from the restaurant prompt. */
+export const mealOutFor = (query: string) => {
+  const q = query.trim().toLowerCase();
+  return q.length >= 3 ? MEALS_OUT.find((m) => m.match?.test(q)) : undefined;
+};
+
+/** The logged name: 'Chicken korma, pilau rice and naan'. */
+export function mealOutName(meal: EatingOutMeal, chosen: Record<string, string>): string {
+  if (!meal.picks) return meal.name;
+  const names = meal.picks.map((p) => p.options.find((o) => o.id === chosen[p.id])?.name).filter((n): n is string => !!n);
+  if (!names.length) return meal.name;
+  const [main, ...rest] = names;
+  const tail = rest.length > 1 ? `${rest.slice(0, -1).join(", ")} and ${rest[rest.length - 1]}` : rest[0];
+  return tail ? `${main}, ${tail}` : main;
+}

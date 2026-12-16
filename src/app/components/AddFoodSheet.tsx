@@ -10,7 +10,7 @@ import { scaleNutrients, sumNutrients, uid } from "../calc";
 import { extrasFor, FOOD_DB, formatQty, unitLayout, type FoodItem, type FoodUnit } from "../foods";
 import { useDaily15 } from "../store";
 import { COFID_CREDIT, fatOptions, foldFat, correctQuery, dishUnitsFor, householdUnitsFor, loadCofid, loadCofidByCode, matchesAll, searchFoods, sumComponents, type Row } from "../cofid";
-import { CUISINES, MEALS_OUT, SIZES, type EatingOutMeal } from "../eatingOut";
+import { CUISINES, MEALS_OUT, mealOutFor, mealOutName, SIZES, type EatingOutMeal } from "../eatingOut";
 import { PLATES, SHARES, shareOf, type ShareId, type TableDish } from "../sharedPlates";
 import { flagsForFood, lifeStageOf } from "../pregnancy";
 import type { CustomFood, FiveADayKind, FoodEntry, Meal, Nutrients } from "../types";
@@ -107,6 +107,7 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
   const [mode, setMode] = useState<Mode>("search");
   const [recipeStart, setRecipeStart] = useState<string | undefined>();
   const [recipeQuery, setRecipeQuery] = useState("");
+  const [outStart, setOutStart] = useState<string | undefined>();
   const [meal, setMeal] = useState<Meal>(defaultMeal());
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
@@ -117,6 +118,7 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
     if (open) {
       setMode("search");
       setRecipeStart(undefined);
+      setOutStart(undefined);
       setQuery("");
       setPending(null);
       setOnline({ query: "", status: "idle", results: [] });
@@ -351,12 +353,18 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
                       {dbRows.map((r) => <ResultRow key={r.title ?? r.food.name} name={r.title ?? r.food.name} detail={r.detail ?? unitHint(r.food)} onClick={() => pickDb(r.food)} />)}
                     </ResultGroup>
                   )}
-                  {q.length >= 3 && MEALS_OUT.some((m) => matchesAll(m.name, q)) && (
-                    <button onClick={() => setMode("out")} className="flex w-full items-center gap-3 rounded-xl border border-note bg-note/25 p-3 text-left text-sm">
+                  {q.length >= 3 && (mealOutFor(q) || MEALS_OUT.some((m) => matchesAll(m.name, q))) && (
+                    <button
+                      onClick={() => {
+                        setOutStart(mealOutFor(q)?.id);
+                        setMode("out");
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl border border-note bg-note/25 p-3 text-left text-sm"
+                    >
                       <UtensilsCrossed className="h-5 w-5 shrink-0 text-primary" />
                       <span>
                         <span className="font-medium">Had this at a restaurant or takeaway?</span>
-                        <span className="block text-xs text-muted-foreground">Estimate a typical portion with sides, no weighing needed.</span>
+                        <span className="block text-xs text-muted-foreground">{mealOutFor(q)?.blurb ? `${mealOutFor(q)!.blurb}. No weighing needed.` : "Estimate a typical portion with sides, no weighing needed."}</span>
                       </span>
                     </button>
                   )}
@@ -373,7 +381,7 @@ export function AddFoodSheet({ open, onOpenChange, date, meal: initialMeal }: { 
                 </div>
               )}
 
-              {mode === "out" && <EatingOutStep onAdd={add} />}
+              {mode === "out" && <EatingOutStep key={outStart ?? "list"} initial={outStart} onAdd={add} />}
               {mode === "barcode" && <BarcodeStep onFound={setPending} />}
               {mode === "manual" && <ManualStep onNext={setPending} />}
               {mode === "recipe" && <RecipeStep initial={recipeStart} query={recipeQuery} onSaved={() => setMode("search")} onLog={setPending} />}
@@ -1369,16 +1377,43 @@ function OwnRecipe({ onSaved }: { onSaved: () => void }) {
 }
 
 /** Restaurant and takeaway meals: choose a dish, sides and size; adds one estimated entry. */
-function EatingOutStep({ onAdd }: { onAdd: (e: Omit<FoodEntry, "id" | "date" | "meal">) => void }) {
+/** The app's own foods as CoFID-style rows ('db:Chicken jalfrezi'), for dishes CoFID doesn't list. */
+function withAppFoods(rows: Map<string, Row>): Map<string, Row> {
+  const out = new Map(rows);
+  for (const f of FOOD_DB) {
+    if (f.per !== 100 || f.unit !== "g") continue;
+    out.set(`db:${f.name}`, [`db:${f.name}`, f.name, "", f.kcal, f.protein, f.carbs, f.fat, f.fibre, f.satFat ?? null, f.sugars ?? null, f.salt ?? null, f.fiveADay ?? null, null, "g"]);
+  }
+  return out;
+}
+
+const OUT_KEY = "daily15:out:";
+function lastPicks(meal: EatingOutMeal): Record<string, string> {
+  const usual = Object.fromEntries((meal.picks ?? []).map((p) => [p.id, p.options[p.usual]?.id ?? p.options[0].id]));
+  try {
+    const saved = JSON.parse(localStorage.getItem(OUT_KEY + meal.id) ?? "null") as Record<string, string> | null;
+    if (saved) for (const p of meal.picks ?? []) if (p.options.some((o) => o.id === saved[p.id])) usual[p.id] = saved[p.id];
+  } catch {
+    // Nothing remembered; start on the usual choices.
+  }
+  return usual;
+}
+
+function EatingOutStep({ onAdd, initial }: { onAdd: (e: Omit<FoodEntry, "id" | "date" | "meal">) => void; initial?: string }) {
   const [rows, setRows] = useState<Map<string, Row> | null>(null);
   const [cuisine, setCuisine] = useState<string>("All");
-  const [meal, setMeal] = useState<EatingOutMeal | null>(null);
+  const [meal, setMealState] = useState<EatingOutMeal | null>(() => MEALS_OUT.find((m) => m.id === initial) ?? null);
   const [size, setSize] = useState<(typeof SIZES)[number]["id"]>("typical");
   const [sides, setSides] = useState<Set<string>>(new Set());
+  const [picks, setPicks] = useState<Record<string, string>>(() => (meal ? lastPicks(meal) : {}));
   const [shared, setShared] = useState(false);
+  const setMeal = (m: EatingOutMeal | null) => {
+    setMealState(m);
+    if (m) setPicks(lastPicks(m));
+  };
 
   useEffect(() => {
-    loadCofidByCode().then(setRows).catch(() => setRows(new Map()));
+    loadCofidByCode().then((r) => setRows(withAppFoods(r))).catch(() => setRows(withAppFoods(new Map())));
   }, []);
 
   if (shared) return <SharedPlatesStep onAdd={onAdd} onBack={() => setShared(false)} />;
@@ -1400,7 +1435,7 @@ function EatingOutStep({ onAdd }: { onAdd: (e: Omit<FoodEntry, "id" | "date" | "
         </div>
         <ul className="divide-y rounded-xl border">
           {list.map((m) => (
-            <ResultRow key={m.id} name={m.name} detail={`About ${Math.round(sumComponents(rows, m.parts).kcal / 10) * 10} kcal · ${m.cuisine}`} onClick={() => { setMeal(m); setSize("typical"); setSides(new Set()); }} />
+            <ResultRow key={m.id} name={m.name} detail={m.blurb ? `${m.blurb} · ${m.cuisine}` : `About ${Math.round(sumComponents(rows, m.parts).kcal / 10) * 10} kcal · ${m.cuisine}`} onClick={() => { setMeal(m); setSize("typical"); setSides(new Set()); }} />
           ))}
         </ul>
       </div>
@@ -1409,7 +1444,9 @@ function EatingOutStep({ onAdd }: { onAdd: (e: Omit<FoodEntry, "id" | "date" | "
 
   const factor = SIZES.find((x) => x.id === size)!.factor;
   const chosen = meal.sides.filter((x) => sides.has(x.id));
-  const total = sumComponents(rows, [...meal.parts, ...chosen.flatMap((x) => x.parts)], factor);
+  const picked = (meal.picks ?? []).map((p) => p.options.find((o) => o.id === picks[p.id]) ?? p.options[p.usual]);
+  const total = sumComponents(rows, [...meal.parts, ...picked.flatMap((o) => o.parts), ...chosen.flatMap((x) => x.parts)], factor);
+  const name = mealOutName(meal, picks);
   const n = { kcal: Math.round(total.kcal), protein: Math.round(total.protein * 10) / 10, carbs: Math.round(total.carbs * 10) / 10, fat: Math.round(total.fat * 10) / 10, fibre: Math.round(total.fibre * 10) / 10, satFat: Math.round(total.satFat * 10) / 10, sugars: Math.round(total.sugars * 10) / 10, salt: Math.round(total.salt * 100) / 100 };
   const sizeLabel = SIZES.find((x) => x.id === size)!.label.toLowerCase();
   const portion = `${sizeLabel} portion${chosen.length ? ` with ${chosen.map((x) => x.label.toLowerCase()).join(", ")}` : ""}`;
@@ -1417,13 +1454,37 @@ function EatingOutStep({ onAdd }: { onAdd: (e: Omit<FoodEntry, "id" | "date" | "
   return (
     <div className="space-y-4">
       <div>
-        <p className="font-medium">{meal.name}<Estimate /></p>
+        <p className="font-medium">{name}<Estimate /></p>
         <p className="text-xs text-muted-foreground">A typical restaurant portion, estimated from UK food data. Nobody expects you to weigh it.</p>
       </div>
+      {(meal.picks ?? []).map((p) => (
+        <div key={p.id} className="space-y-2">
+          <p className="text-sm font-medium">{p.question}</p>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={p.question}>
+            {p.options.map((o) => {
+              const on = (picks[p.id] ?? p.options[p.usual].id) === o.id;
+              const kcal = Math.round(sumComponents(rows, o.parts, factor).kcal);
+              return (
+                <button
+                  key={o.id}
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setPicks((cur) => ({ ...cur, [p.id]: o.id }))}
+                  className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}
+                >
+                  <span>{o.label}</span>
+                  {o.parts.length > 0 && <span className={`shrink-0 tabular-nums ${on ? "" : "text-muted-foreground"}`}>{kcal}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      {meal.picks && <p className="text-sm font-medium">Portion</p>}
       <Choice columns={3} value={size} onChange={setSize} options={SIZES.map((x) => ({ value: x.id, label: x.label }))} />
       {meal.sides.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-medium text-muted-foreground">Did you have</p>
+          <p className={meal.picks ? "text-sm font-medium" : "text-xs font-medium text-muted-foreground"}>{meal.picks ? "Starters and sides" : "Did you have"}</p>
           {meal.sides.map((x) => (
             <label key={x.id} className="flex items-center justify-between gap-3 rounded-xl border bg-card p-3 text-sm">
               <span className="flex items-center gap-2">
@@ -1439,7 +1500,19 @@ function EatingOutStep({ onAdd }: { onAdd: (e: Omit<FoodEntry, "id" | "date" | "
       <p className="text-[11px] text-muted-foreground">Restaurant portions vary a lot, often by a quarter either way. Use 'Generous' if it was a big plate or came with extra sauce or oil.</p>
       <div className="flex gap-2">
         <Button variant="outline" onClick={() => setMeal(null)}>Back</Button>
-        <Button className="flex-1" onClick={() => onAdd({ name: meal.name, portion, ...n, estimated: true, ...(total.fiveADay ? { fiveADay: Math.round(total.fiveADay * 10) / 10, fiveADayKind: "fv" as const } : {}) })}>
+        <Button
+          className="flex-1"
+          onClick={() => {
+            if (meal.picks) {
+              try {
+                localStorage.setItem(OUT_KEY + meal.id, JSON.stringify(picks));
+              } catch {
+                // Not remembered; the usual choices come up next time.
+              }
+            }
+            onAdd({ name, portion, ...n, estimated: true, ...(total.fiveADay ? { fiveADay: Math.round(total.fiveADay * 10) / 10, fiveADayKind: "fv" as const } : {}) });
+          }}
+        >
           <Plus className="mr-1.5 h-4 w-4" />Add
         </Button>
       </div>

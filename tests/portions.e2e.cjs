@@ -86,14 +86,16 @@ const seed = { version: 1, profile: { name: "", age: 40, sex: "male", heightCm: 
   await p.getByRole("button", { name: "Add to dinner" }).click();
   await p.getByPlaceholder(/Search foods/).fill("tikka masala");
   await p.getByText("Had this at a restaurant or takeaway?").click();
-  await p.getByText("Chicken tikka masala with pilau rice").click();
+  ok("curry search opens the curry builder", await p.getByRole("radiogroup", { name: "Which curry?" }).waitFor({ timeout: 5000 }).then(() => true, () => false));
+  await p.getByRole("radio", { name: /^Tikka masala/ }).click();
   await p.getByRole("button", { name: "Generous", exact: true }).click();
-  await p.getByText("Naan bread").click();
+  await p.getByRole("radio", { name: /^Naan/ }).click();
+  await p.getByText("2 onion bhajis").click();
   await p.screenshot({ path: OUT + "/eating-out.png" });
   await p.getByRole("button", { name: /^Add$/ }).click();
-  const out = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).foods.find((f) => f.name === "Chicken tikka masala with pilau rice"));
-  ok("eating-out meal added as one estimated entry", !!out && out.estimated && out.portion.includes("generous") && out.portion.includes("naan") && out.kcal > 1100 && out.kcal < 1800);
-  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem("daily15:v1")); s.foods = s.foods.filter((f) => f.name !== "Chicken tikka masala with pilau rice"); localStorage.setItem("daily15:v1", JSON.stringify(s)); });
+  const out = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).foods.find((f) => f.name === "Chicken tikka masala, pilau rice and naan"));
+  ok("eating-out meal added as one estimated entry", !!out && out.estimated && out.portion.includes("generous") && out.portion.includes("bhajis") && out.kcal > 1500 && out.kcal < 2400);
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem("daily15:v1")); s.foods = s.foods.filter((f) => f.name !== "Chicken tikka masala, pilau rice and naan"); localStorage.removeItem("daily15:out:curry-house"); localStorage.setItem("daily15:v1", JSON.stringify(s)); });
   await p.reload();
   await p.getByRole("navigation").getByRole("button", { name: "Nutrition", exact: true }).click();
 
