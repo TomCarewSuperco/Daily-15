@@ -117,6 +117,27 @@ export const INGREDIENTS: Record<string, Ingredient> = Object.fromEntries(
     I("seeds", "Mixed seeds", "tablespoon", "tablespoons", 10, [580, 24, 9, 49, 6, 6, 1, 0.02]),
     I("honeyTsp", "Honey", "teaspoon", "teaspoons", 7, [288, 0.4, 76.4, 0, 0, 0, 76.4, 0.03]),
     I("mapleTsp", "Maple syrup", "teaspoon", "teaspoons", 7, [260, 0, 67, 0, 0, 0, 60, 0.02]),
+    // Salads, one bowl. CoFID 2021 or close to it; dressings are typical labels.
+    I("cucumber", "Cucumber", "handful", "handfuls", 40, [10, 0.7, 1.2, 0.1, 0.6, 0, 1.2, 0.01], 0.5),
+    I("pepper", "Peppers", "handful", "handfuls", 40, [26, 1, 4.6, 0.3, 1.6, 0.1, 4.2, 0], 0.5),
+    I("redOnion", "Red onion", "tablespoon, chopped", "tablespoons, chopped", 15, [37, 1.2, 7.9, 0.2, 1.4, 0, 5, 0]),
+    I("beetroot", "Beetroot", "handful", "handfuls", 40, [46, 1.7, 9.5, 0, 1.9, 0, 8, 0.2], 0.5),
+    I("olives", "Olives", "handful", "handfuls", 30, [103, 1, 0, 11, 3, 1.7, 0, 2.3], 0.5),
+    I("beans", "Mixed beans", "heaped tablespoon", "heaped tablespoons", 40, [95, 6.5, 12.5, 0.6, 6, 0.1, 1, 0.3]),
+    I("chickpeas", "Chickpeas", "heaped tablespoon", "heaped tablespoons", 40, [115, 7.2, 13.5, 2.9, 4.1, 0.3, 0.4, 0.25]),
+    I("quinoa", "Quinoa, cooked", "heaped tablespoon", "heaped tablespoons", 40, [120, 4.4, 21.3, 1.9, 2.8, 0.2, 0.9, 0.01]),
+    I("couscous", "Couscous, cooked", "heaped tablespoon", "heaped tablespoons", 40, [112, 3.8, 23, 0.2, 1.4, 0, 0.1, 0.01]),
+    I("tuna", "Tuna, tinned in water", "half tin", "half tins", 55, [108, 25, 0, 0.8, 0, 0.2, 0, 0.6], 0.5),
+    I("feta", "Feta", "matchbox-size piece", "matchbox-size pieces", 30, [270, 15.6, 1.5, 22.8, 0, 15, 1.5, 2.7], 0.5),
+    I("salmon", "Salmon, cooked", "fillet", "fillets", 120, [215, 24, 0, 13, 0, 2.5, 0, 0.1], 0.5),
+    I("prawns", "Prawns", "handful", "handfuls", 60, [99, 22.6, 0, 0.9, 0, 0.2, 0, 0.9], 0.5),
+    I("avocadoHalf", "Avocado", "half avocado", "half avocados", 70, [190, 1.9, 1.9, 19.5, 3.4, 4.1, 0.5, 0.02], 0.5),
+    I("croutons", "Croutons", "handful", "handfuls", 15, [430, 10, 62, 15, 3, 3, 4, 1.6]),
+    I("oliveOil", "Olive oil", "tablespoon", "tablespoons", 14, [899, 0, 0, 99.9, 0, 14, 0, 0], 0.5),
+    I("vinaigrette", "Vinaigrette", "tablespoon", "tablespoons", 15, [462, 0.3, 4.5, 49.4, 0, 7, 4, 1.4], 0.5),
+    I("caesar", "Caesar dressing", "tablespoon", "tablespoons", 15, [480, 2.5, 3.5, 50, 0, 7.5, 2.5, 2.4], 0.5),
+    I("balsamic", "Balsamic glaze", "tablespoon", "tablespoons", 15, [250, 0.5, 55, 0, 0, 0, 50, 0.1], 0.5),
+    I("lightDressing", "Light dressing", "tablespoon", "tablespoons", 15, [100, 0.5, 9, 6, 0, 0.8, 7, 1.5], 0.5),
   ].map((i) => [i.key, i]),
 );
 
@@ -245,6 +266,29 @@ export const BUILDS: Build[] = [
     ],
   },
   {
+    key: "salad",
+    kind: "plate",
+    title: "Salad",
+    prompt: "Made a salad?",
+    blurb: "Tick the leaves, toppings and dressing for one bowl.",
+    name: "Salad",
+    piece: "bowl",
+    pieces: "bowls",
+    // Not salad cream, salad leaves on their own or a shop-bought salad named by brand.
+    match: /\bsalads?\b(?! (cream|leaves|dressing))/,
+    named: { chicken: "chicken", tuna: "tuna", egg: "egg", feta: "feta", halloumi: "halloumi", salmon: "salmon", prawn: "prawns", bean: "beans", chickpea: "chickpeas", quinoa: "quinoa", couscous: "couscous" },
+    sizes: [{ label: "Bowl", hint: "", g: 1 }],
+    size: 0,
+    usual: [
+      ["lettuce", 2], ["tomato", 3], ["cucumber", 1], ["chicken", 2], ["vinaigrette", 1],
+      ["pepper", 0], ["redOnion", 0], ["sweetcorn", 0], ["beetroot", 0], ["olives", 0],
+      ["tuna", 0], ["egg", 0], ["feta", 0], ["halloumi", 0], ["salmon", 0], ["prawns", 0], ["tofu", 0], ["falafel", 0],
+      ["beans", 0], ["chickpeas", 0], ["quinoa", 0], ["couscous", 0],
+      ["avocadoHalf", 0], ["gratedCheese", 0], ["nuts", 0], ["seeds", 0], ["croutons", 0],
+      ["oliveOil", 0], ["caesar", 0], ["balsamic", 0], ["lightDressing", 0], ["mayo", 0],
+    ],
+  },
+  {
     key: "broth",
     kind: "bowl",
     title: "Broth bowl",
@@ -343,12 +387,12 @@ export interface Remembered {
  */
 export function startingPoint(build: Build, query = ""): Remembered & { name?: string } {
   const start = remembered(build);
-  const word = Object.keys(build.named ?? {}).find((w) => new RegExp(`\\b${w}\\b`, "i").test(query));
+  const word = Object.keys(build.named ?? {}).find((w) => new RegExp(`\\b${w}(e?s)?\\b`, "i").test(query));
   if (!word) return start;
   const fillings = Object.values(build.named!);
   const key = build.named![word];
   const amounts = Object.fromEntries(Object.entries(start.amounts).filter(([k]) => !fillings.includes(k)));
-  const usual = build.usual.find(([k]) => k === key)?.[1] || 2;
+  const usual = build.usual.find(([k]) => k === key)?.[1] || INGREDIENTS[key].step * 2;
   return { ...start, amounts: { ...amounts, [key]: usual }, name: `${word[0].toUpperCase()}${word.slice(1)} ${build.title.toLowerCase()}` };
 }
 

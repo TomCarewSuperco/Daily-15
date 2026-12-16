@@ -102,3 +102,19 @@ test("overnight oats: one pot from oats, milk, yoghurt and toppings", async () =
   const p = batchOf(partsOf({ ...amounts, greekYog: 0, greekYogFree: 2, whey: 1 }));
   assert.ok((p.per100.protein * p.grams) / 100 > 40);
 });
+
+test("salad: a bowl from leaves, toppings and dressing, starting from what the search names", async () => {
+  const { startingPoint } = await import("../../src/app/homemade");
+  const b = buildFor("Salad")!;
+  assert.equal(b.key, "salad");
+  assert.equal(buildFor("salad cream"), undefined);
+  const bean = startingPoint(b, "Salad bean");
+  assert.equal(bean.name, "Bean salad");
+  assert.ok(bean.amounts.beans > 0 && !bean.amounts.chicken, JSON.stringify(bean.amounts));
+  assert.ok(startingPoint(b, "prawn salad").amounts.prawns === 1);
+  assert.ok(startingPoint(b, "chickpea salad").amounts.chickpeas > 0);
+  // Leaves, tomato, cucumber, two handfuls of chicken, a spoon of vinaigrette: about 250 kcal.
+  const { grams, per100 } = batchOf(partsOf(startingPoint(b).amounts));
+  const kcal = (per100.kcal * grams) / 100;
+  assert.ok(kcal > 200 && kcal < 320, String(kcal));
+});
