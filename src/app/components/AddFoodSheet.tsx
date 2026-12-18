@@ -10,7 +10,7 @@ import { scaleNutrients, sumNutrients, uid } from "../calc";
 import { extrasFor, FOOD_DB, formatQty, unitLayout, type FoodItem, type FoodUnit } from "../foods";
 import { useDaily15 } from "../store";
 import { COFID_CREDIT, fatOptions, foldFat, correctQuery, dishUnitsFor, householdUnitsFor, loadCofid, loadCofidByCode, matchesAll, searchFoods, sumComponents, type Row } from "../cofid";
-import { CUISINES, MEALS_OUT, mealOutFor, mealOutName, SIZES, type EatingOutMeal } from "../eatingOut";
+import { CUISINES, MEALS_OUT, mealOutFor, mealOutName, mealOutPortion, optionParts, pickedParts, SIZES, type EatingOutMeal } from "../eatingOut";
 import { PLATES, SHARES, shareOf, type ShareId, type TableDish } from "../sharedPlates";
 import { flagsForFood, lifeStageOf } from "../pregnancy";
 import type { CustomFood, FiveADayKind, FoodEntry, Meal, Nutrients } from "../types";
@@ -1442,14 +1442,13 @@ function EatingOutStep({ onAdd, initial }: { onAdd: (e: Omit<FoodEntry, "id" | "
     );
   }
 
-  const factor = SIZES.find((x) => x.id === size)!.factor;
+  const factor = meal.noSize ? 1 : SIZES.find((x) => x.id === size)!.factor;
   const chosen = meal.sides.filter((x) => sides.has(x.id));
-  const picked = (meal.picks ?? []).map((p) => p.options.find((o) => o.id === picks[p.id]) ?? p.options[p.usual]);
-  const total = sumComponents(rows, [...meal.parts, ...picked.flatMap((o) => o.parts), ...chosen.flatMap((x) => x.parts)], factor);
+  const total = sumComponents(rows, [...meal.parts, ...pickedParts(meal, picks), ...chosen.flatMap((x) => x.parts)], factor);
   const name = mealOutName(meal, picks);
   const n = { kcal: Math.round(total.kcal), protein: Math.round(total.protein * 10) / 10, carbs: Math.round(total.carbs * 10) / 10, fat: Math.round(total.fat * 10) / 10, fibre: Math.round(total.fibre * 10) / 10, satFat: Math.round(total.satFat * 10) / 10, sugars: Math.round(total.sugars * 10) / 10, salt: Math.round(total.salt * 100) / 100 };
   const sizeLabel = SIZES.find((x) => x.id === size)!.label.toLowerCase();
-  const portion = `${sizeLabel} portion${chosen.length ? ` with ${chosen.map((x) => x.label.toLowerCase()).join(", ")}` : ""}`;
+  const portion = mealOutPortion(meal, picks, sizeLabel, chosen.map((x) => x.label.toLowerCase()));
 
   return (
     <div className="space-y-4">
@@ -1463,7 +1462,8 @@ function EatingOutStep({ onAdd, initial }: { onAdd: (e: Omit<FoodEntry, "id" | "
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={p.question}>
             {p.options.map((o) => {
               const on = (picks[p.id] ?? p.options[p.usual].id) === o.id;
-              const kcal = Math.round(sumComponents(rows, o.parts, factor).kcal);
+              const parts = optionParts(meal, picks, p, o);
+              const kcal = Math.round(sumComponents(rows, parts, factor).kcal);
               return (
                 <button
                   key={o.id}
@@ -1480,15 +1480,15 @@ function EatingOutStep({ onAdd, initial }: { onAdd: (e: Omit<FoodEntry, "id" | "
                   className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}
                 >
                   <span>{o.label}</span>
-                  {o.parts.length > 0 && <span className={`shrink-0 tabular-nums ${on ? "" : "text-muted-foreground"}`}>{kcal}</span>}
+                  {parts.length > 0 && <span className={`shrink-0 tabular-nums ${on ? "" : "text-muted-foreground"}`}>{kcal}</span>}
                 </button>
               );
             })}
           </div>
         </div>
       ))}
-      {meal.picks && <p className="text-sm font-medium">Portion</p>}
-      <Choice columns={3} value={size} onChange={setSize} options={SIZES.map((x) => ({ value: x.id, label: x.label }))} />
+      {!meal.noSize && meal.picks && <p className="text-sm font-medium">Portion</p>}
+      {!meal.noSize && <Choice columns={3} value={size} onChange={setSize} options={SIZES.map((x) => ({ value: x.id, label: x.label }))} />}
       {meal.sides.length > 0 && (
         <div className="space-y-2">
           <p className={meal.picks ? "text-sm font-medium" : "text-xs font-medium text-muted-foreground"}>{meal.picks ? "Starters and sides" : "Did you have"}</p>

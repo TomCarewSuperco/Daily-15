@@ -314,3 +314,14 @@ test("restaurant prompt opens the curry house or Chinese builder from the search
   for (const m of MEALS_OUT) for (const [code] of [...m.parts, ...m.sides.flatMap((x) => x.parts), ...(m.picks ?? []).flatMap((p) => p.options.flatMap((o) => o.parts))])
     if (code.startsWith("db:")) assert.ok(names.has(code.slice(3)), code);
 });
+
+test("pizza builder: size, crust and how much was eaten multiply the pizza", async () => {
+  const { mealOutFor, mealOutName, mealOutPortion, pickedParts, MEALS_OUT } = await import("../../src/app/eatingOut");
+  for (const q of ["pizza", "pepperoni pizza", "dough balls"]) assert.equal(mealOutFor(q)?.id, "pizza", q);
+  for (const q of ["pizza base", "frozen pizza", "homemade pizza"]) assert.equal(mealOutFor(q), undefined, q);
+  const m = MEALS_OUT.find((x) => x.id === "pizza")!;
+  const c = { pizza: "pepperoni", size: "large", crust: "stuffed", eaten: "half" };
+  assert.deepEqual(pickedParts(m, c), [["db:Pizza, pepperoni", 438]]);
+  assert.equal(mealOutName(m, c), "Pepperoni pizza, large, stuffed crust");
+  assert.equal(mealOutPortion(m, c, "typical", ["garlic bread"]), "half the pizza with garlic bread");
+});

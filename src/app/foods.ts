@@ -380,6 +380,10 @@ const BASE: FoodItem[] = [
   food("Pizza, vegetarian", "g", 216, 10.8, 29.6, 6.9, 3.1, PIZZA),
   food("Pizza, four cheese", "g", 285, 13.5, 30, 12.5, 1.8, PIZZA),
   food("Pizza, tuna", "g", 226, 13.3, 28, 7.5, 2, PIZZA),
+  food("Pizza, BBQ chicken", "g", 245, 13.5, 33, 7.5, 2, PIZZA),
+  food("Pizza, hot and spicy", "g", 265, 13, 29, 11, 2, PIZZA),
+  food("Dough balls with garlic butter", "g", 330, 9, 45, 13, 2, [u("portion", 130), u("dough ball", 16)]),
+  food("Garlic and herb dip", "g", 610, 1, 4, 65, 0, [u("pot", 28)]),
   food("Pizza, homemade", "g", 193, 3.3, 22.6, 10.6, 1.4, PIZZA),
 
   // Vegetables
@@ -991,6 +995,10 @@ const EXTRA: Record<string, Extra> = {
   "Pizza, chicken": [3.3, 3, 0.95],
   "Pizza, vegetarian": [3, 4, 0.82],
   "Pizza, tuna": [2.8, 3, 1],
+  "Pizza, BBQ chicken": [3.2, 6, 1.2],
+  "Pizza, hot and spicy": [4.8, 3.5, 1.4],
+  "Dough balls with garlic butter": [6, 3, 1.1],
+  "Garlic and herb dip": [5, 3, 1.2],
   "Pizza, homemade": [3, 3, 0.85],
   Broccoli: [0.1, 1.7, 0.03, "fv"],
   Carrots: [0, 4.7, 0.1, "fv"],

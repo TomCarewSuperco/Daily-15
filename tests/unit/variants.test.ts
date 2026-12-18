@@ -224,7 +224,7 @@ test("pizza offers kinds and sizes, and search shows one row", async () => {
   const rows = collapse(searchFoods(FOOD_DB, "pizza", 20), "pizza", []).map((r) => r.title ?? r.food.name);
   assert.equal(rows[0], "Pizza");
   assert.equal(rows.filter((r) => /^Pizza,/.test(r)).length, 0, rows.join(" | "));
-  assert.equal(variantsFor("Pizza, tomato, homemade")!.options.length, 10);
+  assert.equal(variantsFor("Pizza, tomato, homemade")!.options.length, 12);
   const pep = collapse(searchFoods(FOOD_DB, "pepperoni pizza", 10), "pepperoni pizza", []);
   assert.equal(pep[0].food.name, "Pizza, pepperoni");
 });
