@@ -21,6 +21,8 @@ export interface EatingOutOption {
   label: string;
   parts: Component[];
   name?: string;
+  /** A meal on its own (chow mein): choosing it sets the other questions to 'None'. */
+  complete?: boolean;
 }
 
 export interface EatingOutPick {
@@ -75,7 +77,7 @@ const CURRY_HOUSE: EatingOutMeal = {
   name: "Curry, restaurant or takeaway",
   cuisine: "Indian",
   blurb: "Choose the curry, rice, bread and sides",
-  match: /^(?!.*\b(thai|katsu|massaman|japanese|jerk|goat|curry (paste|powder|sauce|leaves))\b)(?=.*\b(curry|curries|korma|tikka|masala|jalfrezi|madras|bhuna|balti|vindaloo|rogan josh|butter chicken|dhal|dahl|dal|chana|indian|naan|bhaji|poppadoms?|papadums?)\b)/,
+  match: /^(?!.*\b(thai|chinese|katsu|massaman|japanese|jerk|goat|curry (paste|powder|sauce|leaves))\b)(?=.*\b(curry|curries|korma|tikka|masala|jalfrezi|madras|bhuna|balti|vindaloo|rogan josh|butter chicken|dhal|dahl|dal|chana|indian|naan|bhaji|poppadoms?|papadums?)\b)/,
   parts: [],
   picks: [
     {
@@ -133,13 +135,72 @@ const CURRY_HOUSE: EatingOutMeal = {
   ],
 };
 
+/*
+ * Chinese takeaway: the main and the rice or noodles are choices, starters and sides are ticks.
+ * A takeaway main is a foil tray of about 350 g; rice about 300 g.
+ */
+const MAIN = (id: string, label: string, code: string, grams = 350, complete = false): EatingOutOption => ({ id, label, parts: [[code, grams]], name: label, ...(complete ? { complete } : {}) });
+const CHINESE: EatingOutMeal = {
+  id: "chinese",
+  name: "Chinese, restaurant or takeaway",
+  cuisine: "Chinese",
+  blurb: "Choose the main, rice or noodles, and sides",
+  match: /\b(chinese|chow mein|sweet (and|&) sour|black bean sauce|(chicken|beef|pork) (in )?black bean|(chicken|beef|prawns?) (with |and )?cashew|cashew (chicken|nut chicken)|kung pao|szechuan|sichuan|lemon chicken|chilli beef|salt (and|&) pepper (chicken|chips|squid|ribs)|char siu|oyster sauce|(egg|special) fried rice|singapore noodles|prawn crackers?|spring rolls?|prawn toast|crispy duck|crispy seaweed|spare ribs)\b/,
+  parts: [],
+  picks: [
+    {
+      id: "main", question: "Which main?", usual: 0,
+      options: [
+        MAIN("sweet-sour-chicken", "Sweet and sour chicken", "19-324"),
+        MAIN("sweet-sour-pork", "Sweet and sour pork", "19-304"),
+        MAIN("black-bean-chicken", "Chicken in black bean sauce", "19-570"),
+        MAIN("black-bean-beef", "Beef in black bean sauce", "19-460"),
+        MAIN("cashew", "Chicken with cashew nuts", "19-569"),
+        MAIN("kung-pao", "Kung pao chicken", "db:Kung pao chicken, takeaway"),
+        MAIN("lemon", "Lemon chicken", "19-602"),
+        MAIN("chilli-beef", "Crispy chilli beef", "db:Crispy chilli beef, takeaway", 300),
+        MAIN("salt-pepper", "Salt and pepper chicken", "db:Salt and pepper chicken, takeaway", 300),
+        MAIN("char-siu", "Char siu pork", "db:Char siu pork", 250),
+        MAIN("oyster", "Beef in oyster sauce", "db:Beef in oyster sauce, takeaway"),
+        MAIN("szechuan", "Szechuan prawns", "16-335"),
+        MAIN("veg", "Mixed vegetables", "15-364"),
+        MAIN("chow-mein", "Chicken chow mein", "19-321", 450, true),
+        MAIN("singapore", "Singapore noodles", "db:Singapore noodles, takeaway", 400, true),
+      ],
+    },
+    {
+      id: "rice", question: "Rice or noodles", usual: 0,
+      options: [
+        { id: "egg", label: "Egg fried rice", parts: [["11-444", 300]], name: "egg fried rice" },
+        { id: "boiled", label: "Boiled rice", parts: [["11-858", 300]], name: "boiled rice" },
+        { id: "special", label: "Special fried rice", parts: [["db:Special fried rice, takeaway", 300]], name: "special fried rice" },
+        { id: "noodles", label: "Noodles", parts: [["11-1096", 250]], name: "noodles" },
+        { id: "chips", label: "Chips", parts: [["13-485", 200]], name: "chips" },
+        { id: "half", label: "Half egg fried rice", parts: [["11-444", 150]], name: "half egg fried rice" },
+        { id: "none", label: "None", parts: [] },
+      ],
+    },
+  ],
+  sides: [
+    { id: "crackers", label: "Prawn crackers", parts: [["11-1023", 30]] },
+    { id: "spring-rolls", label: "2 spring rolls", parts: [["19-327", 120]] },
+    { id: "prawn-toast", label: "Sesame prawn toast, 4 pieces", parts: [["16-367", 80]] },
+    { id: "seaweed", label: "Crispy seaweed", parts: [["db:Crispy seaweed, takeaway", 40]] },
+    { id: "satay", label: "Chicken satay, 3 skewers", parts: [["19-323", 120]] },
+    { id: "ribs", label: "Spare ribs", parts: [["19-264", 200]] },
+    { id: "duck", label: "Quarter crispy duck with pancakes", parts: [["18-490", 150], ["11-922", 60]] },
+    { id: "salt-pepper-chips", label: "Salt and pepper chips", parts: [["db:Salt and pepper chips", 200]] },
+    { id: "curry-sauce", label: "Curry sauce", parts: [["db:Chinese curry sauce, takeaway", 150]] },
+    { id: "sweet-sour-sauce", label: "Sweet and sour sauce", parts: [["17-336", 60]] },
+  ],
+};
+
 export const MEALS_OUT: EatingOutMeal[] = [
   // Indian
   CURRY_HOUSE,
   { id: "biryani", name: "Lamb biryani", cuisine: "Indian", parts: [["19-591", 450]], sides: [naan, halfNaan, samosas] },
   // Chinese and Thai
-  { id: "sweet-sour", name: "Sweet and sour chicken with egg fried rice", cuisine: "Chinese", parts: [["19-324", 350], ["11-444", 300]], sides: [prawnCrackers, springRolls] },
-  { id: "chow-mein", name: "Chicken chow mein", cuisine: "Chinese", parts: [["19-321", 450]], sides: [prawnCrackers, springRolls] },
+  CHINESE,
   { id: "thai-green", name: "Thai green chicken curry with rice", cuisine: "Thai", match: /\bthai\b|\bgreen curry\b/, parts: [["19-465", 350], ["11-875", 250]], sides: [prawnCrackers, springRolls] },
   // British and pub
   { id: "fish-chips", name: "Cod and chips", cuisine: "British", parts: [["16-428", 220], ["13-485", 300]], sides: [{ id: "mushy-peas", label: "Mushy peas", parts: [["13-563", 100]] }, { id: "ketchup", label: "Ketchup", parts: [["17-709", 20]] }] },

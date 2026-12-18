@@ -1469,7 +1469,14 @@ function EatingOutStep({ onAdd, initial }: { onAdd: (e: Omit<FoodEntry, "id" | "
                   key={o.id}
                   role="radio"
                   aria-checked={on}
-                  onClick={() => setPicks((cur) => ({ ...cur, [p.id]: o.id }))}
+                  onClick={() =>
+                    setPicks((cur) => {
+                      const next = { ...cur, [p.id]: o.id };
+                      // A meal on its own (chow mein) needs no rice.
+                      if (o.complete) for (const q of meal.picks ?? []) if (q.id !== p.id && q.options.some((x) => x.id === "none")) next[q.id] = "none";
+                      return next;
+                    })
+                  }
                   className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}
                 >
                   <span>{o.label}</span>

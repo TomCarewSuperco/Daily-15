@@ -300,3 +300,17 @@ test("curry is one row with a choice of curries, and the everyday names find the
   for (const [q, want] of [["korma", "Chicken korma"], ["tikka masala", "Chicken tikka masala"], ["dal", "Red lentil dhal"], ["jalfrezi", "Chicken jalfrezi"], ["rogan josh", "Lamb rogan josh"], ["biryani", "Chicken biryani"]])
     assert.equal(top(q), want, q);
 });
+
+test("restaurant prompt opens the curry house or Chinese builder from the search", async () => {
+  const { mealOutFor, mealOutName, MEALS_OUT } = await import("../../src/app/eatingOut");
+  for (const [q, want] of [["curry", "curry-house"], ["korma", "curry-house"], ["chinese", "chinese"], ["sweet and sour chicken", "chinese"], ["egg fried rice", "chinese"], ["chinese curry", "chinese"], ["thai green curry", "thai-green"]] as const)
+    assert.equal(mealOutFor(q)?.id, want, q);
+  for (const q of ["cashew nuts", "black beans", "curry paste"]) assert.equal(mealOutFor(q), undefined, q);
+  const chinese = MEALS_OUT.find((m) => m.id === "chinese")!;
+  assert.equal(mealOutName(chinese, { main: "black-bean-beef", rice: "egg" }), "Beef in black bean sauce, egg fried rice");
+  // Every part is a known food: CoFID codes are checked in the e2e run; app foods here.
+  const { FOOD_DB } = await import("../../src/app/foods");
+  const names = new Set(FOOD_DB.map((f) => f.name));
+  for (const m of MEALS_OUT) for (const [code] of [...m.parts, ...m.sides.flatMap((x) => x.parts), ...(m.picks ?? []).flatMap((p) => p.options.flatMap((o) => o.parts))])
+    if (code.startsWith("db:")) assert.ok(names.has(code.slice(3)), code);
+});
