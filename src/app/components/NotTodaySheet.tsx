@@ -8,9 +8,9 @@ import { REST_PER_WEEK, REST_REASONS, restAllowed, restDaysThisWeek, type RestRe
 import { useDaily15 } from "../store";
 
 /** 'Not today': take the day off without guilt, with a gentle five-minute option. */
-export function NotTodaySheet({ open, onOpenChange, onRecovery }: { open: boolean; onOpenChange: (o: boolean) => void; onRecovery: () => void }) {
+export function NotTodaySheet({ open, onOpenChange, onRecovery, date }: { open: boolean; onOpenChange: (o: boolean) => void; onRecovery: () => void; date?: string }) {
   const { state, update } = useDaily15();
-  const today = todayKey();
+  const today = date ?? todayKey();
   const [reason, setReason] = useState<RestReason | null>(null);
   useEffect(() => {
     if (open) setReason(null);

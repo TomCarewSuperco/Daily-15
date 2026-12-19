@@ -203,6 +203,17 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   ok("back to workout returns to the session", back);
   ok("discard closes without logging", after === before && (await p.getByText(/^1 set in/).count()) === 0);
 
+  // Catching up: yesterday's 15 and a swim logged from the day picker.
+  await p.reload();
+  await p.getByRole("navigation").getByRole("button", { name: "Workouts", exact: true }).click();
+  await p.getByRole("button", { name: "Previous day" }).click();
+  const y = await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); });
+  await p.getByRole("button", { name: "Mark all done" }).click();
+  ok("yesterday's 15 marked done", await p.evaluate((k) => !!JSON.parse(localStorage.getItem("daily15:v1")).routineLogs[k]?.finished, y));
+  await p.getByRole("button", { name: "Swim", exact: true }).click();
+  ok("activity form opens on that day", (await p.locator("input[type=date]").inputValue()) === y);
+  await p.keyboard.press("Escape");
+
   console.log(R.join("\n")); console.log("errors:", errs);
   if (R.some((r) => r.startsWith("FAIL")) || errs.length) process.exitCode = 1;
   await b.close();

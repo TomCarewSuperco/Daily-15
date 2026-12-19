@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, ChevronDown, Moon, Pencil, Play, Plus, Star, Trash2, Trophy, Wind } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Moon, Pencil, Play, Plus, Star, Trash2, Trophy, Wind } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -44,7 +44,10 @@ const QUICK_ACTIVITIES: [string, string][] = [
 
 export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearIntent: () => void }) {
   const { state, update } = useDaily15();
-  const today = todayKey();
+  const realToday = todayKey();
+  // The day being logged: today, or an earlier day caught up on later.
+  const [today, setDay] = useState(realToday);
+  const past = today < realToday;
   const log = state.routineLogs[today];
   const restToday = state.restDays.includes(today);
   // Today's kind of day: what was done, else the suggestion. The person can always pick another.
@@ -58,6 +61,13 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
   // A gym session in place of the 15. Opens on Gym when one was done today and the 15 wasn't.
   const gymToday = state.workouts.some((w) => w.date === today && /weight training/i.test(w.category));
   const [gymDay, setGymDay] = useState(gymToday && !log?.finished);
+  // Another day: start on what was done that day.
+  useEffect(() => {
+    const l = state.routineLogs[today];
+    setKind(l?.mode ? kindOf(l.mode) ?? "strength" : suggestion.kind);
+    setShort(l?.mode ? isShort(l.mode) : false);
+    setGymDay(state.workouts.some((w) => w.date === today && /weight training/i.test(w.category)) && !l?.finished);
+  }, [today]); // eslint-disable-line react-hooks/exhaustive-deps
   const strengthMode = mode === "standard" || mode === "light";
   // Workouts run above the tabs, so they carry on while you log food or check progress.
   const { active, startRoutine, startGym } = useSession();
@@ -89,7 +99,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
   const settings = settingsOf(state);
   // A finished day keeps the settings it was done with; changes made afterwards show from tomorrow.
   const daySettings = settingsForDay(state, today, mode);
-  const changedAfter = mode === "standard" && !!log?.finished && log.mode === mode && (daySettings.level !== settings.level || daySettings.rounds !== settings.rounds);
+  const changedAfter = !past && mode === "standard" && !!log?.finished && log.mode === mode && (daySettings.level !== settings.level || daySettings.rounds !== settings.rounds);
   const [showTomorrow, setShowTomorrow] = useState(false);
   const tomorrowView = changedAfter && showTomorrow;
   const list = tomorrowView ? routineFor(state.routine, mode, settings, addDays(today, 1)) : routineFor(state.routine, mode, daySettings, today);
@@ -101,8 +111,8 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
   const pbs = useMemo(() => personalBests(state.workouts), [state.workouts]);
   const cardio = useMemo(() => cardioBests(state.workouts), [state.workouts]);
   const runTimes = useMemo(() => bestTimes(state.workouts), [state.workouts]);
-  const runWeeks = useMemo(() => weeklyRunKm(state.workouts, today), [state.workouts, today]);
-  const runWarning = useMemo(() => buildUpWarning(state.workouts, today), [state.workouts, today]);
+  const runWeeks = useMemo(() => weeklyRunKm(state.workouts, realToday), [state.workouts, realToday]);
+  const runWarning = useMemo(() => buildUpWarning(state.workouts, realToday), [state.workouts, realToday]);
   const hasRuns = runWeeks.some((w) => w.km > 0) || runTimes.length > 0;
   const maxWeek = Math.max(...runWeeks.map((w) => w.km), 1);
   const history = useMemo(() => [...state.workouts].sort((a, b) => b.date.localeCompare(a.date)), [state.workouts]);
@@ -131,16 +141,27 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
 
   return (
     <div className="space-y-4">
-      <header className="pt-2">
+      <header className="flex items-end justify-between gap-2 pt-2">
         <h1 className="text-4xl">Workouts</h1>
+        <div className="flex items-center">
+          <Button variant="ghost" size="icon" onClick={() => setDay(addDays(today, -1))} aria-label="Previous day"><ChevronLeft className="h-4 w-4" /></Button>
+          <span className="min-w-[5.5rem] text-center text-sm">{past ? formatDay(today, { weekday: "short", day: "numeric", month: "short" }) : "Today"}</span>
+          <Button variant="ghost" size="icon" disabled={!past} onClick={() => setDay(addDays(today, 1))} aria-label="Next day"><ChevronRight className="h-4 w-4" /></Button>
+        </div>
       </header>
+      {past && (
+        <p className="-mt-2 rounded-lg bg-[hsl(var(--note))] p-2.5 text-xs">
+          Logging for {formatDay(today, { weekday: "long", day: "numeric", month: "long" })}. Tick what you did, or log an activity.{" "}
+          <button className="font-medium underline underline-offset-2" onClick={() => setDay(realToday)}>Back to today</button>
+        </p>
+      )}
 
       {/* Cardio and sport first: the routine below is long, and the general 'Log workout' button sits under it. */}
       <Card>
         <CardHeading>Log an activity</CardHeading>
         <div className="flex flex-wrap gap-1.5">
           {QUICK_ACTIVITIES.map(([label, category]) => (
-            <Button key={label} variant="outline" size="sm" className="h-8 rounded-full px-3" onClick={() => { setSeed({ category }); setFormOpen(true); }}>
+            <Button key={label} variant="outline" size="sm" className="h-8 rounded-full px-3" onClick={() => { setSeed({ category, ...(past ? { date: today } : {}) }); setFormOpen(true); }}>
               {label}
             </Button>
           ))}
@@ -166,12 +187,12 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
       <Card>
         <CardHeading
           action={
-            log?.finished || (gymDay && gymToday) ? <span className="text-xs font-medium text-[hsl(var(--d15-done))]">Done today</span> : gymDay ? null : <span className="text-xs text-muted-foreground">{done.size} of {list.length}</span>
+            log?.finished || (gymDay && gymToday) ? <span className="text-xs font-medium text-[hsl(var(--d15-done))]">{past ? "Done" : "Done today"}</span> : gymDay ? null : <span className="text-xs text-muted-foreground">{done.size} of {list.length}</span>
           }
         >
           Your 15
         </CardHeading>
-        {!log?.finished && (
+        {!log?.finished && !past && (
           <p className="mb-3 text-sm">
             <span className="font-medium">Suggested today: {DAY_KINDS.find((d) => d.kind === suggestion.kind)!.label}.</span>{" "}
             <span className="text-muted-foreground">{suggestion.reason}</span>
@@ -181,14 +202,25 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
           {DAY_KINDS.map((d) => (
             <button key={d.kind} role="tab" aria-selected={!gymDay && kind === d.kind} className={`relative rounded-lg py-1.5 ${!gymDay && kind === d.kind ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`} onClick={() => { setKind(d.kind); setGymDay(false); }}>
               {d.label}
-              {!log?.finished && suggestion.kind === d.kind && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-signal" aria-label="suggested" />}
+              {!log?.finished && !past && suggestion.kind === d.kind && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-signal" aria-label="suggested" />}
             </button>
           ))}
           <button role="tab" aria-selected={gymDay} className={`rounded-lg py-1.5 ${gymDay ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`} onClick={() => setGymDay(true)}>
             Gym
           </button>
         </div>
-        {gymDay ? (
+        {gymDay && past ? (
+          gymToday ? (
+            <p className="text-sm text-muted-foreground">Gym session logged for this day. It's in your workout history below.</p>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">Log the gym session you did that day: the exercises, sets and weights.</p>
+              <Button className="w-full" onClick={() => { setSeed({ category: "Weight training", date: today }); setFormOpen(true); }}>
+                <Plus className="mr-1.5 h-4 w-4" />Log gym session
+              </Button>
+            </div>
+          )
+        ) : gymDay ? (
           <GymDay onStart={(c) => {
             setSettings({ gym: c.id });
             startGym({ name: c.name, category: c.category, intensity: c.intensity, exercises: c.exercises, offerSave: !c.mine });
@@ -283,20 +315,32 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
             </li>
           ))}
         </ul>
-        <Button className="mt-3 w-full" size="lg" onClick={() => startRoutine(mode)}>
-          <Play className="mr-1.5 h-4 w-4" />
-          {log?.finished && log.mode === mode ? "Go again" : done.size > 0 ? "Continue guided workout" : "Start guided workout"}
-        </Button>
+        {past ? (
+          !(log?.finished && log.mode === mode) && (
+            <Button
+              className="mt-3 w-full"
+              size="lg"
+              onClick={() => update((s) => ({ ...s, routineLogs: { ...s.routineLogs, [today]: { date: today, mode, completedIds: list.map((e) => e.id), finished: true } } }))}
+            >
+              Mark all done
+            </Button>
+          )
+        ) : (
+          <Button className="mt-3 w-full" size="lg" onClick={() => startRoutine(mode)}>
+            <Play className="mr-1.5 h-4 w-4" />
+            {log?.finished && log.mode === mode ? "Go again" : done.size > 0 ? "Continue guided workout" : "Start guided workout"}
+          </Button>
+        )}
         </>)}
         {!log?.finished && (
           restToday ? (
             <p className="mt-2 text-center text-sm text-muted-foreground">
-              Resting today.{" "}
+              {past ? "Rest day." : "Resting today."}{" "}
               <button className="underline underline-offset-2" onClick={() => update((s) => ({ ...s, restDays: s.restDays.filter((d) => d !== today), sickDays: (s.sickDays ?? []).filter((d) => d !== today) }))}>Undo</button>
             </p>
           ) : (
             <Button variant="ghost" className="mt-1 w-full text-muted-foreground" onClick={() => setNotToday(true)}>
-              <Moon className="mr-1.5 h-4 w-4" />Not today
+              <Moon className="mr-1.5 h-4 w-4" />{past ? "Rest day" : "Not today"}
             </Button>
           )
         )}
@@ -308,7 +352,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
       </Card>
 
       <div className="grid grid-cols-2 gap-3">
-        <Button variant="outline" className="h-auto flex-col gap-1 rounded-2xl py-4" onClick={() => { setSeed(undefined); setFormOpen(true); }}>
+        <Button variant="outline" className="h-auto flex-col gap-1 rounded-2xl py-4" onClick={() => { setSeed(past ? { date: today } : undefined); setFormOpen(true); }}>
           <Plus className="h-5 w-5" />
           Log workout
         </Button>
@@ -536,7 +580,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
       </Card>
 
       <WorkoutForm open={formOpen} onOpenChange={setFormOpen} seed={seed} />
-      <NotTodaySheet open={notToday} onOpenChange={setNotToday} onRecovery={() => { setMode("recovery"); startRoutine("recovery"); }} />
+      <NotTodaySheet open={notToday} date={today} onOpenChange={setNotToday} onRecovery={() => { setMode("recovery"); startRoutine("recovery"); }} />
       <AdjustDialog
         exercise={editing}
         shown={editing ? shownAmount(editing, settingsOf(state)) : 0}

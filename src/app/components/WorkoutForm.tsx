@@ -24,6 +24,8 @@ export interface WorkoutSeed {
   asTemplate?: boolean;
   /** Log an activity such as a swim or a class: starts blank in this category. */
   category?: string;
+  /** The day to log it on, when not today. */
+  date?: string;
 }
 
 const blankExercise = (): ExerciseEntry => ({ name: "", sets: [{ reps: 10, weightKg: 0 }] });
@@ -76,7 +78,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   useEffect(() => {
     if (!open) return;
     const w = seed?.workout;
-    setDate(w?.date ?? todayKey());
+    setDate(w?.date ?? seed?.date ?? todayKey());
     setDistance(w?.distanceKm ?? "");
     setFloors(w?.floors ?? "");
     setSetting(w?.setting ?? "outdoors");
