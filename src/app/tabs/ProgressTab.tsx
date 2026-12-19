@@ -78,7 +78,14 @@ function WeightTip({ active, payload, unit = "kg" }: { unit?: WeightUnit; active
 
 /** Where the trend is heading and when it reaches the target, in words under the chart. */
 function ProjectionNote({ projection: pr, target, unit }: { projection: NonNullable<ReturnType<typeof weightProjection>>; target: number; unit: WeightUnit }) {
-  const when = pr.date ? new Date(`${pr.date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: pr.date.slice(0, 4) === todayKey().slice(0, 4) ? undefined : "numeric" }) : "";
+  // Early, mid or late in the month: the date is an estimate, and this keeps it from shifting with each weigh-in.
+  const when = pr.date
+    ? (() => {
+        const d = Number(pr.date.slice(8, 10));
+        const part = d <= 10 ? "early" : d <= 20 ? "mid" : "late";
+        return `${part} ${new Date(`${pr.date}T12:00:00`).toLocaleDateString("en-GB", { month: "long", year: pr.date.slice(0, 4) === todayKey().slice(0, 4) ? undefined : "numeric" })}`;
+      })()
+    : "";
   const goal = formatWeight(target, unit);
   const pace = pr.rate === null ? "" : `${pr.rate < 0 ? "losing" : "gaining"} ${formatWeightRate(pr.rate, unit)}`;
   // Under four weeks of weigh-ins, name the start date rather than claim four weeks.
@@ -90,17 +97,17 @@ function ProjectionNote({ projection: pr, target, unit }: { projection: NonNulla
   if (pr.basis === "trend") {
     text = pr.weeks === null
       ? `${basis} (${pace}), ${goal} is more than two years away.`
-      : `${basis} (${pace}), you'd reach ${goal} around ${when}, in about ${words(pr.weeks)} weeks.${Math.abs(pr.rate!) > 1 ? " That's faster than usually lasts, so expect it to slow." : ""}`;
+      : `${basis} (${pace}), you'd reach ${goal} in ${when}, in about ${words(pr.weeks)} weeks.${Math.abs(pr.rate!) > 1 ? " That's faster than usually lasts, so expect it to slow." : ""}`;
     note = short
       ? "The date updates with every weigh-in. Early weeks include water as well as fat, so expect it to move a little later."
-      : `The date updates with every weigh-in, from your last four weeks. Loss usually slows near the end, so the final ${unit === "kg" ? "kilos" : "pounds"} may take longer than the line shows.`;
+      : `The date comes from your last four weeks and sets aside the odd day well off the line. Loss usually slows near the end, so the final ${unit === "kg" ? "kilos" : "pounds"} may take longer than the line shows.`;
   } else {
     const why = pr.rate === null
       ? "There aren't enough weigh-ins yet to measure your pace: it takes four over two weeks."
       : Math.abs(pr.rate) < 0.1
         ? `${cap(over)} your weight is about level overall, so the trend doesn't give a date yet.`
         : `Your trend has been ${pace} ${over}, away from your target, so it doesn't give a date.`;
-    text = `${why} At ${formatWeightRate(PLAN_RATE, unit)}, ${goal} is about ${words(pr.weeks ?? 0)} weeks away, around ${when}. The dotted line shows that pace.`;
+    text = `${why} At ${formatWeightRate(PLAN_RATE, unit)}, ${goal} is about ${words(pr.weeks ?? 0)} weeks away, in ${when}. The dotted line shows that pace.`;
   }
   return (
     <>

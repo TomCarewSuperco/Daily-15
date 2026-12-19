@@ -272,9 +272,9 @@ export function weightSeries(weights: WeightEntry[]) {
 export const PLAN_RATE = 0.5;
 
 export interface WeightProjection {
-  /** Where the line starts: the smoothed trend today. */
+  /** Where the line starts: today's level on the measured line, or the smoothed trend without one. */
   fromKg: number;
-  /** Measured rate from the last four weeks, kg a week (negative is losing). Null without enough weigh-ins. */
+  /** Measured rate from the last four weeks, kg a week (negative is losing). Null without weigh-ins on enough days. */
   rate: number | null;
   /** The pace the line is drawn at: the measured rate when it heads for the target, else the plan pace. */
   basis: "trend" | "plan";
@@ -285,30 +285,56 @@ export interface WeightProjection {
   since?: string;
 }
 
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
 /**
- * Where the weight trend is heading. The rate is a straight-line fit to the last 28 days of weigh-ins,
- * which needs at least four weigh-ins over at least 14 days: daily weight swings too much for less.
+ * Where the weight trend is heading. The rate is a robust straight-line fit (the median of the slopes
+ * between every pair of weigh-in days) over the last 28 days, refitted without days far off the line,
+ * so one heavy or light morning barely moves the date. It needs weigh-ins on at least four days over at least 14 days. With a measured
+ * pace, the line starts where that fit puts today; otherwise at the smoothed trend.
  */
 export function weightProjection(weights: WeightEntry[], today: string, targetKg: number): WeightProjection | null {
-  const fromKg = smoothedWeight(weights, today);
-  if (fromKg === null || Math.abs(fromKg - targetKg) < 0.3) return null;
+  const smoothed = smoothedWeight(weights, today);
+  if (smoothed === null) return null;
   const windowStart = addDays(today, -28);
-  const recent = sortedWeights(weights).filter((w) => w.date >= windowStart && w.date <= today);
   const day = (d: string) => Math.round((new Date(`${d}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000);
+  // One point a day: the mean of that day's weigh-ins.
+  const byDay = new Map<string, number[]>();
+  for (const w of weights) if (w.date >= windowStart && w.date <= today) byDay.set(w.date, [...(byDay.get(w.date) ?? []), w.kg]);
+  const pts = [...byDay.entries()].map(([d, ks]) => ({ x: day(d), y: ks.reduce((a, b) => a + b, 0) / ks.length })).sort((a, b) => a.x - b.x);
   let rate: number | null = null;
-  if (recent.length >= 4 && day(recent[0].date) <= -14) {
-    const xs = recent.map((w) => day(w.date));
-    const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
-    const my = recent.reduce((a, w) => a + w.kg, 0) / recent.length;
-    const sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
-    rate = sxx ? Math.round((xs.reduce((a, x, i) => a + (x - mx) * (recent[i].kg - my), 0) / sxx) * 7 * 100) / 100 : null;
+  let level: number | null = null;
+  if (pts.length >= 4 && pts[0].x <= -14) {
+    const fitLine = (ps: { x: number; y: number }[]) => {
+      const slopes: number[] = [];
+      for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) slopes.push((ps[j].y - ps[i].y) / (ps[j].x - ps[i].x));
+      const perDay = median(slopes);
+      // Today's level on that line (x is 0 today).
+      return { perDay, level: median(ps.map((p) => p.y - perDay * p.x)) };
+    };
+    let line = fitLine(pts);
+    // Set aside the odd day far off the line (a salty night, a missed reading), then fit again: 0.8 kg
+    // or more, or two and a half times the usual scatter, and no more than one day in ten. A real
+    // change shows on the following days too, so it stays in.
+    const resid = pts.map((p) => p.y - (line.level + line.perDay * p.x));
+    const spread = 1.4826 * median(resid.map(Math.abs));
+    const off = pts.filter((_, i) => Math.abs(resid[i]) > Math.max(0.8, 2.5 * spread));
+    if (off.length && off.length <= Math.max(1, Math.floor(pts.length / 10)) && pts.length - off.length >= 4) line = fitLine(pts.filter((p) => !off.includes(p)));
+    rate = Math.round(line.perDay * 7 * 100) / 100;
+    level = line.level;
   }
-  const toward = Math.sign(targetKg - fromKg);
+  const toward0 = Math.sign(targetKg - smoothed);
   // The measured pace counts if it heads for the target at 0.1 kg a week or more.
-  const basis = rate !== null && Math.sign(rate) === toward && Math.abs(rate) >= 0.1 ? "trend" : "plan";
+  const basis = rate !== null && Math.sign(rate) === toward0 && Math.abs(rate) >= 0.1 ? "trend" : "plan";
+  const fromKg = basis === "trend" && level !== null ? level : smoothed;
+  if (Math.abs(fromKg - targetKg) < 0.3 || Math.sign(targetKg - fromKg) !== toward0) return null;
   const pace = basis === "trend" ? Math.abs(rate!) : PLAN_RATE;
   const weeks = Math.abs(targetKg - fromKg) / pace;
-  const since = recent[0]?.date;
+  const since = pts.length ? addDays(today, pts[0].x) : undefined;
   if (weeks > 104) return { fromKg, rate, basis, weeks: null, date: null, since };
   return { fromKg, rate, basis, weeks: Math.round(weeks), date: addDays(today, Math.round(weeks * 7)), since };
 }

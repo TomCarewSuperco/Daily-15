@@ -34,3 +34,35 @@ test("no projection at the target or with no weigh-ins", () => {
   assert.equal(weightProjection(series(28, 78, 0), today, 78), null);
   assert.equal(weightProjection([], today, 78), null);
 });
+
+test("one heavy morning barely moves the pace or the date", () => {
+  const base = series(28, 90, -0.5, 1);
+  const calm = weightProjection(base, today, 80)!;
+  const heavy = weightProjection([...base.slice(0, -1), { ...base[base.length - 1], kg: base[base.length - 1].kg + 1.5 }], today, 80)!;
+  assert.equal(heavy.basis, "trend");
+  assert.ok(Math.abs(heavy.rate! - calm.rate!) <= 0.02, `${calm.rate} vs ${heavy.rate}`);
+  assert.ok(Math.abs(heavy.weeks! - calm.weeks!) <= 0, `${calm.weeks} vs ${heavy.weeks}`);
+  assert.ok(Math.abs(heavy.fromKg - calm.fromKg) < 0.1, `${calm.fromKg} vs ${heavy.fromKg}`);
+});
+
+test("the line starts on the measured fit, not behind it", () => {
+  const pr = weightProjection(series(28, 90, -0.5, 1), today, 80)!;
+  // The series reaches 88.0 today; a lagging average would sit near 88.4.
+  assert.ok(Math.abs(pr.fromKg - 88) < 0.1, String(pr.fromKg));
+});
+
+test("several weigh-ins on one day count once", () => {
+  const base = series(28, 90, -0.5, 2);
+  const extra = Array.from({ length: 6 }, (_, i) => ({ id: `x${i}`, date: today, kg: base[base.length - 1].kg }));
+  const a = weightProjection(base, today, 80)!;
+  const b = weightProjection([...base, ...extra], today, 80)!;
+  assert.equal(a.rate, b.rate);
+});
+
+test("a rise that lasts several days does count", () => {
+  const base = series(28, 90, -0.5, 1);
+  const up = base.map((w, i) => (i >= base.length - 5 ? { ...w, kg: w.kg + 1.5 } : w));
+  const calm = weightProjection(base, today, 80)!;
+  const pr = weightProjection(up, today, 80)!;
+  assert.ok(pr.rate! > calm.rate!, `${calm.rate} vs ${pr.rate}`);
+});
