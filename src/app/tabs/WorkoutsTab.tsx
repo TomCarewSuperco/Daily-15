@@ -32,7 +32,7 @@ const INTENSITY_STYLE = {
 } as const;
 
 /** One-tap activity types: the button label and the workout type it logs. */
-const QUICK_ACTIVITIES: [string, string][] = [
+const QUICK_ACTIVITIES: [string, string, WorkoutSeed?][] = [
   ["Run", "Running"],
   ["Walk", "Walking"],
   ["Cycle", "Cycling"],
@@ -40,6 +40,8 @@ const QUICK_ACTIVITIES: [string, string][] = [
   ["Cross-trainer", "Cross-trainer"],
   ["Rowing", "Rowing machine"],
   ["Sport or class", "Sport or other"],
+  // A gym session done without the phone: just the time and effort.
+  ["Weights", "Weight training", { name: "Mixed weights", minutes: 45 }],
 ];
 
 export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearIntent: () => void }) {
@@ -160,13 +162,13 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
       <Card>
         <CardHeading>Log an activity</CardHeading>
         <div className="flex flex-wrap gap-1.5">
-          {QUICK_ACTIVITIES.map(([label, category]) => (
-            <Button key={label} variant="outline" size="sm" className="h-8 rounded-full px-3" onClick={() => { setSeed({ category, ...(past ? { date: today } : {}) }); setFormOpen(true); }}>
+          {QUICK_ACTIVITIES.map(([label, category, extra]) => (
+            <Button key={label} variant="outline" size="sm" className="h-8 rounded-full px-3" onClick={() => { setSeed({ category, ...extra, ...(past ? { date: today } : {}) }); setFormOpen(true); }}>
               {label}
             </Button>
           ))}
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Runs, walks, rides, swims, classes and sport. Gym sessions go under Gym in Your 15.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Runs, walks, rides, swims, classes and sport. Weights logs a gym session in one go: time and effort, exercises optional. For a guided session, use Gym in Your 15.</p>
       </Card>
 
       {unfinished && (

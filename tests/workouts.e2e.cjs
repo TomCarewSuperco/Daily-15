@@ -203,6 +203,14 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   ok("back to workout returns to the session", back);
   ok("discard closes without logging", after === before && (await p.getByText(/^1 set in/).count()) === 0);
 
+  // A gym session without the phone: Weights logs time and effort, no exercises needed.
+  await p.getByRole("button", { name: "Weights", exact: true }).click();
+  await p.screenshot({ path: OUT + "/weights-quick.png" });
+  await p.getByRole("dialog").getByRole("button", { name: /^Save/ }).last().click();
+  await p.waitForTimeout(300);
+  const wt = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).workouts.find((w) => w.name === "Mixed weights"));
+  ok("mixed weights session logged without exercises", !!wt && wt.category === "Weight training" && wt.durationMin === 45 && wt.exercises.length === 0 && wt.kcalEstimated);
+
   // Catching up: yesterday's 15 and a swim logged from the day picker.
   await p.reload();
   await p.getByRole("navigation").getByRole("button", { name: "Workouts", exact: true }).click();

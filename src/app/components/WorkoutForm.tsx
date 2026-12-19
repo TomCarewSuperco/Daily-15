@@ -27,6 +27,9 @@ export interface WorkoutSeed {
   category?: string;
   /** The day to log it on, when not today. */
   date?: string;
+  /** A starting name and length, such as 'Mixed weights' for 45 minutes. */
+  name?: string;
+  minutes?: number;
 }
 
 const blankExercise = (): ExerciseEntry => ({ name: "", sets: [{ reps: 10, weightKg: 0 }] });
@@ -96,6 +99,8 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
     if (seed?.category && !w) {
       setCategory(seed.category);
       if (seed.category === "Running") setIntensity("intense");
+      if (seed.name) setName(seed.name);
+      if (seed.minutes) setDuration(seed.minutes);
       setSource("blank");
       setExercises([]);
     }
@@ -302,6 +307,9 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
                     <Plus className="mr-1 h-3.5 w-3.5" />Exercise
                   </Button>
                 </div>
+                {!asTemplate && exercises.length === 0 && (
+                  <p className="text-xs text-muted-foreground">Optional. Time and how hard it felt are enough to log the session; add exercises if you remember them.</p>
+                )}
                 {exercises.map((ex, i) => (
                   <ExerciseCard key={i} ex={ex} workouts={asTemplate ? [] : state.workouts} onChange={(fn) => setEx(i, fn)} onRemove={() => setExercises((xs) => xs.filter((_, j) => j !== i))} />
                 ))}
