@@ -325,3 +325,11 @@ test("pizza builder: size, crust and how much was eaten multiply the pizza", asy
   assert.equal(mealOutName(m, c), "Pepperoni pizza, large, stuffed crust");
   assert.equal(mealOutPortion(m, c, "typical", ["garlic bread"]), "half the pizza with garlic bread");
 });
+
+test("Italian aperitifs, carpaccio and tartare are found", () => {
+  const top = (q: string) => searchFoods(FOOD_DB, q, 3)[0]?.name;
+  for (const [q, want] of [["campari", "Campari"], ["aperol spritz", "Aperol spritz"], ["negroni", "Negroni"], ["campari soda", "Campari and soda"], ["beef carpaccio", "Beef carpaccio"], ["steak tartare", "Steak tartare"]])
+    assert.equal(top(q), want, q);
+  assert.equal(FOOD_DB.find((f) => f.name === "Campari")!.abv, 25);
+  assert.ok(searchFoods(FOOD_DB, "martini", 5).some((f) => f.name === "Martini (gin or vodka)"));
+});
