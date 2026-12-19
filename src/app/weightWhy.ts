@@ -1,0 +1,159 @@
+import { addDays, foodsOn, smoothedWeight, sortedWeights, sumNutrients, todayKey } from "./calc";
+import { energyBalance, isFullDay, KCAL_PER_KG } from "./energy";
+import { formatWeightAmount, type WeightUnit } from "./units";
+import type { AppState, FoodEntry } from "./types";
+
+/*
+ * Why the scale moved this week, from everything the app knows: what was eaten against what this
+ * person burns, and the things that hold water for a few days (salt, a jump in carbohydrate,
+ * alcohol, a hard session). Fat can't change faster than the calories allow, about 7,700 kcal a
+ * kilo, so a jump the food log can't account for is mostly water and passes. Estimates throughout;
+ * wording for review by a dietitian.
+ */
+
+export type WeekVerdict = "water-up" | "food-up" | "water-down" | "food-down" | "steady" | "unknown";
+
+export interface WeekExplained {
+  verdict: WeekVerdict;
+  /** The scale: latest weigh-in against the smoothed trend a week earlier. */
+  scaleKg: number;
+  /** The smoothed trend over the same week. */
+  trendKg: number;
+  /** What the logged food predicts, from full days scaled to the week. Null with under three full days. */
+  foodKg: number | null;
+  fullDays: number;
+  avgIntake: number | null;
+  burn: number;
+  /** Things that hold water, from the last three days. */
+  water: string[];
+  /** The week's biggest extras, largest first. */
+  extras: { label: string; kcal: number }[];
+  headline: string;
+  lines: string[];
+}
+
+const MIN_FULL_DAYS = 3;
+const NOTICE_KG = 0.4;
+const round10 = (n: number) => Math.round(n / 10) * 10;
+const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+
+/** Restaurant and takeaway meals: tagged when logged from Eating out, or recognised by their portion wording. */
+export const isOut = (f: FoodEntry) => !!f.out || /\b(smaller|typical|generous) portion\b|\bof the pizza\b|\bthe whole pizza\b|\bthe pizza\b/.test(f.portion);
+
+function dates(from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
+export function explainWeek(state: AppState, today = todayKey(), unit: WeightUnit = "kg"): WeekExplained | null {
+  const p = state.profile;
+  if (!p || p.lifeStage) return null;
+  const weights = sortedWeights(state.weights);
+  const latest = weights[weights.length - 1];
+  // Only about a recent weigh-in, against a trend that existed a week earlier.
+  if (!latest || latest.date < addDays(today, -3)) return null;
+  const then = smoothedWeight(state.weights, addDays(latest.date, -7));
+  const now = smoothedWeight(state.weights, latest.date);
+  if (then === null || now === null) return null;
+  const scaleKg = Math.round((latest.kg - then) * 10) / 10;
+  const trendKg = Math.round((now - then) * 10) / 10;
+
+  // Food: the seven days up to the day before the weigh-in, which is what that morning reflects.
+  const week = dates(addDays(latest.date, -7), addDays(latest.date, -1));
+  const energy = energyBalance(state, today);
+  const burn = energy?.used ?? 0;
+  const full = week.filter((d) => isFullDay(state, d));
+  const intakes = full.map((d) => sumNutrients(foodsOn(state, d)).kcal);
+  const avgIntake = intakes.length ? intakes.reduce((a, b) => a + b, 0) / intakes.length : null;
+  const foodKg = avgIntake !== null && full.length >= MIN_FULL_DAYS && burn ? Math.round((((avgIntake - burn) * 7) / KCAL_PER_KG) * 10) / 10 : null;
+
+  // The week's extras: alcohol, eating out and snacks.
+  const weekFoods = state.foods.filter((f) => week.includes(f.date) && !f.rough);
+  const drinks = weekFoods.filter((f) => (f.alcoholUnits ?? 0) > 0);
+  const units = drinks.reduce((s, f) => s + (f.alcoholUnits ?? 0), 0);
+  const out = weekFoods.filter(isOut);
+  const snacks = weekFoods.filter((f) => f.meal === "snacks" && !(f.alcoholUnits ?? 0));
+  const extras = [
+    drinks.length ? { label: `alcohol, ${Math.round(units)} ${Math.round(units) === 1 ? "unit" : "units"}`, kcal: round10(drinks.reduce((s, f) => s + f.kcal, 0)) } : null,
+    out.length ? { label: `${out.length === 1 ? "a restaurant or takeaway meal" : `${out.length} restaurant or takeaway meals`}`, kcal: round10(out.reduce((s, f) => s + f.kcal, 0)) } : null,
+    snacks.length ? { label: "snacks", kcal: round10(snacks.reduce((s, f) => s + f.kcal, 0)) } : null,
+  ].filter((x): x is { label: string; kcal: number } => !!x && x.kcal >= 300).sort((a, b) => b.kcal - a.kcal);
+
+  // Water: the three days before the weigh-in, against the two weeks before that.
+  const recent = dates(addDays(latest.date, -3), addDays(latest.date, -1));
+  const before = dates(addDays(latest.date, -17), addDays(latest.date, -4)).filter((d) => foodsOn(state, d).some((f) => !f.rough));
+  const dayTotals = (ds: string[]) => ds.map((d) => sumNutrients(foodsOn(state, d).filter((f) => !f.rough))).filter((n) => n.kcal > 0);
+  const recentN = dayTotals(recent);
+  const beforeN = dayTotals(before);
+  const water: string[] = [];
+  if (recentN.length) {
+    const salt = recentN.reduce((s, n) => s + (n.salt ?? 0), 0) / recentN.length;
+    const saltBefore = beforeN.length ? beforeN.reduce((s, n) => s + (n.salt ?? 0), 0) / beforeN.length : 0;
+    if (salt >= 7 || (saltBefore > 0 && salt >= saltBefore * 1.4 && salt >= 5)) water.push(`about ${Math.round(salt)} g of salt a day${saltBefore ? `, against your usual ${Math.round(saltBefore)} g` : ""}`);
+    const carbs = recentN.reduce((s, n) => s + n.carbs, 0) / recentN.length;
+    const carbsBefore = beforeN.length >= 4 ? beforeN.reduce((s, n) => s + n.carbs, 0) / beforeN.length : null;
+    if (carbsBefore !== null && carbs >= carbsBefore + 60 && carbs >= carbsBefore * 1.3) water.push(`${fmt(carbs - carbsBefore)} g more carbohydrate a day than usual (the body stores about 3 g of water with each gram)`);
+  }
+  const recentUnits = state.foods.filter((f) => recent.includes(f.date)).reduce((s, f) => s + (f.alcoholUnits ?? 0), 0);
+  if (recentUnits >= 6) water.push(`${Math.round(recentUnits)} units of alcohol`);
+  const recentOut = state.foods.filter((f) => recent.includes(f.date) && isOut(f)).length;
+  if (recentOut >= 2) water.push(`${recentOut} restaurant or takeaway meals, which tend to be salty`);
+  const hard = state.workouts.filter((w) => recent.includes(w.date) && (w.intensity === "intense" || /weight training|circuit|hiit/i.test(w.category)));
+  const quietBefore = !state.workouts.some((w) => w.date >= addDays(latest.date, -10) && w.date < recent[0] && (w.intensity === "intense" || /weight training|circuit|hiit/i.test(w.category)));
+  if (hard.length && quietBefore) water.push("a hard session after a quiet spell: muscles hold water while they repair");
+
+  const amt = (kg: number) => formatWeightAmount(kg, unit);
+  const lines: string[] = [];
+  let verdict: WeekVerdict;
+  let headline: string;
+  const burnNote = energy?.measured && energy.status === "ready" ? "what you burn" : "what you're likely to burn";
+  const vsBurn = (avg: number) => {
+    const d = Math.round((avg - burn) / 10) * 10;
+    return Math.abs(d) < 100 ? `about level with ${burnNote}` : `about ${fmt(Math.abs(d))} ${d > 0 ? "over" : "under"} ${burnNote}`;
+  };
+
+  if (Math.abs(scaleKg) < NOTICE_KG) {
+    verdict = foodKg === null ? "unknown" : "steady";
+    headline = `About level this week${scaleKg ? ` (${scaleKg > 0 ? "+" : "−"}${amt(scaleKg)})` : ""}.`;
+    if (avgIntake !== null && foodKg !== null) lines.push(`You averaged ${fmt(avgIntake)} kcal a day on ${full.length} fully logged days, ${vsBurn(avgIntake)}.`);
+  } else if (scaleKg > 0) {
+    if (foodKg === null) {
+      verdict = "unknown";
+      headline = `Up ${amt(scaleKg)} on the scale this week.`;
+      lines.push(`Only ${full.length} fully logged ${full.length === 1 ? "day" : "days"} this week, so the food can't say how much is real. Fat can't go on faster than about ${fmt(KCAL_PER_KG)} kcal a kilo over what you burn.`);
+    } else if (foodKg < scaleKg * 0.5) {
+      verdict = "water-up";
+      headline = `Up ${amt(scaleKg)} on the scale, but your food accounts for ${foodKg <= 0.05 ? "none of it" : `about ${amt(foodKg)}`}.`;
+      lines.push(`You averaged ${fmt(avgIntake!)} kcal a day, ${vsBurn(avgIntake!)}. The rest is most likely water, and it usually goes within three to five days of normal eating.`);
+    } else {
+      verdict = "food-up";
+      headline = `Up ${amt(scaleKg)}, and your food log agrees.`;
+      lines.push(`You averaged ${fmt(avgIntake!)} kcal a day, ${vsBurn(avgIntake!)}: enough for about ${amt(foodKg)} in a week.`);
+    }
+  } else if (foodKg !== null && scaleKg < foodKg - 0.5) {
+    verdict = "water-down";
+    headline = `Down ${amt(scaleKg)}, more than your food accounts for (about ${foodKg < 0 ? amt(foodKg) : "nothing"}).`;
+    lines.push("Some of the drop is likely water, so don't be surprised if a little comes back. The trend line is the one to watch.");
+  } else {
+    verdict = foodKg === null ? "unknown" : "food-down";
+    headline = `Down ${amt(scaleKg)} this week.`;
+    if (avgIntake !== null && foodKg !== null) lines.push(`In line with your food: ${fmt(avgIntake)} kcal a day, ${vsBurn(avgIntake)}.`);
+  }
+
+  if (foodKg === null && scaleKg <= 0) lines.push(`Log three or more full days a week, or mark them complete on Nutrition, and this will show how much of the change is fat and how much is water.`);
+  if (water.length && verdict !== "food-down" && verdict !== "water-down" && scaleKg > 0) lines.push(`Likely water from the last three days: ${water.join("; ")}.`);
+  if (Math.abs(scaleKg - trendKg) >= 0.5) lines.push(`The trend line, which evens out daily swings, moved ${trendKg > 0 ? "up" : trendKg < 0 ? "down" : "by"} ${trendKg ? amt(trendKg) : "nothing"}.`);
+
+  // What would help most with the goal, from this week's food.
+  const losing = p.targetWeightKg < now - 0.3;
+  if (losing && avgIntake !== null && foodKg !== null && burn) {
+    const surplus = avgIntake - burn;
+    const top = extras[0];
+    if (surplus > -250 && top) {
+      const perDay = round10(top.kcal / 7);
+      lines.push(`Biggest extras this week: ${extras.slice(0, 2).map((e) => `${e.label}, about ${fmt(e.kcal)} kcal`).join("; ")}. Halving the first saves about ${fmt(perDay / 2)} kcal a day.`);
+    }
+  }
+  return { verdict, scaleKg, trendKg, foodKg, fullDays: full.length, avgIntake: avgIntake === null ? null : Math.round(avgIntake), burn, water, extras, headline, lines };
+}

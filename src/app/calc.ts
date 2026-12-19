@@ -233,12 +233,38 @@ export function trendWeight(weights: WeightEntry[], date: string): number | null
   return inWindow.reduce((s, w) => s + w.kg, 0) / inWindow.length;
 }
 
+/** Share of the gap to each day's weigh-in the smoothed trend moves, per day since the last one. */
+export const SMOOTHING = 0.15;
+/** A smoothed trend older than this, with no weigh-in since, says nothing about now. */
+const STALE_DAYS = 14;
+
+/**
+ * The weight trend as a weighted moving average: each weigh-in moves the line 15% of the way towards
+ * it per day since the last (so a reading after a three-day gap counts for more). One heavy morning
+ * after a salty meal barely moves it; a real change shows within a week or two. The method behind
+ * The Hacker's Diet and most weight-trend apps. Same-day weigh-ins are averaged first.
+ */
+export function smoothedWeight(weights: WeightEntry[], date: string): number | null {
+  const byDay = new Map<string, number[]>();
+  for (const w of weights) if (w.date <= date) byDay.set(w.date, [...(byDay.get(w.date) ?? []), w.kg]);
+  const days = [...byDay.keys()].sort();
+  if (!days.length || days[days.length - 1] < addDays(date, -STALE_DAYS)) return null;
+  const gap = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 86400000);
+  const avg = (d: string) => byDay.get(d)!.reduce((s, k) => s + k, 0) / byDay.get(d)!.length;
+  let trend = avg(days[0]);
+  for (let i = 1; i < days.length; i++) {
+    const a = 1 - (1 - SMOOTHING) ** gap(days[i - 1], days[i]);
+    trend += a * (avg(days[i]) - trend);
+  }
+  return trend;
+}
+
 export function weightSeries(weights: WeightEntry[]) {
   return sortedWeights(weights).map((w) => ({
     date: w.date,
     label: formatDay(w.date, { day: "numeric", month: "short" }),
     kg: w.kg,
-    trend: Math.round((trendWeight(weights, w.date) ?? w.kg) * 10) / 10,
+    trend: Math.round((smoothedWeight(weights, w.date) ?? w.kg) * 10) / 10,
   }));
 }
 
@@ -246,7 +272,7 @@ export function weightSeries(weights: WeightEntry[]) {
 export const PLAN_RATE = 0.5;
 
 export interface WeightProjection {
-  /** Where the line starts: today's 7-day trend. */
+  /** Where the line starts: the smoothed trend today. */
   fromKg: number;
   /** Measured rate from the last four weeks, kg a week (negative is losing). Null without enough weigh-ins. */
   rate: number | null;
@@ -264,7 +290,7 @@ export interface WeightProjection {
  * which needs at least four weigh-ins over at least 14 days: daily weight swings too much for less.
  */
 export function weightProjection(weights: WeightEntry[], today: string, targetKg: number): WeightProjection | null {
-  const fromKg = trendWeight(weights, today);
+  const fromKg = smoothedWeight(weights, today);
   if (fromKg === null || Math.abs(fromKg - targetKg) < 0.3) return null;
   const windowStart = addDays(today, -28);
   const recent = sortedWeights(weights).filter((w) => w.date >= windowStart && w.date <= today);

@@ -1517,7 +1517,7 @@ function EatingOutStep({ onAdd, initial }: { onAdd: (e: Omit<FoodEntry, "id" | "
                 // Not remembered; the usual choices come up next time.
               }
             }
-            onAdd({ name, portion, ...n, estimated: true, ...(total.fiveADay ? { fiveADay: Math.round(total.fiveADay * 10) / 10, fiveADayKind: "fv" as const } : {}) });
+            onAdd({ name, portion, ...n, estimated: true, out: true, ...(total.fiveADay ? { fiveADay: Math.round(total.fiveADay * 10) / 10, fiveADayKind: "fv" as const } : {}) });
           }}
         >
           <Plus className="mr-1.5 h-4 w-4" />Add
@@ -1611,7 +1611,7 @@ function SharedPlatesStep({ onAdd, onBack }: { onAdd: (e: Omit<FoodEntry, "id" |
       <p className="text-[11px] text-muted-foreground">Restaurant plates vary by about a quarter either way, mostly in butter, oil and cheese. Drinks aren't split: log your own from Search.</p>
       <div className="flex gap-2">
         <Button variant="outline" onClick={onBack}>Back</Button>
-        <Button className="flex-1" disabled={!dishes.length} onClick={() => onAdd({ name: "Shared plates", portion: `${shareText} of ${dishes.map(label).join(", ")}`, ...r.n, estimated: true })}>
+        <Button className="flex-1" disabled={!dishes.length} onClick={() => onAdd({ name: "Shared plates", portion: `${shareText} of ${dishes.map(label).join(", ")}`, ...r.n, estimated: true, out: true })}>
           <Plus className="mr-1.5 h-4 w-4" />Add my part
         </Button>
       </div>

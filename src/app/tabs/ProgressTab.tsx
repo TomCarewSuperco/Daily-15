@@ -17,6 +17,7 @@ import {
   todayKey,
   totalActiveDays,
   trendWeight,
+  smoothedWeight,
   weightProjection,
   PLAN_RATE,
   uid,
@@ -48,6 +49,7 @@ import { FitChart } from "../components/FitChart";
 import { lifeStageOf, pregnancyReview } from "../pregnancy";
 import { PreviewBadge } from "../components/PregnancyCard";
 import { EnergyCard } from "../components/EnergyCard";
+import { explainWeek } from "../weightWhy";
 import { targetsFor } from "../energy";
 
 const AXIS = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
@@ -62,7 +64,7 @@ function WeightTip({ active, payload, unit = "kg" }: { unit?: WeightUnit; active
   if (!d) return null;
   const rows: [string, number][] = [];
   if (d.kg !== undefined) rows.push(["Weigh-in", d.kg]);
-  if (d.trend !== undefined) rows.push(["7-day trend", d.trend]);
+  if (d.trend !== undefined) rows.push(["Trend", d.trend]);
   if (d.kg === undefined && d.proj !== undefined) rows.push(["Projection", d.proj]);
   return (
     <div style={tooltipStyle} className="px-3 py-2">
@@ -137,9 +139,11 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
   const current = latestWeight(state) ?? start;
   const change = Math.round((current - start) * 10) / 10;
   const remaining = Math.round((current - p.targetWeightKg) * 10) / 10;
-  const trendNow = trendWeight(state.weights, today);
-  const trend7 = trendWeight(state.weights, addDays(today, -7));
-  const trend30 = trendWeight(state.weights, addDays(today, -30));
+  // The smoothed trend: one heavy morning barely moves it.
+  const trendNow = smoothedWeight(state.weights, today);
+  const trend7 = smoothedWeight(state.weights, addDays(today, -7));
+  const trend30 = smoothedWeight(state.weights, addDays(today, -30));
+  const why = useMemo(() => (stage ? null : explainWeek(state, today, wu)), [state, today, stage, wu]); // eslint-disable-line react-hooks/exhaustive-deps
   const weekly = trendNow !== null && trend7 !== null ? trendNow - trend7 : null;
   const monthly = trendNow !== null && trend30 !== null ? trendNow - trend30 : null;
 
@@ -283,7 +287,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
         <div className="mt-4 flex items-center justify-between">
           <div className="flex gap-2.5 whitespace-nowrap text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-muted-foreground/50" />Weigh-ins</span>
-            <span className="flex items-center gap-1"><span className="inline-block h-0.5 w-3 bg-foreground" />{projection ? "Trend" : "7-day trend"}</span>
+            <span className="flex items-center gap-1"><span className="inline-block h-0.5 w-3 bg-foreground" />Trend</span>
             {projection && <span className="flex items-center gap-1"><span className="inline-block w-3 border-t-2 border-dashed border-foreground/60" />Projection</span>}
           </div>
           <div className="flex gap-1 text-xs">
@@ -316,6 +320,12 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
           <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">Weekly trend</div><div className="font-semibold tabular-nums">{fmtChange(weekly)}</div></div>
           <div className="rounded-xl bg-muted p-2.5"><div className="text-[11px] text-muted-foreground">Monthly trend</div><div className="font-semibold tabular-nums">{fmtChange(monthly)}</div></div>
         </div>
+        {why && (
+          <div className="mt-3 rounded-xl bg-[hsl(var(--note))] p-3 text-sm" data-testid="week-why">
+            <p className="font-medium">{why.headline}</p>
+            {why.lines.map((l) => <p key={l} className="mt-1 text-xs">{l}</p>)}
+          </div>
+        )}
         {projection && <ProjectionNote projection={projection} target={p.targetWeightKg} unit={wu} />}
         <p className="mt-3 text-xs text-muted-foreground">
           {stage

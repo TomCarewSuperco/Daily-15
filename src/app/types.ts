@@ -226,6 +226,8 @@ export interface FoodEntry extends Nutrients {
   fiveADayKind?: FiveADayKind;
   alcoholUnits?: number;
   caffeineMg?: number;
+  /** A restaurant or takeaway meal, from Eating out. */
+  out?: boolean;
   /** An estimate for a day, or the rest of a day, that wasn't logged: how it compared with a typical day. */
   rough?: RoughLevel;
   /** Whether the estimate covers the whole day or only the meals not logged. */
