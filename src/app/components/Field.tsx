@@ -21,9 +21,10 @@ interface NumFieldProps {
   step?: number;
   hint?: string;
   min?: number;
+  placeholder?: string;
 }
 
-export function NumField({ label, value, onChange, suffix, step = 1, hint, min = 0 }: NumFieldProps) {
+export function NumField({ label, value, onChange, suffix, step = 1, hint, min = 0, placeholder }: NumFieldProps) {
   return (
     <Field label={label} hint={hint}>
       <div className="relative">
@@ -33,6 +34,7 @@ export function NumField({ label, value, onChange, suffix, step = 1, hint, min =
           step={step}
           min={min}
           value={value ?? ""}
+          placeholder={placeholder}
           aria-label={label}
           onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))}
           className={suffix ? "pr-12" : ""}

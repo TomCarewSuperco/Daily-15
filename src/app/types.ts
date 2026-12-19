@@ -157,6 +157,8 @@ export interface Workout {
   floors?: number;
   /** Calories burned as shown by the machine or a watch. For the record only: not added to the food budget. */
   kcalBurned?: number;
+  /** kcalBurned is the app's estimate from time, intensity and weight, not a watch or machine figure. */
+  kcalEstimated?: boolean;
   restSec?: number;
   exercises: ExerciseEntry[];
   notes?: string;

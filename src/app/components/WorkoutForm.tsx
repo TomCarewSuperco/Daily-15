@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { formatPace, latestWeight, todayKey, uid } from "../calc";
-import { estimateRunKcal, isRunOrWalk, RUN_STYLES, TALK_TEST, type RunStyle } from "../running";
+import { formatWeight } from "../units";
+import { estimateWorkoutKcal, isRunOrWalk, RUN_STYLES, TALK_TEST, type RunStyle } from "../running";
 import { lastTimeFor, planSession, sessionMinutes } from "../gym";
 import { DISTANCE_CATEGORIES, STRENGTH_CATEGORIES, WORKOUT_CATEGORIES } from "../data";
 import { ExerciseDemo } from "../demos/ExerciseDemo";
@@ -85,7 +86,8 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
     setIncline(w?.inclinePct ?? "");
     setClimb(w?.climbM ?? "");
     setRunStyle(w?.runStyle ?? "steady");
-    setKcalBurned(w?.kcalBurned ?? "");
+    // An estimate isn't kept as typed: it's worked out again from the time and intensity.
+    setKcalBurned(w?.kcalEstimated ? "" : w?.kcalBurned ?? "");
     setRest(w?.restSec ?? "");
     setNotes(w?.notes ?? "");
     setSave(asTemplate);
@@ -105,9 +107,12 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const runWalk = isRunOrWalk(category) && !asTemplate;
   const weightKg = latestWeight(state) ?? 0;
   const totalMin = typeof duration === "number" ? duration + (showDistance && typeof secs === "number" ? Math.min(59, secs) / 60 : 0) : duration;
-  const estimate = runWalk && typeof duration === "number"
-    ? estimateRunKcal({ category, durationMin: typeof totalMin === "number" ? totalMin : duration, distanceKm: typeof distance === "number" ? distance : undefined, inclinePct: setting === "treadmill" && typeof incline === "number" ? incline : undefined, climbM: setting === "outdoors" && typeof climb === "number" ? climb : undefined, runStyle: category === "Running" ? runStyle : undefined }, weightKg)
+  const estimate = !asTemplate && typeof duration === "number"
+    ? estimateWorkoutKcal({ category, intensity, durationMin: typeof totalMin === "number" ? totalMin : duration, distanceKm: showDistance && typeof distance === "number" ? distance : undefined, inclinePct: runWalk && setting === "treadmill" && typeof incline === "number" ? incline : undefined, climbM: runWalk && setting === "outdoors" && typeof climb === "number" ? climb : undefined, runStyle: category === "Running" ? runStyle : undefined }, weightKg)
     : null;
+  const fromWhat = runWalk
+    ? `${typeof distance === "number" && distance > 0 ? "pace, " : ""}${setting === "treadmill" && incline ? "incline, " : climb ? "climb, " : ""}time`
+    : `${showDistance && typeof distance === "number" && distance > 0 && (category === "Cycling" || category === "Swimming") ? "speed, " : "intensity, "}time`;
   const pace = showDistance && typeof distance === "number" && distance > 0 && typeof totalMin === "number" && totalMin > 0 ? totalMin / distance : null;
   const setEx = (i: number, fn: (e: ExerciseEntry) => ExerciseEntry) => setExercises((xs) => xs.map((x, j) => (j === i ? fn(x) : x)));
   const prebuilt = useMemo(() => PREBUILT.filter((w) => equipment === "all" || w.equipment === equipment), [equipment]);
@@ -142,7 +147,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
       ...(category === "Stair climber" && typeof floors === "number" && floors > 0 ? { floors } : {}),
       ...(runWalk ? { setting, ...(setting === "treadmill" && typeof incline === "number" && incline > 0 ? { inclinePct: incline } : {}), ...(setting === "outdoors" && typeof climb === "number" && climb > 0 ? { climbM: climb } : {}) } : {}),
       ...(category === "Running" ? { runStyle } : {}),
-      ...(typeof kcalBurned === "number" && kcalBurned > 0 ? { kcalBurned } : {}),
+      ...(typeof kcalBurned === "number" && kcalBurned > 0 ? { kcalBurned } : estimate ? { kcalBurned: estimate, kcalEstimated: true } : {}),
       restSec: typeof rest === "number" ? rest : undefined,
       exercises: cleaned,
       notes: notes.trim() || undefined,
@@ -273,8 +278,13 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
               {!asTemplate && (
                 <div className="grid grid-cols-2 gap-3">
                   {category === "Stair climber" && <NumField label="Floors" value={floors} onChange={setFloors} suffix="floors" />}
-                  <NumField label="Calories burned" value={kcalBurned} onChange={setKcalBurned} suffix="kcal" hint={estimate && kcalBurned === "" ? `About ${estimate.toLocaleString("en-GB")} kcal, estimated from ${typeof distance === "number" && distance > 0 ? "pace, " : ""}${setting === "treadmill" && incline ? "incline, " : climb ? "climb, " : ""}time and your weight` : undefined} />
+                  <NumField label="Calories burned" value={kcalBurned} onChange={setKcalBurned} suffix="kcal" placeholder={estimate ? `About ${estimate.toLocaleString("en-GB")}` : undefined} />
                 </div>
+              )}
+              {!asTemplate && estimate && kcalBurned === "" && (
+                <p className="-mt-2 text-xs text-muted-foreground">
+                  About {estimate.toLocaleString("en-GB")} kcal, estimated from {fromWhat} and your weight ({formatWeight(weightKg, state.profile?.weightUnit ?? "kg")}). Saved with the workout. Type your watch's figure to replace it.
+                </p>
               )}
               {!asTemplate && typeof kcalBurned === "number" && kcalBurned > 0 && (
                 <p className="-mt-2 text-xs text-muted-foreground">Calories from the machine or your watch are kept with the workout for your record. They aren't added to your food budget: machines tend to overestimate, and your target already allows for your activity level.</p>

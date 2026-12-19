@@ -137,3 +137,44 @@ export function buildUpWarning(workouts: Workout[], today: string): { last7: num
   const usual = sum(plusDays(today, -34), plusDays(today, -7)) / 4;
   return last7 >= usual * 1.3 && last7 - usual >= 5 ? { last7: Math.round(last7 * 10) / 10, usual: Math.round(usual * 10) / 10 } : null;
 }
+
+/*
+ * Everything else: METs by activity and how hard it felt, from the Compendium of Physical
+ * Activities (Ainsworth and others). Swims and rides with a distance use their speed instead.
+ * Gross calories, like the run estimate: MET x body weight in kg x hours.
+ */
+const ACTIVITY_METS: Record<string, [light: number, moderate: number, intense: number]> = {
+  HIIT: [6, 8, 10],
+  "Circuit training": [4.3, 5.5, 8],
+  "Weight training": [3.5, 5, 6],
+  Cycling: [4, 6.8, 10],
+  Swimming: [5.8, 7, 9.8],
+  "Stair climber": [6, 8.8, 10],
+  "Cross-trainer": [4.5, 5, 6.5],
+  "Rowing machine": [4.8, 7, 8.5],
+  Boxing: [5.5, 7.8, 10],
+  Yoga: [2.5, 3, 4],
+  Pilates: [2.8, 3, 4],
+  "Home workout": [3.5, 5, 8],
+  "Sport or other": [4, 6, 8],
+};
+const LEVEL: Record<Intensity, 0 | 1 | 2> = { light: 0, moderate: 1, intense: 2 };
+
+function metFromSpeed(category: string, km: number, min: number): number | null {
+  const kmh = km / (min / 60);
+  if (category === "Cycling") return kmh < 16 ? 4 : kmh < 19 ? 6.8 : kmh < 22 ? 8 : kmh < 25 ? 10 : 12;
+  if (category === "Swimming") {
+    const mPerMin = (km * 1000) / min;
+    return mPerMin < 40 ? 6 : mPerMin < 55 ? 8.3 : 10;
+  }
+  return null;
+}
+
+/** Calories for any logged workout: runs and walks from pace, everything else from METs. Null without a weight or time. */
+export function estimateWorkoutKcal(w: Pick<Workout, "category" | "durationMin" | "distanceKm" | "inclinePct" | "climbM" | "runStyle" | "intensity">, weightKg: number): number | null {
+  if (isRunOrWalk(w.category)) return estimateRunKcal(w, weightKg);
+  if (!w.durationMin || w.durationMin <= 0 || !weightKg) return null;
+  const mets = ACTIVITY_METS[w.category] ?? ACTIVITY_METS["Sport or other"];
+  const met = (w.distanceKm && w.distanceKm > 0 ? metFromSpeed(w.category, w.distanceKm, w.durationMin) : null) ?? mets[LEVEL[w.intensity]];
+  return Math.round((met * weightKg * (w.durationMin / 60)) / 10) * 10;
+}
