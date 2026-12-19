@@ -108,3 +108,12 @@ test("nothing to say without a recent weigh-in", () => {
   s.weights = s.weights.filter((w) => w.date !== TODAY);
   assert.equal(explainWeek(s, TODAY), null);
 });
+
+test("smoothed weight: on a steady loss it sits through the weigh-ins, not a week behind", () => {
+  const ws = Array.from({ length: 29 }, (_, i) => ({ id: `${i}`, date: day(28 - i), kg: 90 - (0.5 / 7) * i }));
+  const t = smoothedWeight(ws, TODAY)!;
+  assert.ok(Math.abs(t - 88) < 0.05, `trend ${t}`);
+  const sparse = ws.filter((_, i) => i % 3 === 0);
+  const ts = smoothedWeight(sparse, TODAY)!;
+  assert.ok(Math.abs(ts - 88) < 0.05, `sparse trend ${ts}`);
+});

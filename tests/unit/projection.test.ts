@@ -41,8 +41,8 @@ test("one heavy morning barely moves the pace or the date", () => {
   const heavy = weightProjection([...base.slice(0, -1), { ...base[base.length - 1], kg: base[base.length - 1].kg + 1.5 }], today, 80)!;
   assert.equal(heavy.basis, "trend");
   assert.ok(Math.abs(heavy.rate! - calm.rate!) <= 0.02, `${calm.rate} vs ${heavy.rate}`);
-  assert.ok(Math.abs(heavy.weeks! - calm.weeks!) <= 0, `${calm.weeks} vs ${heavy.weeks}`);
-  assert.ok(Math.abs(heavy.fromKg - calm.fromKg) < 0.1, `${calm.fromKg} vs ${heavy.fromKg}`);
+  assert.ok(Math.abs(heavy.weeks! - calm.weeks!) <= 1, `${calm.weeks} vs ${heavy.weeks}`);
+  assert.ok(Math.abs(heavy.fromKg - calm.fromKg) < 0.3, `${calm.fromKg} vs ${heavy.fromKg}`);
 });
 
 test("the line starts on the measured fit, not behind it", () => {

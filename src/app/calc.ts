@@ -238,25 +238,86 @@ export const SMOOTHING = 0.15;
 /** A smoothed trend older than this, with no weigh-in since, says nothing about now. */
 const STALE_DAYS = 14;
 
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+const dayGap = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 86400000);
+const FIT_DAYS = 28;
+
+/** One point a day (the mean of that day's weigh-ins) over the 28 days to `date`; x is days before it, negative. */
+function dailyPoints(weights: WeightEntry[], date: string) {
+  const from = addDays(date, -FIT_DAYS);
+  const byDay = new Map<string, number[]>();
+  for (const w of weights) if (w.date >= from && w.date <= date) byDay.set(w.date, [...(byDay.get(w.date) ?? []), w.kg]);
+  return [...byDay.entries()].map(([d, ks]) => ({ x: dayGap(date, d), y: ks.reduce((a, b) => a + b, 0) / ks.length })).sort((a, b) => a.x - b.x);
+}
+
+function firstInWindow(weights: WeightEntry[], date: string): string | undefined {
+  const pts = dailyPoints(weights, date);
+  return pts.length ? addDays(date, pts[0].x) : undefined;
+}
+
+/**
+ * A robust straight line through the last 28 days of weigh-ins: the median of the slopes between
+ * every pair of days, refitted without the odd day far off the line. Needs weigh-ins on at least
+ * four days over at least 14 days (`minSpan`). `level` is the line's value on `date`.
+ */
+export function weightLine(weights: WeightEntry[], date: string, minSpan = 14): { perDay: number; level: number } | null {
+  const pts = dailyPoints(weights, date);
+  if (pts.length < 4 || pts[0].x > -minSpan) return null;
+  const fitLine = (ps: { x: number; y: number }[]) => {
+    const slopes: number[] = [];
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) slopes.push((ps[j].y - ps[i].y) / (ps[j].x - ps[i].x));
+    const perDay = median(slopes);
+    return { perDay, level: median(ps.map((p) => p.y - perDay * p.x)) };
+  };
+  const line = fitLine(pts);
+  // Set aside the odd day far off the line (a salty night, a missed reading), then fit again: 0.8 kg
+  // or more, or two and a half times the usual scatter, and no more than one day in ten. A real
+  // change shows on the following days too, so it stays in.
+  const resid = pts.map((p) => p.y - (line.level + line.perDay * p.x));
+  const spread = 1.4826 * median(resid.map(Math.abs));
+  const off = pts.filter((_, i) => Math.abs(resid[i]) > Math.max(0.8, 2.5 * spread));
+  if (off.length && off.length <= Math.max(1, Math.floor(pts.length / 10)) && pts.length - off.length >= 4) return fitLine(pts.filter((p) => !off.includes(p)));
+  return line;
+}
+
+/** The lag correction is capped: a moving average this far behind means the line fit is the odd one out. */
+const MAX_LAG_FIX_KG = 1;
+
 /**
  * The weight trend as a weighted moving average: each weigh-in moves the line 15% of the way towards
  * it per day since the last (so a reading after a three-day gap counts for more). One heavy morning
- * after a salty meal barely moves it; a real change shows within a week or two. The method behind
- * The Hacker's Diet and most weight-trend apps. Same-day weigh-ins are averaged first.
+ * after a salty meal barely moves it. Same-day weigh-ins are averaged first.
+ *
+ * A moving average runs behind a steady loss or gain, by about six days' worth of change. So the
+ * average's age in days is tracked and, with a measured pace (weightLine), the line is moved forward
+ * by that many days of it. On a steady loss it then sits through the weigh-ins, not above them.
  */
 export function smoothedWeight(weights: WeightEntry[], date: string): number | null {
   const byDay = new Map<string, number[]>();
   for (const w of weights) if (w.date <= date) byDay.set(w.date, [...(byDay.get(w.date) ?? []), w.kg]);
   const days = [...byDay.keys()].sort();
   if (!days.length || days[days.length - 1] < addDays(date, -STALE_DAYS)) return null;
-  const gap = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 86400000);
   const avg = (d: string) => byDay.get(d)!.reduce((s, k) => s + k, 0) / byDay.get(d)!.length;
   let trend = avg(days[0]);
+  // How many days behind the average is, on a straight-line trend.
+  let lag = 0;
   for (let i = 1; i < days.length; i++) {
-    const a = 1 - (1 - SMOOTHING) ** gap(days[i - 1], days[i]);
+    const gap = dayGap(days[i - 1], days[i]);
+    const a = 1 - (1 - SMOOTHING) ** gap;
     trend += a * (avg(days[i]) - trend);
+    lag = (1 - a) * (lag + gap);
   }
-  return trend;
+  lag += dayGap(days[days.length - 1], date);
+  // Phased in over the first four weeks, from a week of weigh-ins, so the line doesn't step when it starts.
+  const fit = weightLine(weights, date, 7);
+  if (!fit) return trend;
+  const span = Math.min(FIT_DAYS, dayGap(days.find((d) => d >= addDays(date, -FIT_DAYS))!, date));
+  const fix = Math.max(-MAX_LAG_FIX_KG, Math.min(MAX_LAG_FIX_KG, fit.perDay * lag)) * Math.min(1, span / FIT_DAYS);
+  return trend + fix;
 }
 
 export function weightSeries(weights: WeightEntry[]) {
@@ -285,56 +346,22 @@ export interface WeightProjection {
   since?: string;
 }
 
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-};
-
 /**
- * Where the weight trend is heading. The rate is a robust straight-line fit (the median of the slopes
- * between every pair of weigh-in days) over the last 28 days, refitted without days far off the line,
- * so one heavy or light morning barely moves the date. It needs weigh-ins on at least four days over at least 14 days. With a measured
- * pace, the line starts where that fit puts today; otherwise at the smoothed trend.
+ * Where the weight trend is heading. The rate is the robust line fit over the last 28 days, so one
+ * heavy or light morning barely moves the date. It needs weigh-ins on at least four days over at
+ * least 14 days. The line starts at the smoothed trend today, which sits on that fit.
  */
 export function weightProjection(weights: WeightEntry[], today: string, targetKg: number): WeightProjection | null {
-  const smoothed = smoothedWeight(weights, today);
-  if (smoothed === null) return null;
-  const windowStart = addDays(today, -28);
-  const day = (d: string) => Math.round((new Date(`${d}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000);
-  // One point a day: the mean of that day's weigh-ins.
-  const byDay = new Map<string, number[]>();
-  for (const w of weights) if (w.date >= windowStart && w.date <= today) byDay.set(w.date, [...(byDay.get(w.date) ?? []), w.kg]);
-  const pts = [...byDay.entries()].map(([d, ks]) => ({ x: day(d), y: ks.reduce((a, b) => a + b, 0) / ks.length })).sort((a, b) => a.x - b.x);
-  let rate: number | null = null;
-  let level: number | null = null;
-  if (pts.length >= 4 && pts[0].x <= -14) {
-    const fitLine = (ps: { x: number; y: number }[]) => {
-      const slopes: number[] = [];
-      for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) slopes.push((ps[j].y - ps[i].y) / (ps[j].x - ps[i].x));
-      const perDay = median(slopes);
-      // Today's level on that line (x is 0 today).
-      return { perDay, level: median(ps.map((p) => p.y - perDay * p.x)) };
-    };
-    let line = fitLine(pts);
-    // Set aside the odd day far off the line (a salty night, a missed reading), then fit again: 0.8 kg
-    // or more, or two and a half times the usual scatter, and no more than one day in ten. A real
-    // change shows on the following days too, so it stays in.
-    const resid = pts.map((p) => p.y - (line.level + line.perDay * p.x));
-    const spread = 1.4826 * median(resid.map(Math.abs));
-    const off = pts.filter((_, i) => Math.abs(resid[i]) > Math.max(0.8, 2.5 * spread));
-    if (off.length && off.length <= Math.max(1, Math.floor(pts.length / 10)) && pts.length - off.length >= 4) line = fitLine(pts.filter((p) => !off.includes(p)));
-    rate = Math.round(line.perDay * 7 * 100) / 100;
-    level = line.level;
-  }
-  const toward0 = Math.sign(targetKg - smoothed);
+  const fromKg = smoothedWeight(weights, today);
+  if (fromKg === null || Math.abs(fromKg - targetKg) < 0.3) return null;
+  const fit = weightLine(weights, today);
+  const rate = fit ? Math.round(fit.perDay * 7 * 100) / 100 : null;
+  const toward = Math.sign(targetKg - fromKg);
   // The measured pace counts if it heads for the target at 0.1 kg a week or more.
-  const basis = rate !== null && Math.sign(rate) === toward0 && Math.abs(rate) >= 0.1 ? "trend" : "plan";
-  const fromKg = basis === "trend" && level !== null ? level : smoothed;
-  if (Math.abs(fromKg - targetKg) < 0.3 || Math.sign(targetKg - fromKg) !== toward0) return null;
+  const basis = rate !== null && Math.sign(rate) === toward && Math.abs(rate) >= 0.1 ? "trend" : "plan";
   const pace = basis === "trend" ? Math.abs(rate!) : PLAN_RATE;
   const weeks = Math.abs(targetKg - fromKg) / pace;
-  const since = pts.length ? addDays(today, pts[0].x) : undefined;
+  const since = firstInWindow(weights, today);
   if (weeks > 104) return { fromKg, rate, basis, weeks: null, date: null, since };
   return { fromKg, rate, basis, weeks: Math.round(weeks), date: addDays(today, Math.round(weeks * 7)), since };
 }
