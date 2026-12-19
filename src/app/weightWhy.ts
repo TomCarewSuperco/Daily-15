@@ -5,10 +5,23 @@ import type { AppState, FoodEntry } from "./types";
 
 /*
  * Why the scale moved this week, from everything the app knows: what was eaten against what this
- * person burns, and the things that hold water for a few days (salt, a jump in carbohydrate,
- * alcohol, a hard session). Fat can't change faster than the calories allow, about 7,700 kcal a
- * kilo, so a jump the food log can't account for is mostly water and passes. Estimates throughout;
- * wording for review by a dietitian.
+ * person burns, and short-term causes that pass (a jump in carbohydrate, bigger and saltier meals,
+ * alcohol, a hard session). Estimates throughout. Evidence behind the figures and wording:
+ *
+ * - 7,700 kcal a kilo (Wishnofsky's 3,500 kcal a pound) holds roughly for fat over the long run in
+ *   people with plenty of body fat. Early or short-term change has less energy per kilo because it
+ *   includes water: about 4,900 kcal a kilo at four weeks in CALERIE (PMC3810417), and Hall,
+ *   IJO 2008 (doi:10.1038/sj.ijo.0803720). So the food figure is read as fat, and a rise is
+ *   called water only when food explains under half of it.
+ * - Glycogen is stored with at least 3 g of water a gram (Fernández-Elías et al., Eur J Appl Physiol
+ *   2015, PMID 25911631).
+ * - Salt: controlled ward studies found sodium stored without a rise in body water or weight
+ *   (PMID 10751219, PMID 19173770, jci.org/articles/view/88530). A possible reason only.
+ * - Alcohol: diuresis while drinking, then water retention overnight with raised vasopressin
+ *   (PMID 7573805). No study found that measured morning weight, so a possible reason only.
+ * - Muscle swelling peaks two to five days after unaccustomed eccentric work.
+ * - Weight rises over weekends and falls on weekdays, about 0.35% of body weight a week, and the
+ *   authors call it normal (PMID 24504358, PMC7192384).
  */
 
 export type WeekVerdict = "water-up" | "food-up" | "water-down" | "food-down" | "steady" | "unknown";
@@ -93,15 +106,15 @@ export function explainWeek(state: AppState, today = todayKey(), unit: WeightUni
     if (salt >= 7 || (saltBefore > 0 && salt >= saltBefore * 1.4 && salt >= 5)) water.push(`about ${Math.round(salt)} g of salt a day${saltBefore ? `, against your usual ${Math.round(saltBefore)} g` : ""}`);
     const carbs = recentN.reduce((s, n) => s + n.carbs, 0) / recentN.length;
     const carbsBefore = beforeN.length >= 4 ? beforeN.reduce((s, n) => s + n.carbs, 0) / beforeN.length : null;
-    if (carbsBefore !== null && carbs >= carbsBefore + 60 && carbs >= carbsBefore * 1.3) water.push(`${fmt(carbs - carbsBefore)} g more carbohydrate a day than usual (the body stores about 3 g of water with each gram)`);
+    if (carbsBefore !== null && carbs >= carbsBefore + 60 && carbs >= carbsBefore * 1.3) water.push(`${fmt(carbs - carbsBefore)} g more carbohydrate a day than usual (each gram is stored with about 3 g of water)`);
   }
   const recentUnits = state.foods.filter((f) => recent.includes(f.date)).reduce((s, f) => s + (f.alcoholUnits ?? 0), 0);
   if (recentUnits >= 6) water.push(`${Math.round(recentUnits)} units of alcohol`);
   const recentOut = state.foods.filter((f) => recent.includes(f.date) && isOut(f)).length;
-  if (recentOut >= 2) water.push(`${recentOut} restaurant or takeaway meals, which tend to be salty`);
+  if (recentOut >= 2) water.push(`${recentOut} restaurant or takeaway meals, usually bigger and saltier than home cooking`);
   const hard = state.workouts.filter((w) => recent.includes(w.date) && (w.intensity === "intense" || /weight training|circuit|hiit/i.test(w.category)));
   const quietBefore = !state.workouts.some((w) => w.date >= addDays(latest.date, -10) && w.date < recent[0] && (w.intensity === "intense" || /weight training|circuit|hiit/i.test(w.category)));
-  if (hard.length && quietBefore) water.push("a hard session after a quiet spell: muscles hold water while they repair");
+  if (hard.length && quietBefore) water.push("a hard session after a quiet spell: worked muscles can swell for two to five days");
 
   const amt = (kg: number) => formatWeightAmount(kg, unit);
   const lines: string[] = [];
@@ -124,12 +137,12 @@ export function explainWeek(state: AppState, today = todayKey(), unit: WeightUni
       lines.push(`Only ${full.length} fully logged ${full.length === 1 ? "day" : "days"} this week, so the food can't say how much is real. Fat can't go on faster than about ${fmt(KCAL_PER_KG)} kcal a kilo over what you burn.`);
     } else if (foodKg < scaleKg * 0.5) {
       verdict = "water-up";
-      headline = `Up ${amt(scaleKg)} on the scale, but your food accounts for ${foodKg <= 0.05 ? "none of it" : `about ${amt(foodKg)}`}.`;
-      lines.push(`You averaged ${fmt(avgIntake!)} kcal a day, ${vsBurn(avgIntake!)}. The rest is most likely water, and it usually goes within three to five days of normal eating.`);
+      headline = `Up ${amt(scaleKg)} on the scale, but your food accounts for ${foodKg <= 0.05 ? "none of it" : `about ${amt(foodKg)} of fat`}.`;
+      lines.push(`You averaged ${fmt(avgIntake!)} kcal a day, ${vsBurn(avgIntake!)}. The rest is most likely water and food still being digested. Short-term jumps like this usually fade over the following days of normal eating, as weekend gains do.`);
     } else {
       verdict = "food-up";
       headline = `Up ${amt(scaleKg)}, and your food log agrees.`;
-      lines.push(`You averaged ${fmt(avgIntake!)} kcal a day, ${vsBurn(avgIntake!)}: enough for about ${amt(foodKg)} in a week.`);
+      lines.push(`You averaged ${fmt(avgIntake!)} kcal a day, ${vsBurn(avgIntake!)}: enough for about ${amt(foodKg)} of fat in a week.`);
     }
   } else if (foodKg !== null && scaleKg < foodKg - 0.5) {
     verdict = "water-down";
@@ -142,7 +155,7 @@ export function explainWeek(state: AppState, today = todayKey(), unit: WeightUni
   }
 
   if (foodKg === null && scaleKg <= 0) lines.push(`Log three or more full days a week, or mark them complete on Nutrition, and this will show how much of the change is fat and how much is water.`);
-  if (water.length && verdict !== "food-down" && verdict !== "water-down" && scaleKg > 0) lines.push(`Likely water from the last three days: ${water.join("; ")}.`);
+  if (water.length && verdict !== "food-down" && verdict !== "water-down" && scaleKg > 0) lines.push(`Possible reasons from the last three days: ${water.join("; ")}.`);
   if (Math.abs(scaleKg - trendKg) >= 0.5) lines.push(`The trend line, which evens out daily swings, moved ${trendKg > 0 ? "up" : trendKg < 0 ? "down" : "by"} ${trendKg ? amt(trendKg) : "nothing"}.`);
 
   // What would help most with the goal, from this week's food.
