@@ -920,9 +920,10 @@ function AmountStep({ pending, setPending, onAdd, onBack, onBuild }: { pending: 
               </span>
             </div>
           ))}
-          <button className="text-sm underline underline-offset-2" onClick={() => { setPlate((xs) => [...xs, entry]); setPending({ ...pending, qty: 1 }); }}>
-            + Add this and choose another part
-          </button>
+          <Button variant="outline" className="w-full" onClick={() => { setPlate((xs) => [...xs, entry]); setPending({ ...pending, qty: 1 }); }}>
+            <Plus className="h-4 w-4" /> Add this, then choose another part
+          </Button>
+          {!plate.length && <p className="text-xs text-muted-foreground">Had more than one part, such as a breast and a wing? Add each in turn and they're logged together.</p>}
         </div>
       )}
       <NutrientGrid n={sumNutrients([...plate, entry, ...(extra ? [extra] : [])])} />

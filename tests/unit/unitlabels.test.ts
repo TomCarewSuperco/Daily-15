@@ -24,3 +24,7 @@ test("sizes of the food show just the size", () => {
 test("beside only a half, the full one reads as whole", () => {
   assert.deepEqual(unitChipLabels("Parsnip", ["parsnip", "half parsnip"]), ["whole", "half"]);
 });
+
+test("a whole, half and quarter chicken read as sizes", () => {
+  assert.deepEqual(unitChipLabels("Chicken, whole roast, skin on", ["whole chicken", "half chicken", "quarter chicken"]), ["whole", "half", "quarter"]);
+});

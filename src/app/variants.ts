@@ -176,23 +176,25 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    key: "chicken", title: "Chicken", question: "Which part?", usual: 0, mixable: true,
+    key: "chicken", title: "Chicken", question: "Which part?", usual: 0, mixable: true, pieces: true,
     options: [
       ["Breast", "Chicken breast, roast, skin on"],
       ["Thigh", "Chicken thigh, roast, skin on"],
       ["Drumstick", "Chicken drumstick, roast, skin on"],
       ["Leg", "Chicken leg, roast, skin on"],
       ["Wing", "Chicken wing, roast, skin on"],
+      ["Whole bird", "Chicken, whole roast, skin on"],
     ],
   },
   {
-    key: "chicken-no-skin", title: "Chicken, skin removed", question: "Which part?", usual: 0, mixable: true,
+    key: "chicken-no-skin", title: "Chicken, skin removed", question: "Which part?", usual: 0, mixable: true, pieces: true,
     options: [
       ["Breast", "Chicken breast, roast, skin removed"],
       ["Thigh", "Chicken thigh, roast, skin removed"],
       ["Drumstick", "Chicken drumstick, roast, skin removed"],
       ["Leg", "Chicken leg, roast, skin removed"],
       ["Wing", "Chicken wing, roast, skin removed"],
+      ["Whole bird", "Chicken, whole roast, skin removed"],
     ],
   },
   {
@@ -396,6 +398,7 @@ const SKIN: [on: string, off: string][] = [
   ["Chicken drumstick, roast, skin on", "Chicken drumstick, roast, skin removed"],
   ["Chicken leg, roast, skin on", "Chicken leg, roast, skin removed"],
   ["Chicken wing, roast, skin on", "Chicken wing, roast, skin removed"],
+  ["Chicken, whole roast, skin on", "Chicken, whole roast, skin removed"],
   ["Salmon fillet, cooked, skin on", "Salmon fillet, cooked, skin removed"],
   ["Smoked mackerel, skin on", "Smoked mackerel, skin removed"],
   ["Mackerel, grilled, skin on", "Mackerel, grilled, skin removed"],
@@ -606,8 +609,10 @@ export function switchTo<P extends Portion>(p: P, f: FoodItem): P {
   let qty = amount;
   const size = (n: string) => /\b(mini|large|restaurant|thick)\b/.exec(n)?.[1] ?? "";
   if (old && groupOf(p.name)?.pieces && groupOf(f.name)?.pieces && f.units.length) {
-    // One of the same size: a large flatbread becomes a large wrap, a flatbread a pitta.
-    const i = f.units.findIndex((x) => size(x.name) === size(old.name));
+    // The same measure, or one of the same size: a half chicken stays a half with the skin off,
+    // a large flatbread becomes a large wrap, a flatbread a pitta.
+    const same = f.units.findIndex((x) => x.name === old.name);
+    const i = same >= 0 ? same : f.units.findIndex((x) => size(x.name) === size(old.name));
     unitIdx = i >= 0 ? i : 0;
     qty = p.qty;
   } else if (old) {

@@ -149,7 +149,7 @@ test("an entry saved with old measures picks up the current ones, keeping the am
 
 test("chicken by the part, skin on or removed, keeping the count", () => {
   const v = variantsFor("Chicken thigh, roast, skin on")!;
-  assert.equal(v.options.length, 5);
+  assert.equal(v.options.length, 6);
   assert.equal(v.mixable, true);
   assert.equal(v.skin!.other.name, "Chicken thigh, roast, skin removed");
   assert.ok(v.skin!.other.kcal < item("Chicken thigh, roast, skin on").kcal);
@@ -263,4 +263,18 @@ test("switching flatbread keeps the count and size, not the weight", () => {
   assert.equal(two.qty, 2);
   const large = switchTo(pendingOf("Flatbread, plain", 1, 1), item("Tortilla wrap"));
   assert.equal(large.units[large.unitIdx].name, "large wrap");
+});
+
+test("a whole or half roast chicken, by the bird, skin on or off", () => {
+  const v = variantsFor("Chicken, whole roast, skin on")!;
+  assert.equal(v.options[v.current].label, "Whole bird");
+  const half = pendingOf("Chicken, whole roast, skin on", 1, 1);
+  assert.equal(half.units[1].name, "half chicken");
+  const off = switchTo(half, v.skin!.other);
+  assert.equal(off.units[off.unitIdx].name, "half chicken");
+  assert.equal(off.qty, 1);
+  // A leg becomes one of the other part, not the same weight of it.
+  const breast = switchTo(pendingOf("Chicken leg, roast, skin on", 0, 1), item("Chicken breast, roast, skin on"));
+  assert.equal(breast.units[breast.unitIdx].name, "breast");
+  assert.equal(breast.qty, 1);
 });

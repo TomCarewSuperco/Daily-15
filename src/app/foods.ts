@@ -205,6 +205,9 @@ const BASE: FoodItem[] = [
   food("Chicken leg, roast, skin removed", "g", 176, 25.0, 0, 8.4, 0, [u("leg (thigh and drumstick)", 130, "legs (thigh and drumstick)")]),
   food("Chicken wing, roast, skin on", "g", 226, 24.8, 0, 14.1, 0, [u("whole wing", 30, "whole wings"), u("wing piece", 15, "wing pieces"), u("large whole wing", 45, "large whole wings")]),
   food("Chicken wing, roast, skin removed", "g", 164, 26.9, 0, 6.3, 0, [u("whole wing", 30, "whole wings"), u("wing piece", 15, "wing pieces"), u("large whole wing", 45, "large whole wings")]),
+  // A roast chicken's meat: about 700 g with skin from a typical 1.5 to 1.6 kg bird (shop rotisserie or home roast). The app's estimate of the yield.
+  food("Chicken, whole roast, skin on", "g", 218, 26.3, 0, 12.5, 0, [u("whole chicken", 700, "whole chickens"), u("half chicken", 350, "half chickens"), u("quarter chicken", 175, "quarter chickens")]),
+  food("Chicken, whole roast, skin removed", "g", 177, 27.3, 0, 7.5, 0, [u("whole chicken", 630, "whole chickens"), u("half chicken", 315, "half chickens"), u("quarter chicken", 160, "quarter chickens")]),
   // Mince by fat: 5% (extra lean) and regular (around 15 to 20%), CoFID stewed values.
   food("Beef mince 5% fat, cooked", "g", 175, 27, 0, 7.5, 0, [u("portion", 125)]),
   food("Beef mince, regular, cooked", "g", 209, 21.8, 0, 13.5, 0, [u("portion", 125)]),

@@ -4,7 +4,7 @@
  * its own. A size of the food itself ('mini muffin' on Muffin, 'large egg' on Egg) shows just the size.
  * The full unit name is still used in the amount line ('1 mini muffin (25 g)').
  */
-const SIZE = /^(mini|small|medium|large|extra large|jumbo|king-size|big|regular|half|whole|thin|thick)$/;
+const SIZE = /^(mini|small|medium|large|extra large|jumbo|king-size|big|regular|half|quarter|whole|thin|thick)$/;
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 const singular = (w: string) => (w.length > 3 ? w.replace(/ies$/, "y").replace(/([^s])s$/, "$1") : w);
 const words = (s: string) => norm(s).split(/[^a-z0-9]+/).filter(Boolean).map(singular);

@@ -189,7 +189,7 @@ const product = (code, name, brand, kcal) => ({ code, product_name: name, brands
   await p.getByRole("button", { name: "Add to dinner" }).click();
   await p.getByPlaceholder(/Search foods/).fill("chicken");
   await p.getByText("Chicken", { exact: true }).first().click();
-  await p.getByRole("button", { name: /Add this and choose another part/ }).click();
+  await p.getByRole("button", { name: /Add this, then choose another part/ }).click();
   await p.getByRole("radio", { name: /^Thigh/ }).click();
   await p.getByRole("radio", { name: /^Removed/ }).click();
   await p.screenshot({ path: OUT + "/f11-chicken.png" });
