@@ -25,9 +25,9 @@ const NOT_CEREAL = /\bbar\b|bars\b|made (up|with)|cooked|cookie|biscuit/i;
 const SALAD = /salad leaves|mixed leaves|lettuce|rocket|watercress|baby spinach|iceberg|romaine|little gem|\bcos\b|side salad|green salad|^salad, green|leaf salad/i;
 const NOT_SALAD = /dressing|potato|coleslaw|pasta|egg|tuna|chicken|caesar|with |sandwich|taco|burger|wrap|roll/i;
 
-// Bread and toast, eaten as slices. Not sandwiches, toast that already has something on it, or bread in a dish.
-const BREAD = /\b(bread|toast|bagels?|crumpets?|english muffins?|bread rolls?|baguette|ciabatta|sourdough|rye|brioche|teacakes?|pitta|bloomer|farmhouse|tiger loaf)\b/i;
-const NOT_BREAD = /sandwich|buttered|on toast|toast,? with|avocado toast|french toast|garlic|pudding|crumbs|sauce|crispbread|crackers?|croutons?|cheese on|naan|flour|dough, raw|stuffing|\bsoda\b.*farl|toastie|pizza|wrap|\bbuns?\b|and butter|\bwith\b|p[âa]t[ée]/i;
+// Bread and toast, eaten as slices. Not flatbreads (no butter or jam on a pitta), sandwiches, toast that already has something on it, or bread in a dish.
+const BREAD = /\b(bread|toast|bagels?|crumpets?|english muffins?|bread rolls?|baguette|ciabatta|sourdough|rye|brioche|teacakes?|bloomer|farmhouse|tiger loaf)\b/i;
+const NOT_BREAD = /sandwich|buttered|on toast|toast,? with|avocado toast|french toast|garlic|pudding|crumbs|sauce|crispbread|crackers?|croutons?|cheese on|naan|pitta|flat ?bread|chapati|roti|paratha|tortilla|flour|dough, raw|stuffing|\bsoda\b.*farl|toastie|pizza|wrap|\bbuns?\b|and butter|\bwith\b|p[âa]t[ée]/i;
 
 const COMPANIONS: (Companion & { match: (n: string) => boolean })[] = [
   {

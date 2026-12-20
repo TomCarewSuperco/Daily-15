@@ -253,3 +253,14 @@ test("steak asks which cut, keeps the fat choice and search shows one row", asyn
   const rib = collapse(searchFoods(FOOD_DB, "ribeye", 10), "ribeye", []);
   assert.equal(rib[0].food.name, "Ribeye steak, grilled");
 });
+
+test("switching flatbread keeps the count and size, not the weight", () => {
+  const one = switchTo(pendingOf("Flatbread, plain", 0, 1), item("Pitta bread, white"));
+  assert.equal(one.units[one.unitIdx].name, "pitta");
+  assert.equal(one.qty, 1);
+  const two = switchTo(pendingOf("Naan bread", 0, 2), item("Chapati, shop-bought"));
+  assert.equal(two.units[two.unitIdx].name, "chapati");
+  assert.equal(two.qty, 2);
+  const large = switchTo(pendingOf("Flatbread, plain", 1, 1), item("Tortilla wrap"));
+  assert.equal(large.units[large.unitIdx].name, "large wrap");
+});

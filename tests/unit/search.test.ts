@@ -333,3 +333,30 @@ test("Italian aperitifs, carpaccio and tartare are found", () => {
   assert.equal(FOOD_DB.find((f) => f.name === "Campari")!.abv, 25);
   assert.ok(searchFoods(FOOD_DB, "martini", 5).some((f) => f.name === "Martini (gin or vodka)"));
 });
+
+test("flat bread is one row with a choice of flatbreads, each counted in pieces", async () => {
+  const { collapse, variantsFor } = await import("../../src/app/variants");
+  for (const q of ["flat bread", "flatbread", "flatbreads", "Flat Bread"]) {
+    const rows = collapse(searchFoods(FOOD_DB, q, 15), q, []);
+    assert.equal(rows[0]?.title, "Flatbread", q);
+  }
+  const v = variantsFor("Flatbread, plain")!;
+  assert.equal(v.question, "Which flatbread?");
+  assert.ok(v.options.length >= 8);
+  for (const o of v.options) assert.notEqual(o.food.units[0]?.name ?? "g", "g", o.food.name);
+  const top = (q: string) => searchFoods(FOOD_DB, q, 3)[0]?.name;
+  for (const [q, want] of [["pitta", "Pitta bread, white"], ["pita", "Pitta bread, white"], ["naan", "Naan bread"], ["roti", "Chapati or roti, homemade, no fat"], ["paratha", "Paratha"]])
+    assert.equal(top(q), want, q);
+});
+
+test("flatbreads don't get butter or jam; sliced bread still does", async () => {
+  const { companionFor } = await import("../../src/app/companions");
+  for (const n of ["Flat bread", "Flatbread, plain", "Pitta bread, white", "Naan bread", "Chapati, shop-bought", "Paratha", "Tortilla wrap"]) assert.equal(companionFor(n), null, n);
+  assert.equal(companionFor("White toast")?.key, "bread");
+  assert.equal(companionFor("Sourdough bread")?.key, "bread");
+});
+
+test("a search the spelling fix can't settle doesn't loop", () => {
+  const noFlatbreads = FOOD_DB.filter((f) => !/flatbread/i.test(f.name));
+  for (const q of ["flat bread", "flatbread", "flatbred"]) assert.ok(Array.isArray(searchFoods(noFlatbreads, q, 5)), q);
+});

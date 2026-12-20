@@ -20,6 +20,8 @@ interface Group {
   parent?: string;
   /** Several of these often go on one plate (a slice of breast and a thigh): offer to add another. */
   mixable?: boolean;
+  /** Eaten by the piece: switching kind keeps the count (one flatbread becomes one pitta), not the weight. */
+  pieces?: boolean;
 }
 
 const MADE = "How was it made?";
@@ -288,6 +290,21 @@ const GROUPS: Group[] = [
       ["Chickpea", "Chickpea curry (chana masala)"],
       ["Vegetable", "Vegetable curry"],
       ["Bombay potatoes", "Bombay potatoes"],
+    ],
+  },
+  {
+    key: "flatbread", title: "Flatbread", question: "Which flatbread?", usual: 0, pieces: true,
+    options: [
+      ["Plain flatbread", "Flatbread, plain"],
+      ["Pitta", "Pitta bread, white"],
+      ["Wholemeal pitta", "Pitta bread, wholemeal"],
+      ["Naan", "Naan bread"],
+      ["Garlic naan", "Garlic naan"],
+      ["Chapati", "Chapati, shop-bought"],
+      ["Homemade roti", "Chapati or roti, homemade, no fat"],
+      ["Paratha", "Paratha"],
+      ["Wrap", "Tortilla wrap"],
+      ["Wholemeal wrap", "Tortilla wrap, wholemeal"],
     ],
   },
   {
@@ -587,7 +604,13 @@ export function switchTo<P extends Portion>(p: P, f: FoodItem): P {
   const old = p.unitIdx >= 0 ? p.units[p.unitIdx] : null;
   let unitIdx = -1;
   let qty = amount;
-  if (old) {
+  const size = (n: string) => /\b(mini|large|restaurant|thick)\b/.exec(n)?.[1] ?? "";
+  if (old && groupOf(p.name)?.pieces && groupOf(f.name)?.pieces && f.units.length) {
+    // One of the same size: a large flatbread becomes a large wrap, a flatbread a pitta.
+    const i = f.units.findIndex((x) => size(x.name) === size(old.name));
+    unitIdx = i >= 0 ? i : 0;
+    qty = p.qty;
+  } else if (old) {
     // The same measure by name keeps its count: two slices of toast stay two slices, buttered or not.
     const same = f.units.findIndex((x) => x.name === old.name);
     // Otherwise pick the measure that gets closest to the same amount in halves (150 g of chips is one large fries).

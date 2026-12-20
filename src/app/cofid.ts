@@ -532,6 +532,11 @@ const SYNONYMS: Record<string, string[]> = {
   dahl: ["dhal"],
   daal: ["dhal"],
   chana: ["chickpea"],
+  roti: ["roti", "chapati"],
+  rotis: ["roti", "chapati"],
+  pita: ["pitta"],
+  nan: ["naan"],
+  flatbreads: ["flatbread"],
   yoghurt: ["yogurt"],
   yogurt: ["yoghurt"],
   cuppa: ["tea"],
@@ -617,8 +622,8 @@ const stems = (w: string) => [w, w.length > 3 && w.endsWith("s") ? w.slice(0, -1
 const forms = (w: string) => [...stems(w), ...(SYNONYMS[w] ?? [])];
 
 /** Matches the start of a word in the name, so 'ale' doesn't find 'Wensleydale'. */
-// One spelling for words with two, so 'yogurt' and 'yoghurt' match each other exactly.
-export const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/yoghurt/g, "yogurt");
+// One spelling for words with two, so 'yogurt' and 'yoghurt' (or 'flat bread' and 'flatbread') match each other exactly.
+export const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/yoghurt/g, "yogurt").replace(/\bflat ?breads?\b/g, "flatbread");
 /** Brand names joined with '&' ('Bio&Me') also match their parts ('bio me'). */
 // A '0.0%' drink is alcohol-free, so it answers 'alcohol free' and 'zero' searches.
 const wordsOf = (name: string) => fold(name.replace(/\b0\.0%/g, "0.0% alcohol free")).split(/[^a-z0-9&]+/).filter(Boolean).flatMap((w) => (/\w&\w/.test(w) ? [w, ...w.split("&")] : [w]));
@@ -683,7 +688,7 @@ const percentHint = (q: string): number | null => {
 
 const VOCAB = new WeakMap<FoodItem[], Set<string>>();
 /** Words people search for that aren't in food names but are understood. */
-const KNOWN = ["biscuit", "biscuits", "board", "plate", "platter", "crackers", "homemade", "takeaway"];
+const KNOWN = ["biscuit", "biscuits", "board", "plate", "platter", "crackers", "homemade", "takeaway", "flatbread"];
 
 /**
  * Corrects a mistyped word to the nearest word in the food names ('buscuit' to 'biscuit',
@@ -713,7 +718,7 @@ export function correctQuery(query: string, foods: FoodItem[]): string {
     .join(" ");
 }
 
-export function searchFoods(foods: FoodItem[], query: string, limit = 15): FoodItem[] {
+export function searchFoods(foods: FoodItem[], query: string, limit = 15, corrected = false): FoodItem[] {
   hint = percentHint(query);
   const words = queryWords(query);
   if (!words.length) return [];
@@ -727,8 +732,9 @@ export function searchFoods(foods: FoodItem[], query: string, limit = 15): FoodI
   }
   // A mistyped word: search again with it corrected.
   const fixed = correctQuery(query, foods);
-  if (fixed !== fold(query).split(/\s+/).join(" ")) {
-    const again = searchFoods(foods, fixed, limit);
+  // Once only: a corrected spelling is not corrected again.
+  if (!corrected && fixed !== fold(query).split(/\s+/).join(" ")) {
+    const again = searchFoods(foods, fixed, limit, true);
     if (again.length) return again;
   }
   // Every word, allowing a slip of the finger ('cheese buscuit'), before settling for some of the words.
