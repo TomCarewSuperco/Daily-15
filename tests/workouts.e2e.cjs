@@ -223,6 +223,7 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   await p.waitForTimeout(300);
   const sw = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).workouts.find((w) => w.category === "Swimming"));
   ok("swim logged by stroke and lengths", shown === 1 && !!sw && sw.distanceKm === 1.2 && sw.swim?.stroke === "breaststroke" && sw.swim?.lengths === 48 && sw.swim?.poolM === 25 && sw.kcalEstimated);
+  ok("day summary lists the swim", (await p.getByRole("list", { name: "Done today" }).getByText(/1,200 m breaststroke/).count()) === 1);
   ok("swim history shows metres, lengths and pace", (await p.getByText(/1,200 m breaststroke · 48 × 25 m · 3:20 \/100 m/).count()) > 0);
 
   // Catching up: yesterday's 15 and a swim logged from the day picker.

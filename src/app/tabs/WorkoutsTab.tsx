@@ -11,6 +11,7 @@ import { fmtAmount, routineFor } from "../components/RoutinePlayer";
 import { useSession } from "../session";
 import { Card, CardHeading, Empty } from "../components/Section";
 import { WorkoutForm, type WorkoutSeed } from "../components/WorkoutForm";
+import { DayActivity } from "../components/DayActivity";
 import { NotTodaySheet } from "../components/NotTodaySheet";
 import { clearInProgress, loadInProgress } from "../components/GymPlayer";
 import { describeLast, lastTimeFor, sessionMinutes } from "../gym";
@@ -158,6 +159,13 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
           <button className="font-medium underline underline-offset-2" onClick={() => setDay(realToday)}>Back to today</button>
         </p>
       )}
+
+      <DayActivity
+        state={state}
+        date={today}
+        routine={{ label: MODE_INFO[(log?.mode ?? mode) as keyof typeof MODE_INFO]?.label ?? "Strength", done: log?.completedIds.length ?? 0, total: list.length, finished: !!log?.finished || (gymDay && gymToday) }}
+        onEdit={(w) => { setSeed({ workout: w }); setFormOpen(true); }}
+      />
 
       {/* Cardio and sport first: the routine below is long, and the general 'Log workout' button sits under it. */}
       <Card>
