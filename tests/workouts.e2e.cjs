@@ -226,6 +226,19 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   ok("day summary lists the swim", (await p.getByRole("list", { name: "Done today" }).getByText(/1,200 m breaststroke/).count()) === 1);
   ok("swim history shows metres, lengths and pace", (await p.getByText(/1,200 m breaststroke · 48 × 25 m · 3:20 \/100 m/).count()) > 0);
 
+  // A ride: kind, distance, climbing and speed.
+  await p.getByRole("button", { name: "Cycle", exact: true }).click();
+  const rd = p.getByRole("dialog");
+  await rd.getByLabel("Duration").fill("100");
+  await rd.getByLabel("Distance").fill("42");
+  await rd.getByLabel("Climb (optional)").fill("450");
+  const speed = await rd.getByText(/25\.2 km\/h average · 11 m a km, hilly/).count();
+  await rd.getByRole("button", { name: /^Save/ }).last().click();
+  await p.waitForTimeout(300);
+  const rw = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).workouts.find((w) => w.category === "Cycling"));
+  ok("ride logged with kind, climb and speed", speed === 1 && !!rw && rw.distanceKm === 42 && rw.ride?.kind === "road" && rw.ride?.climbM === 450 && rw.kcalEstimated && rw.kcalBurned > 1000);
+  ok("ride shows in the day summary", (await p.getByRole("list", { name: "Done today" }).getByText(/42 km road · 25\.2 km\/h · 450 m climbed/).count()) === 1);
+
   // Catching up: yesterday's 15 and a swim logged from the day picker.
   await p.reload();
   await p.getByRole("navigation").getByRole("button", { name: "Workouts", exact: true }).click();

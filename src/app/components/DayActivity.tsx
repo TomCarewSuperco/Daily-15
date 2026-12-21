@@ -2,6 +2,7 @@ import { countedOn, weeklyActivity, STRENGTH_DAYS } from "../activity";
 import { formatDay, latestWeight, todayKey, workoutsOn } from "../calc";
 import { estimateWorkoutKcal, formatRunTime } from "../running";
 import { swimSummary } from "../swim";
+import { rideSummary } from "../cycle";
 import type { AppState, Workout } from "../types";
 import { Ring } from "./Ring";
 import { Card } from "./Section";
@@ -19,6 +20,9 @@ function sessionLine(w: Workout, weightKg: number): string {
   if (w.category === "Swimming") {
     const s = swimSummary(w);
     if (s) parts.push(s);
+  } else if (w.category === "Cycling") {
+    const r = rideSummary(w);
+    if (r) parts.push(r);
   } else if (w.distanceKm) parts.push(`${w.distanceKm} km`);
   if (w.exercises.length) parts.push(`${w.exercises.length} ${w.exercises.length === 1 ? "exercise" : "exercises"}`);
   const k = kcalOf(w, weightKg);

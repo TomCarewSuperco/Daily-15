@@ -11,12 +11,13 @@ import { formatPace, latestWeight, todayKey, uid } from "../calc";
 import { formatWeight } from "../units";
 import { estimateWorkoutKcal, isRunOrWalk, RUN_STYLES, TALK_TEST, type RunStyle } from "../running";
 import { formatSwimPace, lastPool, POOL_LENGTHS, STROKES, SWIM_EFFORT, swimMetres } from "../swim";
+import { hilliness, isIndoorRide, RIDE_EFFORT, RIDE_KINDS } from "../cycle";
 import { lastTimeFor, planSession, sessionMinutes } from "../gym";
 import { DISTANCE_CATEGORIES, STRENGTH_CATEGORIES, WORKOUT_CATEGORIES } from "../data";
 import { ExerciseDemo } from "../demos/ExerciseDemo";
 import { EQUIPMENT_LABELS, findExercise, hasDemo, PREBUILT, suggestExercises, type Equipment, type PrebuiltWorkout } from "../exercises";
 import { useDaily15 } from "../store";
-import type { ExerciseEntry, Intensity, SwimDetail, SwimStroke, Workout, WorkoutTemplate } from "../types";
+import type { ExerciseEntry, Intensity, RideDetail, RideKind, SwimDetail, SwimStroke, Workout, WorkoutTemplate } from "../types";
 import { Choice, Field, NumField } from "./Field";
 
 export interface WorkoutSeed {
@@ -61,6 +62,10 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const [climb, setClimb] = useState<number | "">("");
   const [runStyle, setRunStyle] = useState<RunStyle>("steady");
   const [kcalBurned, setKcalBurned] = useState<number | "">("");
+  // Rides: the kind, height climbed and average power.
+  const [rideKind, setRideKind] = useState<RideKind>("road");
+  const [rideClimb, setRideClimb] = useState<number | "">("");
+  const [watts, setWatts] = useState<number | "">("");
   // Swims: stroke, and lengths of a pool or metres of open water.
   const [stroke, setStroke] = useState<SwimStroke>("crawl");
   const [where, setWhere] = useState<SwimDetail["where"]>("pool");
@@ -96,6 +101,10 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
     setIncline(w?.inclinePct ?? "");
     setClimb(w?.climbM ?? "");
     setRunStyle(w?.runStyle ?? "steady");
+    const lastRide = [...state.workouts].filter((x) => x.ride?.kind).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+    setRideKind(w?.ride?.kind ?? (w ? "road" : lastRide?.ride?.kind ?? "road"));
+    setRideClimb(w?.ride?.climbM ?? "");
+    setWatts(w?.ride?.watts ?? "");
     const lastSwim = [...state.workouts].filter((x) => x.swim).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
     setStroke(w?.swim?.stroke ?? lastSwim?.swim?.stroke ?? "crawl");
     // An older swim saved with only a distance reads as open water in metres.
@@ -122,9 +131,14 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
 
   const showDistance = DISTANCE_CATEGORIES.has(category) && !asTemplate;
   const swimming = category === "Swimming" && !asTemplate;
+  const riding = category === "Cycling" && !asTemplate;
+  const indoorRide = riding && isIndoorRide(rideKind);
+  const ride: RideDetail | undefined = riding
+    ? { kind: rideKind, ...(!indoorRide && typeof rideClimb === "number" && rideClimb > 0 ? { climbM: rideClimb } : {}), ...(typeof watts === "number" && watts > 0 ? { watts } : {}) }
+    : undefined;
   const swimM = swimming ? swimMetres({ where, poolM, lengths: typeof lengths === "number" ? lengths : undefined }, typeof openM === "number" ? openM : undefined) : null;
   // Swims are entered in lengths or metres; everything else with a distance in km.
-  const distanceKm = swimming ? (swimM ? swimM / 1000 : undefined) : showDistance && typeof distance === "number" ? distance : undefined;
+  const distanceKm = swimming ? (swimM ? swimM / 1000 : undefined) : riding && rideKind === "spin" ? undefined : showDistance && typeof distance === "number" ? distance : undefined;
   const swim: SwimDetail | undefined = swimming ? { stroke, where, ...(where === "pool" ? { poolM, ...(typeof lengths === "number" && lengths > 0 ? { lengths } : {}) } : {}) } : undefined;
   /** Opened to log a swim, ride or class rather than a gym session. */
   const activity = !!seed?.category && !editing;
@@ -132,14 +146,20 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const weightKg = latestWeight(state) ?? 0;
   const totalMin = typeof duration === "number" ? duration + (showDistance && typeof secs === "number" ? Math.min(59, secs) / 60 : 0) : duration;
   const estimate = !asTemplate && typeof duration === "number"
-    ? estimateWorkoutKcal({ category, intensity, swim, durationMin: typeof totalMin === "number" ? totalMin : duration, distanceKm, inclinePct: runWalk && setting === "treadmill" && typeof incline === "number" ? incline : undefined, climbM: runWalk && setting === "outdoors" && typeof climb === "number" ? climb : undefined, runStyle: category === "Running" ? runStyle : undefined }, weightKg)
+    ? estimateWorkoutKcal({ category, intensity, swim, ride, durationMin: typeof totalMin === "number" ? totalMin : duration, distanceKm, inclinePct: runWalk && setting === "treadmill" && typeof incline === "number" ? incline : undefined, climbM: runWalk && setting === "outdoors" && typeof climb === "number" ? climb : undefined, runStyle: category === "Running" ? runStyle : undefined }, weightKg)
     : null;
   const fromWhat = runWalk
     ? `${typeof distance === "number" && distance > 0 ? "pace, " : ""}${setting === "treadmill" && incline ? "incline, " : climb ? "climb, " : ""}time`
     : swimming
       ? `stroke, ${stroke === "crawl" && distanceKm ? "speed" : "effort"}, time`
+      : riding
+        ? ride?.watts
+          ? "your average power and time, at a typical 22% efficiency"
+          : (rideKind === "road" || rideKind === "commute") && distanceKm
+            ? `speed${ride?.climbM ? ", climbing" : ""}, time`
+            : "kind of ride, effort, time"
       : `${showDistance && typeof distance === "number" && distance > 0 && category === "Cycling" ? "speed, " : "intensity, "}time`;
-  const pace = !swimming && showDistance && typeof distance === "number" && distance > 0 && typeof totalMin === "number" && totalMin > 0 ? totalMin / distance : null;
+  const pace = !swimming && !riding && showDistance && typeof distance === "number" && distance > 0 && typeof totalMin === "number" && totalMin > 0 ? totalMin / distance : null;
   const swimPace = swimM && typeof totalMin === "number" && totalMin > 0 ? formatSwimPace(totalMin, swimM) : null;
   const setEx = (i: number, fn: (e: ExerciseEntry) => ExerciseEntry) => setExercises((xs) => xs.map((x, j) => (j === i ? fn(x) : x)));
   const prebuilt = useMemo(() => PREBUILT.filter((w) => equipment === "all" || w.equipment === equipment), [equipment]);
@@ -172,6 +192,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
       intensity,
       distanceKm,
       ...(swim ? { swim } : {}),
+      ...(ride ? { ride } : {}),
       ...(category === "Stair climber" && typeof floors === "number" && floors > 0 ? { floors } : {}),
       ...(runWalk ? { setting, ...(setting === "treadmill" && typeof incline === "number" && incline > 0 ? { inclinePct: incline } : {}), ...(setting === "outdoors" && typeof climb === "number" && climb > 0 ? { climbM: climb } : {}) } : {}),
       ...(category === "Running" ? { runStyle } : {}),
@@ -271,7 +292,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
                 )}
               </div>
               <Field label={asTemplate ? "Name" : "Name (optional)"}>
-                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={category === "Swimming" ? "e.g. Lunchtime swim" : "e.g. Upper body, Parkrun"} />
+                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={category === "Swimming" ? "e.g. Lunchtime swim" : category === "Cycling" ? "e.g. Sunday club ride" : "e.g. Upper body, Parkrun"} />
               </Field>
               {category === "Running" && !asTemplate && (
                 <Field label="Kind of run">
@@ -323,7 +344,25 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
                   )}
                 </>
               )}
-              {showDistance && !swimming && (
+              {riding && (
+                <>
+                  <Field label="Kind of ride">
+                    <Choice columns={3} value={rideKind} onChange={setRideKind} options={RIDE_KINDS.map((k) => ({ value: k.value, label: k.label }))} />
+                  </Field>
+                  <div className="grid grid-cols-2 items-end gap-3">
+                    {rideKind !== "spin" && <NumField label={indoorRide ? "Distance (optional)" : "Distance"} value={distance} onChange={setDistance} suffix="km" step={0.1} />}
+                    {!indoorRide && <NumField label="Climb (optional)" value={rideClimb} onChange={setRideClimb} suffix="m" step={10} />}
+                    {(rideKind === "road" || rideKind === "commute" || rideKind === "indoor") && <NumField label="Average power (optional)" value={watts} onChange={setWatts} suffix="W" step={5} />}
+                  </div>
+                  {typeof distance === "number" && distance > 0 && rideKind !== "spin" && typeof totalMin === "number" && totalMin > 0 && (
+                    <p className="-mt-2 text-sm text-muted-foreground">
+                      {(distance / (totalMin / 60)).toFixed(1)} km/h average
+                      {!indoorRide && typeof rideClimb === "number" && rideClimb > 0 ? ` · ${Math.round(rideClimb / distance)} m a km, ${hilliness(distance, rideClimb)}` : ""}
+                    </p>
+                  )}
+                </>
+              )}
+              {showDistance && !swimming && !riding && (
                 <div className="grid grid-cols-2 items-end gap-3">
                   <NumField label="Distance" value={distance} onChange={setDistance} suffix="km" step={0.01} />
                   <div className="pb-2 text-sm text-muted-foreground">{pace ? `Pace ${formatPace(pace)}` : ""}</div>
@@ -337,7 +376,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
               )}
               {!asTemplate && estimate && kcalBurned === "" && (
                 <p className="-mt-2 text-xs text-muted-foreground">
-                  About {estimate.toLocaleString("en-GB")} kcal, estimated from {fromWhat} and your weight ({formatWeight(weightKg, state.profile?.weightUnit ?? "kg")}). Saved with the workout. Type your watch's figure to replace it.
+                  About {estimate.toLocaleString("en-GB")} kcal, estimated from {fromWhat}{ride?.watts ? "" : ` and your weight (${formatWeight(weightKg, state.profile?.weightUnit ?? "kg")})`}. Saved with the workout. Type your watch's figure to replace it.
                 </p>
               )}
               {!asTemplate && typeof kcalBurned === "number" && kcalBurned > 0 && (
@@ -346,7 +385,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
               <Field label="Intensity">
                 <Choice columns={3} value={intensity} onChange={setIntensity} options={[{ value: "light", label: "Light" }, { value: "moderate", label: "Moderate" }, { value: "intense", label: "Intense" }]} />
               </Field>
-              {!asTemplate && <p className="-mt-2 text-xs text-muted-foreground">{swimming ? SWIM_EFFORT[intensity] : TALK_TEST[intensity]}</p>}
+              {!asTemplate && <p className="-mt-2 text-xs text-muted-foreground">{swimming ? SWIM_EFFORT[intensity] : riding ? RIDE_EFFORT[intensity] : TALK_TEST[intensity]}</p>}
 
               {(asTemplate || STRENGTH_CATEGORIES.has(category) || exercises.some((e) => e.name.trim())) && (
               <div className="space-y-3">

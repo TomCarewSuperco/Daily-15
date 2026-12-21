@@ -553,7 +553,8 @@ export function cardioBests(workouts: Workout[]) {
   workouts.filter((w) => w.distanceKm && w.distanceKm > 0).forEach((w) => byCat.set(w.category, [...(byCat.get(w.category) ?? []), w]));
   byCat.forEach((list, category) => {
     const longestKm = Math.max(...list.map((w) => w.distanceKm!));
-    const paces = list.filter((w) => w.durationMin > 0).map((w) => w.durationMin / w.distanceKm!);
+    // Indoor and e-bike speeds aren't comparable with riding under your own power outdoors.
+    const paces = list.filter((w) => w.durationMin > 0 && !["indoor", "spin", "ebike"].includes(w.ride?.kind ?? "")).map((w) => w.durationMin / w.distanceKm!);
     out.push({ category, longestKm, fastestPace: paces.length ? Math.min(...paces) : null });
   });
   return out;

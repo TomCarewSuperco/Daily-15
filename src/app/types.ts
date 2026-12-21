@@ -139,6 +139,16 @@ export interface ExerciseEntry {
   sets: SetEntry[];
 }
 
+export type RideKind = "road" | "commute" | "mtb" | "ebike" | "indoor" | "spin";
+
+/** A ride's kind, height climbed and average power. The distance is kept in distanceKm. */
+export interface RideDetail {
+  kind?: RideKind;
+  climbM?: number;
+  /** Average watts from a power meter or smart trainer. */
+  watts?: number;
+}
+
 export type SwimStroke = "crawl" | "breaststroke" | "backstroke" | "butterfly" | "mixed";
 
 /** A swim's stroke and where: lengths of a pool, or open water. The distance is kept in distanceKm. */
@@ -163,6 +173,8 @@ export interface Workout {
   climbM?: number;
   /** Runs: steady, run and walk, intervals, or a race. */
   runStyle?: "steady" | "run-walk" | "intervals" | "race";
+  /** Rides: the kind of ride, climbing and power. */
+  ride?: RideDetail;
   /** Swims: stroke, pool length and lengths, or open water. */
   swim?: SwimDetail;
   /** Floors climbed, for stair climbers. */
