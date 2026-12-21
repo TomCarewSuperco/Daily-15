@@ -74,8 +74,8 @@ test("build-up warning on a big jump, not on steady weeks", () => {
 test("calories for any activity: METs by intensity, or speed for swims and rides", async () => {
   const { estimateWorkoutKcal } = await import("../../src/app/running");
   const e = (category: string, durationMin: number, intensity: "light" | "moderate" | "intense", distanceKm?: number) => estimateWorkoutKcal({ category, durationMin, intensity, distanceKm }, 85);
-  // 7 METs x 85 kg x 1/3 hour.
-  assert.equal(e("Swimming", 20, "moderate"), 200);
+  // No stroke given: mixed, 8 METs x 85 kg x 1/3 hour.
+  assert.equal(e("Swimming", 20, "moderate"), 230);
   assert.ok(e("Swimming", 20, "intense")! > e("Swimming", 20, "light")!);
   assert.equal(e("Yoga", 60, "moderate"), 260);
   // A faster ride burns more than a slower one of the same length.

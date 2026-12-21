@@ -211,6 +211,20 @@ const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 
   const wt = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).workouts.find((w) => w.name === "Mixed weights"));
   ok("mixed weights session logged without exercises", !!wt && wt.category === "Weight training" && wt.durationMin === 45 && wt.exercises.length === 0 && wt.kcalEstimated);
 
+  // A swim: stroke, lengths of a 25 m pool, pace per 100 m.
+  await p.getByRole("button", { name: "Swim", exact: true }).click();
+  const dlg = p.getByRole("dialog");
+  await dlg.getByRole("button", { name: "Breaststroke", exact: true }).click();
+  await dlg.getByLabel("Duration").fill("40");
+  await dlg.getByLabel("Lengths").fill("48");
+  const shown = await dlg.getByText(/1,200 m · 3:20 \/100 m/).count();
+  await p.screenshot({ path: OUT + "/swim.png", fullPage: true });
+  await dlg.getByRole("button", { name: /^Save/ }).last().click();
+  await p.waitForTimeout(300);
+  const sw = await p.evaluate(() => JSON.parse(localStorage.getItem("daily15:v1")).workouts.find((w) => w.category === "Swimming"));
+  ok("swim logged by stroke and lengths", shown === 1 && !!sw && sw.distanceKm === 1.2 && sw.swim?.stroke === "breaststroke" && sw.swim?.lengths === 48 && sw.swim?.poolM === 25 && sw.kcalEstimated);
+  ok("swim history shows metres, lengths and pace", (await p.getByText(/1,200 m breaststroke · 48 × 25 m · 3:20 \/100 m/).count()) > 0);
+
   // Catching up: yesterday's 15 and a swim logged from the day picker.
   await p.reload();
   await p.getByRole("navigation").getByRole("button", { name: "Workouts", exact: true }).click();

@@ -21,6 +21,7 @@ import { useDaily15 } from "../store";
 import { ExerciseDemo } from "../demos/ExerciseDemo";
 import { exerciseWarning, lifeStageOf } from "../pregnancy";
 import { bestTimes, buildUpWarning, formatRunTime, weeklyRunKm } from "../running";
+import { formatSwimPace, swimSummary } from "../swim";
 import { baseForShown, estimateMinutes, sessionSummary, MAX_LEVEL, MAX_ROUNDS, MIN_LEVEL, settingsOf, shownAmount, settingsForDay } from "../routine";
 import { Switch } from "@/components/ui/switch";
 import type { DayKind, RoutineExercise, RoutineMode, RoutineSettings } from "../types";
@@ -482,7 +483,9 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
               <li key={c.category} className="flex items-center justify-between py-2">
                 <span className="flex items-center gap-1.5"><Trophy className="h-3.5 w-3.5 text-copper" />{c.category}</span>
                 <span className="text-right tabular-nums text-muted-foreground">
-                  {c.longestKm.toFixed(1)} km longest{c.fastestPace ? ` · ${formatPace(c.fastestPace)}` : ""}
+                  {c.category === "Swimming"
+                    ? `${Math.round(c.longestKm * 1000).toLocaleString("en-GB")} m longest${c.fastestPace ? ` · ${formatSwimPace(c.fastestPace, 1000)}` : ""}`
+                    : `${c.longestKm.toFixed(1)} km longest${c.fastestPace ? ` · ${formatPace(c.fastestPace)}` : ""}`}
                 </span>
               </li>
             ))}
@@ -559,7 +562,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {formatDay(w.date)} · {w.category} · {Number.isInteger(w.durationMin) ? `${w.durationMin} min` : formatRunTime(w.durationMin)}
-                      {w.distanceKm ? ` · ${w.distanceKm} km` : ""}
+                      {w.category === "Swimming" ? (swimSummary(w) ? ` · ${swimSummary(w)}` : "") : w.distanceKm ? ` · ${w.distanceKm} km` : ""}
                       {w.distanceKm && w.durationMin && /Running|Walking/.test(w.category) ? ` · ${formatPace(w.durationMin / w.distanceKm)}` : ""}
                       {w.runStyle && w.runStyle !== "steady" ? ` · ${w.runStyle === "run-walk" ? "run and walk" : w.runStyle === "race" ? "race" : "intervals"}` : ""}
                       {w.setting === "treadmill" ? ` · treadmill${w.inclinePct ? ` at ${w.inclinePct}%` : ""}` : w.climbM ? ` · ${w.climbM} m climb` : ""}

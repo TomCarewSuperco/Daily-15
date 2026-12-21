@@ -139,6 +139,16 @@ export interface ExerciseEntry {
   sets: SetEntry[];
 }
 
+export type SwimStroke = "crawl" | "breaststroke" | "backstroke" | "butterfly" | "mixed";
+
+/** A swim's stroke and where: lengths of a pool, or open water. The distance is kept in distanceKm. */
+export interface SwimDetail {
+  stroke?: SwimStroke;
+  where: "pool" | "open";
+  poolM?: number;
+  lengths?: number;
+}
+
 export interface Workout {
   id: string;
   date: string;
@@ -153,6 +163,8 @@ export interface Workout {
   climbM?: number;
   /** Runs: steady, run and walk, intervals, or a race. */
   runStyle?: "steady" | "run-walk" | "intervals" | "race";
+  /** Swims: stroke, pool length and lengths, or open water. */
+  swim?: SwimDetail;
   /** Floors climbed, for stair climbers. */
   floors?: number;
   /** Calories burned as shown by the machine or a watch. For the record only: not added to the food budget. */
