@@ -15,17 +15,24 @@ interface DialogProps {
   onOpenChange: (o: boolean) => void;
 }
 
+const nowTime = () => {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
 export function WeightDialog({ open, onOpenChange }: DialogProps) {
   const { state, update } = useDaily15();
   const [kg, setKg] = useState<number | "">("");
   const unit: WeightUnit = state.profile?.weightUnit ?? "kg";
   const [date, setDate] = useState(todayKey());
+  const [time, setTime] = useState("");
 
   useEffect(() => {
     if (open) {
       const last = [...state.weights].sort((a, b) => a.date.localeCompare(b.date)).pop();
       setKg(last?.kg ?? state.profile?.startWeightKg ?? "");
       setDate(todayKey());
+      setTime(nowTime());
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -34,7 +41,7 @@ export function WeightDialog({ open, onOpenChange }: DialogProps) {
     // Kilograms to 0.1; pounds and stones keep 0.01 kg so the number typed reads back the same.
     const value = unit === "kg" ? Math.round(kg * 10) / 10 : Math.round(kg * 100) / 100;
     const message = weighInMessage(state, value, date);
-    update((s) => ({ ...s, weights: [...s.weights.filter((w) => w.date !== date), { id: uid(), date, kg: value }] }));
+    update((s) => ({ ...s, weights: [...s.weights.filter((w) => w.date !== date), { id: uid(), date, kg: value, ...(/^\d\d:\d\d$/.test(time) ? { time } : {}) }] }));
     if (state.health?.connected) saveWeightToHealth(value, date).catch(() => {});
     toast.success(message);
     onOpenChange(false);
@@ -50,9 +57,17 @@ export function WeightDialog({ open, onOpenChange }: DialogProps) {
         <div className="grid grid-cols-2 gap-3">
           <WeightField label="Weight" kg={kg} onChange={setKg} unit={unit} />
           <Field label="Date">
-            <Input type="date" value={date} max={todayKey()} onChange={(e) => setDate(e.target.value || todayKey())} />
+            <Input type="date" value={date} max={todayKey()} onChange={(e) => { const d = e.target.value || todayKey(); setDate(d); if (d !== todayKey()) setTime(""); }} />
+          </Field>
+          <Field label="Time" hint={date === todayKey() ? undefined : "Optional"}>
+            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </Field>
         </div>
+        {time >= "11:00" && (
+          <p className="text-xs text-muted-foreground" data-testid="late-weigh-in">
+            Later in the day you'll weigh more from what you've eaten and drunk. The trend allows for it, and a morning weigh-in tomorrow will be a fairer read.
+          </p>
+        )}
         <DialogFooter>
           <Button onClick={save} disabled={typeof kg !== "number"}>Save</Button>
         </DialogFooter>

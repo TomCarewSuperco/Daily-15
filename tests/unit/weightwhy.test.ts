@@ -156,7 +156,7 @@ test("a heavy morning after drinks pulls the trend a third as far", () => {
 
 test("the week's note names the heavy morning", () => {
   const why = explainWeek(nightOut(true), TODAY)!;
-  assert.ok(why.lines.some((l) => /counts most of it as water/.test(l) && /8 units of alcohol/.test(l)), why.lines.join(" | "));
+  assert.ok(why.lines.some((l) => /counts most of it as short-term/.test(l) && /8 units of alcohol/.test(l)), why.lines.join(" | "));
 });
 
 test("a rise that stays is followed: the reason only softens a reading, it doesn't ignore it", () => {
@@ -165,4 +165,33 @@ test("a rise that stays is followed: the reason only softens a reading, it doesn
   const wet = new Map([[TODAY, "6 units of alcohol"]]);
   const all = [...ws, { id: "x", date: TODAY, kg: 91.5 }, ...later];
   assert.ok(smoothedWeight(all, addDays(TODAY, 8), wet)! > 90.9);
+});
+
+import { lateWeighIn } from "../../src/app/weightWhy";
+
+/** The night-out trend without drinks, weighed in at 07:10, except two days ago at 16:50. */
+function lateDay(): AppState {
+  const s = nightOut(false);
+  s.weights = s.weights.map((w) => ({ ...w, time: w.date === day(2) ? "16:50" : "07:10" }));
+  return s;
+}
+
+test("an afternoon weigh-in is treated like a heavy morning", () => {
+  const s = lateDay();
+  assert.equal(lateWeighIn(s, day(2)), "16:50");
+  assert.equal(lateWeighIn(s, day(4)), null);
+  assert.match(waterDays(s).get(day(2)) ?? "", /^weighed at 16:50, later than your usual 07:10$/);
+  assert.deepEqual(trendDetail(s.weights, TODAY, waterDays(s))!.damped, [day(2)]);
+  const why = explainWeek(s, TODAY)!;
+  assert.ok(why.lines.some((l) => /was weighed at 16:50/.test(l)), why.lines.join(" | "));
+});
+
+test("someone who always weighs in the evening isn't flagged", () => {
+  const s = nightOut(false);
+  s.weights = s.weights.map((w) => ({ ...w, time: "19:30" }));
+  assert.equal(lateWeighIn(s, day(2)), null);
+});
+
+test("no time, no flag", () => {
+  assert.equal(lateWeighIn(nightOut(false), day(2)), null);
 });

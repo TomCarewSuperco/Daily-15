@@ -321,6 +321,8 @@ export interface WeightEntry {
   id: string;
   date: string;
   kg: number;
+  /** Local time of the weigh-in, 'HH:MM', when known. Later in the day reads heavier. */
+  time?: string;
 }
 
 export interface MeasurementEntry {

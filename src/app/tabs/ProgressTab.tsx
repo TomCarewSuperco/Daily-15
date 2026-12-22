@@ -72,7 +72,7 @@ function WeightTip({ active, payload, unit = "kg" }: { unit?: WeightUnit; active
       {rows.map(([name, v]) => (
         <div key={name} className="tabular-nums">{name}: {unit === "st" ? formatWeight(v / LB_PER_KG, "st") : `${v.toFixed(1)} ${unit}`}</div>
       ))}
-      {d.water && <div className="mt-1 max-w-[12rem] text-xs text-muted-foreground">Counted mostly as water, after {d.water}.</div>}
+      {d.water && <div className="mt-1 max-w-[12rem] text-xs text-muted-foreground">Counted mostly as short-term: {d.water}.</div>}
     </div>
   );
 }

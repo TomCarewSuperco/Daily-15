@@ -62,10 +62,13 @@ export async function pullHealth(days = 14): Promise<HealthSyncResult> {
     dailySums("exerciseTime", start, end),
   ]);
 
-  let weightSamples: { date: string; kg: number }[] = [];
+  let weightSamples: { date: string; kg: number; time: string }[] = [];
   try {
     const { samples } = await Health.readSamples({ dataType: "weight", startDate: start, endDate: end, limit: 200 });
-    weightSamples = samples.map((s) => ({ date: toKey(new Date(s.startDate)), kg: Math.round(s.value * 10) / 10 }));
+    weightSamples = samples.map((s) => {
+      const at = new Date(s.startDate);
+      return { date: toKey(at), kg: Math.round(s.value * 10) / 10, time: `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}` };
+    });
   } catch {
     /* not permitted */
   }
@@ -91,11 +94,12 @@ export async function pullHealth(days = 14): Promise<HealthSyncResult> {
         activityKcal: Math.round(kcal[d] ?? activity[d]?.activityKcal ?? 0),
       };
     }
-    // Keep weigh-ins entered in the app. Add Health readings for other days, latest reading per day.
+    // Keep weigh-ins entered in the app. Add Health readings for other days: the earliest reading
+    // of each day, since weight is lowest and steadiest first thing.
     const haveDate = new Set(s.weights.map((w) => w.date));
-    const perDay = new Map<string, number>();
-    weightSamples.forEach((w) => perDay.set(w.date, w.kg));
-    const addedWeights = [...perDay].filter(([d]) => !haveDate.has(d)).map(([date, kg]) => ({ id: uid(), date, kg }));
+    const perDay = new Map<string, { kg: number; time: string }>();
+    weightSamples.forEach((w) => { const had = perDay.get(w.date); if (!had || w.time < had.time) perDay.set(w.date, { kg: w.kg, time: w.time }); });
+    const addedWeights = [...perDay].filter(([d]) => !haveDate.has(d)).map(([date, r]) => ({ id: uid(), date, kg: r.kg, time: r.time }));
     const { workouts } = mergeHealthWorkouts(s.workouts, healthWorkouts);
     return { ...s, activity, weights: [...s.weights, ...addedWeights], workouts };
   };

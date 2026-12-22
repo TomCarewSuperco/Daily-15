@@ -98,9 +98,37 @@ export function waterDays(state: AppState): WaterDays {
         else if (n.carbs >= carbs + 80) reasons.push(`${fmt(n.carbs - carbs)} g more carbohydrate than usual`);
       }
     }
-    if (reasons.length) out.set(date, reasons.slice(0, 2).join(" and "));
+    const parts = reasons.length ? [`after ${reasons.slice(0, 2).join(" and ")}`] : [];
+    const late = lateWeighIn(state, date);
+    if (late) {
+      const usual = usualTime(state, date);
+      parts.push(`weighed at ${late}, later than ${usual ? `your usual ${usual}` : "first thing"}`);
+    }
+    if (parts.length) out.set(date, parts.join(", and "));
   }
   return out;
+}
+
+/*
+ * Time of day. Weight is lowest first thing, after the toilet and before food or drink, and goes
+ * up through the day with what is eaten and drunk. A weigh-in from 11:00 onwards, when the usual
+ * one is in the morning (or there is no usual yet), is treated like a heavy morning after a big
+ * day: the trend counts most of any rise as short-term.
+ */
+const LATE = "11:00";
+
+/** The median time of the other timed weigh-ins, or null with fewer than three. */
+export function usualTime(state: AppState, except?: string): string | null {
+  const times = state.weights.filter((w) => w.time && w.date !== except).map((w) => w.time!).sort();
+  return times.length >= 3 ? times[Math.floor(times.length / 2)] : null;
+}
+
+/** The time of a weigh-in on this day if it was later than usual, or null. */
+export function lateWeighIn(state: AppState, date: string): string | null {
+  const t = state.weights.find((w) => w.date === date)?.time;
+  if (!t || t < LATE) return null;
+  const usual = usualTime(state, date);
+  return !usual || usual < LATE ? t : null;
 }
 
 export function explainWeek(state: AppState, today = todayKey(), unit: WeightUnit = "kg"): WeekExplained | null {
@@ -205,7 +233,7 @@ export function explainWeek(state: AppState, today = todayKey(), unit: WeightUni
   const damped = (trendDetail(state.weights, latest.date, wet)?.damped ?? []).filter((d) => d >= addDays(latest.date, -7));
   for (const d of damped) {
     const kg = weights.filter((w) => w.date === d).reduce((s, w, _, a) => s + w.kg / a.length, 0);
-    lines.push(`${formatDay(d, { weekday: "long" })}'s ${amt(kg)} came after ${wet.get(d)}, so the trend counts most of it as water. If the weight stays up, the trend will follow.`);
+    lines.push(`${formatDay(d, { weekday: "long" })}'s ${amt(kg)} was ${wet.get(d)}, so the trend counts most of it as short-term. If the weight stays up, the trend will follow.`);
   }
   if (Math.abs(scaleKg - trendKg) >= 0.5) lines.push(`The trend line, which evens out daily swings, moved ${trendKg > 0 ? "up" : trendKg < 0 ? "down" : "by"} ${trendKg ? amt(trendKg) : "nothing"}.`);
 
