@@ -124,3 +124,61 @@ export function weeklyActivity(state: AppState, end: string): ActivityGoal {
     days,
   };
 }
+
+/** Brisk everyday walking, Compendium of Physical Activities (2024) walking at about 3 mph. */
+const EVERYDAY_WALK_MET = 3.5;
+
+export interface DaySources {
+  /** Minutes of the day's 15, of logged sessions, and of everyday activity beyond them. */
+  daily15: number;
+  sessions: number;
+  everyday: number;
+  /** Where the everyday minutes came from. */
+  everydayFrom: "health" | "entered" | "steps" | null;
+}
+
+/** The day's active minutes by where they came from, matching activityOn's total. */
+export function daySources(state: AppState, date: string): DaySources {
+  const day = activityOn(state, date);
+  const loggedWalks = workoutsOn(state, date).filter((w) => /walking/i.test(w.category)).reduce((t, w) => t + (w.durationMin || 0), 0);
+  const sessions = day.strength + day.cardio + loggedWalks;
+  const everyday = day.walking - loggedWalks;
+  const a = state.activity[date];
+  const everydayFrom = !everyday ? null : a?.activeMinutes ? (state.health?.connected ? "health" : "entered") : "steps";
+  return { daily15: day.daily15, sessions, everyday, everydayFrom };
+}
+
+/** The day's sources in words: '70 min from Apple Health, 20 min logged'. */
+export function sourcesLine(s: DaySources, healthName: string): string {
+  const from = { health: `from ${healthName}`, entered: "entered by hand", steps: "estimated from steps" } as const;
+  return [
+    s.daily15 ? `${s.daily15} min Your 15` : "",
+    s.sessions ? `${s.sessions} min logged` : "",
+    s.everyday && s.everydayFrom ? `${s.everyday} min ${from[s.everydayFrom]}` : "",
+  ].filter(Boolean).join(", ");
+}
+
+export interface DayBurn {
+  kcal: number;
+  /** True when any part is an estimate. */
+  estimated: boolean;
+  source: string;
+}
+
+/**
+ * Calories burned in activity on a day. With Apple Health's active energy, that figure, as it
+ * already includes workouts the watch recorded; sessions logged here only count when they add up to
+ * more. Without it: logged sessions (saved or estimated), Your 15, and everyday walking beyond them.
+ */
+export function dayBurn(state: AppState, date: string, weightKg: number, sessionKcal: { kcal: number; estimated: boolean }[], daily15Kcal: number, healthName: string): DayBurn | null {
+  const logged = sessionKcal.reduce((t, k) => t + k.kcal, 0) + daily15Kcal;
+  const loggedEstimated = sessionKcal.some((k) => k.estimated) || daily15Kcal > 0;
+  const health = state.health?.connected ? state.activity[date]?.activityKcal ?? 0 : 0;
+  if (health && health >= logged) return { kcal: Math.round(health), estimated: false, source: `active energy from ${healthName}` };
+  const s = daySources(state, date);
+  const walking = !state.health?.connected && s.everyday && weightKg ? Math.round((EVERYDAY_WALK_MET * weightKg * (s.everyday / 60)) / 10) * 10 : 0;
+  const total = logged + walking;
+  if (!total) return null;
+  const parts = [logged ? "sessions" : "", walking ? "everyday walking" : ""].filter(Boolean).join(" and ");
+  return { kcal: total, estimated: loggedEstimated || walking > 0, source: parts };
+}
