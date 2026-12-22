@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "../notify";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -17,6 +17,7 @@ import { DISTANCE_CATEGORIES, STRENGTH_CATEGORIES, WORKOUT_CATEGORIES } from "..
 import { ExerciseDemo } from "../demos/ExerciseDemo";
 import { EQUIPMENT_LABELS, findExercise, hasDemo, PREBUILT, suggestExercises, type Equipment, type PrebuiltWorkout } from "../exercises";
 import { useDaily15 } from "../store";
+import { searchWorkouts } from "../workoutSearch";
 import type { ExerciseEntry, Intensity, RideDetail, RideKind, SwimDetail, SwimStroke, Workout, WorkoutTemplate } from "../types";
 import { Choice, Field, NumField } from "./Field";
 
@@ -48,6 +49,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const editing = !!seed?.workout;
   const [source, setSource] = useState<Source>("blank");
   const [equipment, setEquipment] = useState<Equipment | "all">("all");
+  const [query, setQuery] = useState("");
   const [date, setDate] = useState(todayKey());
   const [category, setCategory] = useState<string>("Weight training");
   const [name, setName] = useState("");
@@ -93,6 +95,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
 
   useEffect(() => {
     if (!open) return;
+    setQuery("");
     const w = seed?.workout;
     setDate(w?.date ?? seed?.date ?? todayKey());
     setDistance(w?.distanceKm ?? "");
@@ -164,6 +167,14 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const setEx = (i: number, fn: (e: ExerciseEntry) => ExerciseEntry) => setExercises((xs) => xs.map((x, j) => (j === i ? fn(x) : x)));
   const prebuilt = useMemo(() => PREBUILT.filter((w) => equipment === "all" || w.equipment === equipment), [equipment]);
 
+  const found = useMemo(() => (query.trim() ? searchWorkouts(query, state.templates) : null), [query, state.templates]);
+  const foundAny = !!found && (found.mine.length + found.ready.length + found.activities.length + found.exercises.length > 0);
+  const startWith = (t: { name: string; category: string; intensity?: Intensity; exercises: ExerciseEntry[] }) => {
+    load(undefined, { intensity: "moderate", ...t });
+    setSource("blank");
+    setQuery("");
+  };
+
   const pick = (w: PrebuiltWorkout) => {
     load(undefined, { name: w.name, category: w.category, intensity: w.intensity, exercises: fromPrebuilt(w) }, sessionMinutes(w.exercises, w.category));
     setSource("blank");
@@ -231,7 +242,100 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
             </div>
           )}
 
-          {source === "prebuilt" && !editing && !asTemplate && (
+          {!editing && !asTemplate && !activity && source !== "blank" && (
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="text"
+                enterKeyHint="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search workouts, activities or exercises"
+                aria-label="Search workouts"
+                className="pl-9 pr-9"
+              />
+              {query && (
+                <button className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground" onClick={() => setQuery("")} aria-label="Clear search">
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {found && source !== "blank" && !editing && !asTemplate && !activity && (
+            <div className="space-y-4" data-testid="workout-search">
+              {found.mine.length > 0 && (
+                <section>
+                  <h3 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">My workouts</h3>
+                  <ul className="space-y-2">
+                    {found.mine.map((t) => (
+                      <li key={t.id}>
+                        <button onClick={() => { load(undefined, t); setSource("blank"); setQuery(""); }} className="w-full rounded-xl border bg-card p-3 text-left">
+                          <div className="font-medium">{t.name}</div>
+                          <div className="text-xs text-muted-foreground">{t.exercises.map((e) => e.name).join(", ")}</div>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {found.activities.length > 0 && (
+                <section>
+                  <h3 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Activities</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {found.activities.map((c) => (
+                      <Button key={c} variant="outline" size="sm" onClick={() => startWith({ name: "", category: c, exercises: STRENGTH_CATEGORIES.has(c) ? [blankExercise()] : [] })}>
+                        {c}
+                      </Button>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {found.ready.length > 0 && (
+                <section>
+                  <h3 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Ready-made</h3>
+                  <ul className="space-y-2">
+                    {found.ready.map((w) => (
+                      <li key={w.id}>
+                        <button onClick={() => { pick(w); setQuery(""); }} className="w-full rounded-xl border bg-card p-3 text-left">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="font-medium">{w.name}</span>
+                            <span className="shrink-0 text-xs text-muted-foreground">about {sessionMinutes(w.exercises, w.category)} min</span>
+                          </div>
+                          <div className="text-xs text-muted-foreground">{EQUIPMENT_LABELS[w.equipment]} · {w.exercises.length} exercises · {w.intensity}</div>
+                          <div className="mt-1 text-xs text-muted-foreground">{w.exercises.map((e) => e[0]).join(", ")}</div>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {found.exercises.length > 0 && (
+                <section>
+                  <h3 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">Start with an exercise</h3>
+                  <ul className="divide-y rounded-xl border bg-card">
+                    {found.exercises.map((e) => (
+                      <li key={e.name}>
+                        <button
+                          className="flex w-full items-baseline justify-between gap-2 px-3 py-2.5 text-left"
+                          onClick={() => startWith({ name: "", category: e.equipment === "none" ? "Home workout" : "Weight training", exercises: [{ name: e.name, sets: Array.from({ length: 3 }, () => ({ reps: e.timed ? 30 : 10, weightKg: 0 })) }] })}
+                        >
+                          <span>{e.name}</span>
+                          <span className="shrink-0 text-xs text-muted-foreground">{e.muscles}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {!foundAny && <p className="text-sm text-muted-foreground">Nothing matches '{query.trim()}'.</p>}
+              <Button variant="outline" className="w-full" onClick={() => startWith({ name: query.trim().replace(/^./, (c) => c.toUpperCase()), category: "Weight training", exercises: [blankExercise()] })}>
+                <Plus className="mr-1 h-4 w-4" />Start a blank workout called '{query.trim()}'
+              </Button>
+            </div>
+          )}
+
+          {source === "prebuilt" && !found && !editing && !asTemplate && (
             <div className="space-y-3">
               <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1">
                 {(["all", "none", "dumbbells", "kettlebell", "barbell", "machine"] as const).map((e) => (
@@ -257,7 +361,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
             </div>
           )}
 
-          {source === "mine" && !editing && !asTemplate && (
+          {source === "mine" && !found && !editing && !asTemplate && (
             state.templates.length ? (
               <ul className="space-y-2">
                 {state.templates.map((t) => (

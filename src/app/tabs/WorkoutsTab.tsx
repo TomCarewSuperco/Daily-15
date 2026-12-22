@@ -42,6 +42,7 @@ const QUICK_ACTIVITIES: [string, string, WorkoutSeed?][] = [
   ["Swim", "Swimming"],
   ["Cross-trainer", "Cross-trainer"],
   ["Rowing", "Rowing machine"],
+  ["Stairs", "Stair climber"],
   ["Sport or class", "Sport or other"],
   // A gym session done without the phone: just the time and effort.
   ["Weights", "Weight training", { name: "Mixed weights", minutes: 45 }],
