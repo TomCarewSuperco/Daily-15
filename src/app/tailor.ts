@@ -27,7 +27,7 @@ const EASIER: Record<string, string[]> = {
 };
 
 /** Big multi-joint lifts, where the rep range does most of the work of matching the goal. */
-const MAIN = new Set([
+export const MAIN_LIFTS = new Set([
   "Back squat", "Deadlift", "Romanian deadlift", "Bench press", "Overhead press", "Bent-over row", "Hip thrust",
   "Goblet squat", "Kettlebell deadlift", "Kettlebell goblet squat", "Dumbbell Romanian deadlift", "Dumbbell bench press",
   "Dumbbell shoulder press", "Dumbbell row", "Leg press", "Chest press machine", "Lat pulldown", "Seated cable row", "Split squat",
@@ -74,7 +74,7 @@ export function tailorSession(rows: Row[], profile: Pick<Profile, "experience" |
     let r = reps;
     // For strength, only the heavy lifts (written at six reps or fewer) move; back-up work keeps its reps.
     const heavy = aim !== "strength" || exp === "beginner" || reps <= 6;
-    if (MAIN.has(n) && heavy) {
+    if (MAIN_LIFTS.has(n) && heavy) {
       const [min, max] = MAIN_REPS[aim][exp];
       r = Math.min(max, Math.max(min, reps));
       // More sets on the main lifts for trained people building muscle; beginners stay at three.

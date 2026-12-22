@@ -19,6 +19,7 @@ import { EQUIPMENT_LABELS, findExercise, hasDemo, PREBUILT, suggestExercises, ty
 import { useDaily15 } from "../store";
 import { searchWorkouts } from "../workoutSearch";
 import { tailorSession } from "../tailor";
+import { gymPlan } from "../gymEffort";
 import type { ExerciseEntry, Intensity, RideDetail, RideKind, SwimDetail, SwimStroke, Workout, WorkoutTemplate } from "../types";
 import { Choice, Field, NumField } from "./Field";
 
@@ -76,6 +77,9 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const [lengths, setLengths] = useState<number | "">("");
   const [openM, setOpenM] = useState<number | "">("");
   const [rest, setRest] = useState<number | "">("");
+  // Set once the person types a time or picks an effort: the plan's own figures then stop applying.
+  const [durationSet, setDurationSet] = useState(false);
+  const [intensitySet, setIntensitySet] = useState(false);
   const [exercises, setExercises] = useState<ExerciseEntry[]>([]);
   const [notes, setNotes] = useState("");
   const [save, setSave] = useState(false);
@@ -119,6 +123,8 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
     // An estimate isn't kept as typed: it's worked out again from the time and intensity.
     setKcalBurned(w?.kcalEstimated ? "" : w?.kcalBurned ?? "");
     setRest(w?.restSec ?? "");
+    setDurationSet(!!w || !!seed?.minutes);
+    setIntensitySet(!!w);
     setNotes(w?.notes ?? "");
     setSave(asTemplate);
     setSource(w || seed?.template ? "blank" : asTemplate ? "blank" : "prebuilt");
@@ -149,6 +155,13 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const runWalk = isRunOrWalk(category) && !asTemplate;
   const weightKg = latestWeight(state) ?? 0;
   const totalMin = typeof duration === "number" ? duration + (showDistance && typeof secs === "number" ? Math.min(59, secs) / 60 : 0) : duration;
+  // Weights: the time and effort the sets and rests point to, used until the person sets their own.
+  const plan = !asTemplate && !editing && (STRENGTH_CATEGORIES.has(category) || exercises.some((e) => e.name.trim())) ? gymPlan(exercises, category, typeof rest === "number" && rest > 0 ? rest : undefined) : null;
+  useEffect(() => {
+    if (!plan) return;
+    if (!durationSet) setDuration(plan.minutes);
+    if (!intensitySet) setIntensity(plan.intensity);
+  }, [plan?.minutes, plan?.intensity]); // eslint-disable-line react-hooks/exhaustive-deps
   const estimate = !asTemplate && typeof duration === "number"
     ? estimateWorkoutKcal({ category, intensity, swim, ride, durationMin: typeof totalMin === "number" ? totalMin : duration, distanceKm, inclinePct: runWalk && setting === "treadmill" && typeof incline === "number" ? incline : undefined, climbM: runWalk && setting === "outdoors" && typeof climb === "number" ? climb : undefined, runStyle: category === "Running" ? runStyle : undefined }, weightKg)
     : null;
@@ -162,7 +175,9 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
           : (rideKind === "road" || rideKind === "commute") && distanceKm
             ? `speed${ride?.climbM ? ", climbing" : ""}, time`
             : "kind of ride, effort, time"
-      : `${showDistance && typeof distance === "number" && distance > 0 && category === "Cycling" ? "speed, " : "intensity, "}time`;
+      : plan
+        ? `${durationSet ? "your time" : "the time your sets take"} and ${intensitySet ? "the effort you chose" : `${plan.intensity} effort`} (${plan.summary})`
+        : `${showDistance && typeof distance === "number" && distance > 0 && category === "Cycling" ? "speed, " : "intensity, "}time`;
   const pace = !swimming && !riding && showDistance && typeof distance === "number" && distance > 0 && typeof totalMin === "number" && totalMin > 0 ? totalMin / distance : null;
   const swimPace = swimM && typeof totalMin === "number" && totalMin > 0 ? formatSwimPace(totalMin, swimM) : null;
   const setEx = (i: number, fn: (e: ExerciseEntry) => ExerciseEntry) => setExercises((xs) => xs.map((x, j) => (j === i ? fn(x) : x)));
@@ -420,7 +435,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
               )}
               {!asTemplate && (
                 <div className="grid grid-cols-2 gap-3">
-                  <NumField label="Duration" value={duration} onChange={setDuration} suffix="min" />
+                  <NumField label="Duration" value={duration} onChange={(v) => { setDuration(v); setDurationSet(true); }} suffix="min" />
                   {showDistance && !(STRENGTH_CATEGORIES.has(category) || exercises.some((e) => e.name.trim())) && <NumField label="Seconds (optional)" value={secs} onChange={setSecs} suffix="sec" />}
                   {(STRENGTH_CATEGORIES.has(category) || exercises.some((e) => e.name.trim())) && <NumField label="Rest between sets" value={rest} onChange={setRest} suffix="sec" />}
                 </div>
@@ -490,7 +505,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
                 <p className="-mt-2 text-xs text-muted-foreground">Calories from the machine or your watch are kept with the workout for your record. They aren't added to your food budget: machines tend to overestimate, and your target already allows for your activity level.</p>
               )}
               <Field label="Intensity">
-                <Choice columns={3} value={intensity} onChange={setIntensity} options={[{ value: "light", label: "Light" }, { value: "moderate", label: "Moderate" }, { value: "intense", label: "Intense" }]} />
+                <Choice columns={3} value={intensity} onChange={(v: Intensity) => { setIntensity(v); setIntensitySet(true); }} options={[{ value: "light", label: "Light" }, { value: "moderate", label: "Moderate" }, { value: "intense", label: "Intense" }]} />
               </Field>
               {!asTemplate && <p className="-mt-2 text-xs text-muted-foreground">{swimming ? SWIM_EFFORT[intensity] : riding ? RIDE_EFFORT[intensity] : TALK_TEST[intensity]}</p>}
 
