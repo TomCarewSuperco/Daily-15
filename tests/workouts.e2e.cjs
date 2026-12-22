@@ -2,7 +2,7 @@
 const { chromium } = require("playwright");
 const OUT = process.env.OUT || "tests/.out";
 const BASE = process.env.BASE_URL || "http://127.0.0.1:8092/";
-const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 177, startWeightKg: 86, targetWeightKg: 80, experience: "beginner", activityLevel: "light", goal: "lose-fat", targetsCustomised: false,
+const seed = { version: 1, profile: { name: "", age: 36, sex: "male", heightCm: 177, startWeightKg: 86, targetWeightKg: 80, experience: "intermediate", activityLevel: "light", goal: "lose-fat", targetsCustomised: false,
   targets: { calories: 2000, proteinG: 144, carbsG: 169, fatG: 60, fibreG: 30, waterMl: 2500, steps: 7500, activeMinutes: 30 } } };
 (async () => {
   const b = await chromium.launch();

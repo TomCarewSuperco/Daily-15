@@ -18,6 +18,7 @@ import { ExerciseDemo } from "../demos/ExerciseDemo";
 import { EQUIPMENT_LABELS, findExercise, hasDemo, PREBUILT, suggestExercises, type Equipment, type PrebuiltWorkout } from "../exercises";
 import { useDaily15 } from "../store";
 import { searchWorkouts } from "../workoutSearch";
+import { tailorSession } from "../tailor";
 import type { ExerciseEntry, Intensity, RideDetail, RideKind, SwimDetail, SwimStroke, Workout, WorkoutTemplate } from "../types";
 import { Choice, Field, NumField } from "./Field";
 
@@ -176,9 +177,11 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   };
 
   const pick = (w: PrebuiltWorkout) => {
-    load(undefined, { name: w.name, category: w.category, intensity: w.intensity, exercises: fromPrebuilt(w) }, sessionMinutes(w.exercises, w.category));
+    // Bodyweight sessions are left as written; gym sessions are set to the person's experience and goal.
+    const t = w.equipment === "none" ? { rows: w.exercises, note: "" } : tailorSession(w.exercises, state.profile, state.workouts);
+    load(undefined, { name: w.name, category: w.category, intensity: w.intensity, exercises: fromPrebuilt({ ...w, exercises: t.rows }) }, sessionMinutes(t.rows, w.category));
     setSource("blank");
-    toast(`${w.name} loaded. Add your weights, then save.`);
+    toast(t.note ? `${w.name} loaded. ${t.note}` : `${w.name} loaded. Add your weights, then save.`);
   };
 
   const submit = () => {

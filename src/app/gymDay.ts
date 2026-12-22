@@ -1,4 +1,5 @@
 import { PREBUILT } from "./exercises";
+import { tailorSession } from "./tailor";
 import type { AppState, ExerciseEntry, Intensity } from "./types";
 
 /*
@@ -18,6 +19,8 @@ export interface GymChoice {
   /** For the time estimate: [name, sets, reps]. */
   rows: [string, number, number][];
   description?: string;
+  /** How a ready-made session was set to this person, in words. */
+  tailored?: string;
 }
 
 /** Ready-made sessions that follow on from each other. */
@@ -32,7 +35,7 @@ const NEXT: Record<string, string> = {
 };
 
 /** The sessions on offer: yours first, then the ready-made ones that use kit. */
-export function gymChoices(state: Pick<AppState, "templates">): GymChoice[] {
+export function gymChoices(state: Pick<AppState, "templates"> & Partial<Pick<AppState, "profile" | "workouts">>): GymChoice[] {
   // Only saved workouts with exercises in them: a session with nothing to do can't be run.
   const mine: GymChoice[] = state.templates.filter((t) => t.exercises?.some((e) => e.sets?.length)).map((t) => ({
     id: t.id,
@@ -43,16 +46,20 @@ export function gymChoices(state: Pick<AppState, "templates">): GymChoice[] {
     exercises: t.exercises,
     rows: t.exercises.map((e) => [e.name, e.sets.length, e.sets[0]?.reps ?? 10]),
   }));
-  const ready: GymChoice[] = PREBUILT.filter((w) => w.equipment !== "none").map((w) => ({
-    id: w.id,
-    name: w.name,
-    mine: false,
-    category: w.category,
-    intensity: w.intensity,
-    description: w.description,
-    rows: w.exercises,
-    exercises: w.exercises.map(([name, sets, reps]) => ({ name, sets: Array.from({ length: sets }, () => ({ reps, weightKg: 0 })) })),
-  }));
+  const ready: GymChoice[] = PREBUILT.filter((w) => w.equipment !== "none").map((w) => {
+    const t = tailorSession(w.exercises, state.profile, state.workouts ?? []);
+    return {
+      id: w.id,
+      name: w.name,
+      mine: false,
+      category: w.category,
+      intensity: w.intensity,
+      description: w.description,
+      rows: t.rows,
+      exercises: t.rows.map(([name, sets, reps]) => ({ name, sets: Array.from({ length: sets }, () => ({ reps, weightKg: 0 })) })),
+      ...(t.note ? { tailored: t.note } : {}),
+    };
+  });
   return [...mine, ...ready];
 }
 

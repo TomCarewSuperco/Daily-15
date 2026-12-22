@@ -16,6 +16,7 @@ import { NotTodaySheet } from "../components/NotTodaySheet";
 import { clearInProgress, loadInProgress } from "../components/GymPlayer";
 import { describeLast, lastTimeFor, sessionMinutes } from "../gym";
 import { gymChoices, suggestGym, type GymChoice } from "../gymDay";
+import { tailorSession } from "../tailor";
 import { EQUIPMENT_LABELS, findExercise, PREBUILT, type Equipment } from "../exercises";
 import type { Intent } from "../nav";
 import { useDaily15 } from "../store";
@@ -81,6 +82,15 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
   const [library, setLibrary] = useState<"mine" | "ready">("mine");
   const [equipment, setEquipment] = useState<Equipment | "all">("all");
   const [openPrebuilt, setOpenPrebuilt] = useState<string | null>(null);
+  // Ready-made gym sessions set to the person's experience and goal; bodyweight ones as written.
+  const ready = useMemo(
+    () => PREBUILT.map((w) => {
+      if (w.equipment === "none") return { ...w, tailored: "" };
+      const t = tailorSession(w.exercises, state.profile, state.workouts);
+      return { ...w, exercises: t.rows, tailored: t.note };
+    }),
+    [state.profile, state.workouts],
+  );
   const [, setTick] = useState(0);
   const [formOpen, setFormOpen] = useState(false);
   const [seed, setSeed] = useState<WorkoutSeed | undefined>();
@@ -436,7 +446,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
               ))}
             </div>
             <ul className="divide-y">
-              {PREBUILT.filter((w) => equipment === "all" || w.equipment === equipment).map((w) => (
+              {ready.filter((w) => equipment === "all" || w.equipment === equipment).map((w) => (
                 <li key={w.id} className="py-2">
                   <div className="flex items-center gap-2">
                     {/* Tap the workout to see what's in it before starting. */}
@@ -454,6 +464,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
                   {openPrebuilt === w.id && (
                     <div className="mt-2 space-y-2 rounded-xl bg-muted p-3">
                       <p className="text-sm">{w.description}</p>
+                      {w.tailored && <p className="text-xs text-muted-foreground">{w.tailored}</p>}
                       <ol className="space-y-2">
                         {w.exercises.map(([name, sets, reps], i) => {
                           const info = findExercise(name);
@@ -686,7 +697,7 @@ function levelLabel(level: number): string {
 /** Gym day: pick today's session, see what's in it and how it went last time, then start. */
 function GymDay({ onStart }: { onStart: (c: GymChoice) => void }) {
   const { state } = useDaily15();
-  const choices = useMemo(() => gymChoices(state), [state.templates]); // eslint-disable-line react-hooks/exhaustive-deps
+  const choices = useMemo(() => gymChoices(state), [state.templates, state.profile, state.workouts]); // eslint-disable-line react-hooks/exhaustive-deps
   const suggested = useMemo(() => suggestGym(state), [state.templates, state.workouts, state.routineSettings]); // eslint-disable-line react-hooks/exhaustive-deps
   const [id, setId] = useState(suggested.id);
   const [picking, setPicking] = useState(false);
@@ -704,6 +715,7 @@ function GymDay({ onStart }: { onStart: (c: GymChoice) => void }) {
           <Button variant="outline" size="sm" className="h-8 shrink-0" onClick={() => setPicking((p) => !p)} aria-expanded={picking}>Change</Button>
         </div>
         {id === suggested.id && <p className="mt-1 text-xs text-muted-foreground">{suggested.reason}</p>}
+        {pick.tailored && !picking && <p className="mt-1 text-xs text-muted-foreground" data-testid="gym-tailored">{pick.tailored}</p>}
         {picking ? (
           <ul className="mt-2 max-h-72 divide-y overflow-y-auto rounded-lg bg-card px-3" aria-label="Gym sessions">
             {choices.map((c) => (
