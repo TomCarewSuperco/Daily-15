@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatPace, latestWeight, todayKey, uid } from "../calc";
 import { formatWeight } from "../units";
 import { estimateWorkoutKcal, isRunOrWalk, RUN_STYLES, TALK_TEST, type RunStyle } from "../running";
-import { formatSwimPace, lastPool, POOL_LENGTHS, STROKES, SWIM_EFFORT, swimMetres } from "../swim";
+import { formatSwimPace, lastPool, POOL_LENGTHS, SET_KINDS, SET_PRESETS, setsMetres, setsRestMin, STROKES, SWIM_EFFORT, swimMetres } from "../swim";
 import { hilliness, hrEffort, isIndoorRide, RIDE_EFFORT, RIDE_KINDS, variability } from "../cycle";
 import { lastTimeFor, planSession, sessionMinutes } from "../gym";
 import { DISTANCE_CATEGORIES, STRENGTH_CATEGORIES, WORKOUT_CATEGORIES } from "../data";
@@ -20,7 +20,7 @@ import { useDaily15 } from "../store";
 import { searchWorkouts } from "../workoutSearch";
 import { tailorSession } from "../tailor";
 import { gymPlan } from "../gymEffort";
-import type { ExerciseEntry, Intensity, RideDetail, RideKind, SwimDetail, SwimStroke, Workout, WorkoutTemplate } from "../types";
+import type { ExerciseEntry, Intensity, RideDetail, RideKind, SwimDetail, SwimSet, SwimStroke, Workout, WorkoutTemplate } from "../types";
 import { Choice, Field, NumField } from "./Field";
 
 export interface WorkoutSeed {
@@ -78,6 +78,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const [poolM, setPoolM] = useState(25);
   const [lengths, setLengths] = useState<number | "">("");
   const [openM, setOpenM] = useState<number | "">("");
+  const [swimSets, setSwimSets] = useState<SwimSet[]>([]);
   const [rest, setRest] = useState<number | "">("");
   // Set once the person types a time or picks an effort: the plan's own figures then stop applying.
   const [durationSet, setDurationSet] = useState(false);
@@ -123,6 +124,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
     setWhere(w?.swim?.where ?? (w?.distanceKm && !w.swim ? "open" : lastSwim?.swim?.where ?? "pool"));
     setPoolM(w?.swim?.poolM ?? lastPool(state.workouts));
     setLengths(w?.swim?.lengths ?? "");
+    setSwimSets(w?.swim?.sets ?? []);
     setOpenM(w?.distanceKm && w.swim?.where !== "pool" ? Math.round(w.distanceKm * 1000) : "");
     // An estimate isn't kept as typed: it's worked out again from the time and intensity.
     setKcalBurned(w?.kcalEstimated ? "" : w?.kcalBurned ?? "");
@@ -150,10 +152,16 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const ride: RideDetail | undefined = riding
     ? { kind: rideKind, ...(!indoorRide && typeof rideClimb === "number" && rideClimb > 0 ? { climbM: rideClimb } : {}), ...(typeof watts === "number" && watts > 0 ? { watts } : {}), ...(typeof np === "number" && np > 0 && typeof watts === "number" && watts > 0 ? { np } : {}), ...(typeof avgHr === "number" && avgHr > 0 ? { avgHr } : {}) }
     : undefined;
-  const swimM = swimming ? swimMetres({ where, poolM, lengths: typeof lengths === "number" ? lengths : undefined }, typeof openM === "number" ? openM : undefined) : null;
+  // Sets, when given, set the distance: '10 × 100 m' is 1,000 m whatever the lengths field says.
+  const setsM = swimming ? setsMetres(swimSets) : 0;
+  const swimM = swimming ? (setsM || swimMetres({ where, poolM, lengths: typeof lengths === "number" ? lengths : undefined }, typeof openM === "number" ? openM : undefined)) : null;
   // Swims are entered in lengths or metres; everything else with a distance in km.
   const distanceKm = swimming ? (swimM ? swimM / 1000 : undefined) : riding && rideKind === "spin" ? undefined : showDistance && typeof distance === "number" ? distance : undefined;
-  const swim: SwimDetail | undefined = swimming ? { stroke, where, ...(where === "pool" ? { poolM, ...(typeof lengths === "number" && lengths > 0 ? { lengths } : {}) } : {}) } : undefined;
+  const cleanSets = swimSets.filter((x) => x.reps > 0 && x.metres > 0);
+  const setLengthsN = setsM && where === "pool" && setsM % poolM === 0 ? setsM / poolM : undefined;
+  const swim: SwimDetail | undefined = swimming
+    ? { stroke, where, ...(where === "pool" ? { poolM, ...(setLengthsN ? { lengths: setLengthsN } : !setsM && typeof lengths === "number" && lengths > 0 ? { lengths } : {}) } : {}), ...(cleanSets.length ? { sets: cleanSets } : {}) }
+    : undefined;
   /** Opened to log a swim, ride or class rather than a gym session. */
   const activity = !!seed?.category && !editing;
   const runWalk = isRunOrWalk(category) && !asTemplate;
@@ -172,7 +180,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const fromWhat = runWalk
     ? `${typeof distance === "number" && distance > 0 ? "pace, " : ""}${setting === "treadmill" && incline ? "incline, " : climb ? "climb, " : ""}time`
     : swimming
-      ? `stroke, ${stroke === "crawl" && distanceKm ? "speed" : "effort"}, time`
+      ? `stroke, ${stroke === "crawl" && distanceKm && !cleanSets.length ? "speed" : "effort"}, time`
       : riding
         ? ride?.watts
           ? "your average power and time, at a typical 22% efficiency"
@@ -458,7 +466,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
                         <Choice columns={4} value={String(poolM)} onChange={(v) => setPoolM(Number(v))} options={POOL_LENGTHS.map((m) => ({ value: String(m), label: `${m} m` }))} />
                       </Field>
                       <div className="grid grid-cols-2 items-end gap-3">
-                        <NumField label="Lengths" value={lengths} onChange={setLengths} suffix="lengths" />
+                        {swimSets.length ? <div className="pb-2 text-sm">{setLengthsN ? `${setLengthsN} lengths` : "From your sets"}</div> : <NumField label="Lengths" value={lengths} onChange={setLengths} suffix="lengths" />}
                         <div className="pb-2 text-sm text-muted-foreground">{swimM ? `${swimM.toLocaleString("en-GB")} m${swimPace ? ` · ${swimPace}` : ""}` : ""}</div>
                       </div>
                     </>
@@ -468,6 +476,42 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
                       <div className="pb-2 text-sm text-muted-foreground">{swimPace ?? ""}</div>
                     </div>
                   )}
+                  <div className="space-y-2" data-testid="swim-sets">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-muted-foreground">Sets and drills (optional)</span>
+                      {swimSets.length > 0 && <span className="text-xs tabular-nums text-muted-foreground">{setsM.toLocaleString("en-GB")} m in sets</span>}
+                    </div>
+                    {swimSets.length > 0 && (
+                      <div className="grid grid-cols-[3.5rem_auto_4.5rem_1fr_4.5rem_2rem] gap-1.5 text-[11px] text-muted-foreground" aria-hidden>
+                        <span>Reps</span><span className="invisible">×</span><span>Metres</span><span>Kind</span><span>Rest (s)</span><span />
+                      </div>
+                    )}
+                    {swimSets.map((st, i) => (
+                      <div key={i} className="grid grid-cols-[3.5rem_auto_4.5rem_1fr_4.5rem_2rem] items-center gap-1.5 text-sm">
+                        <Input type="number" inputMode="numeric" aria-label={`Set ${i + 1} reps`} value={st.reps || ""} onChange={(e) => setSwimSets((xs) => xs.map((x, j) => (j === i ? { ...x, reps: Number(e.target.value) || 0 } : x)))} className="h-9 px-2" />
+                        <span className="text-muted-foreground">×</span>
+                        <Input type="number" inputMode="numeric" aria-label={`Set ${i + 1} metres`} value={st.metres || ""} onChange={(e) => setSwimSets((xs) => xs.map((x, j) => (j === i ? { ...x, metres: Number(e.target.value) || 0 } : x)))} className="h-9 px-2" />
+                        <select aria-label={`Set ${i + 1} kind`} value={st.kind} onChange={(e) => setSwimSets((xs) => xs.map((x, j) => (j === i ? { ...x, kind: e.target.value as SwimSet["kind"] } : x)))} className="h-9 rounded-md border bg-card px-1.5">
+                          {SET_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+                        </select>
+                        <Input type="number" inputMode="numeric" aria-label={`Set ${i + 1} rest seconds`} placeholder="rest s" value={st.restSec || ""} onChange={(e) => setSwimSets((xs) => xs.map((x, j) => (j === i ? { ...x, restSec: Number(e.target.value) || undefined } : x)))} className="h-9 px-2" />
+                        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Remove set ${i + 1}`} onClick={() => setSwimSets((xs) => xs.filter((_, j) => j !== i))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      </div>
+                    ))}
+                    <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1">
+                      {SET_PRESETS.map((p) => (
+                        <button key={`${p.reps}-${p.metres}-${p.kind}`} className="shrink-0 rounded-full border bg-card px-3 py-1 text-xs" onClick={() => setSwimSets((xs) => [...xs, { ...p }])}>
+                          + {p.reps} × {p.metres}{p.kind === "swim" ? "" : ` ${p.kind}`}
+                        </button>
+                      ))}
+                    </div>
+                    {swimSets.length > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        The sets give the distance{where === "pool" && setsM && setsM % poolM ? `, though ${setsM.toLocaleString("en-GB")} m isn't a whole number of ${poolM} m lengths` : ""}. With rests in the time, pace is an average and calories come from stroke and effort rather than speed.
+                        {setsRestMin(cleanSets) >= 1 ? ` About ${Math.round(setsRestMin(cleanSets))} min of it was rest.` : ""}
+                      </p>
+                    )}
+                  </div>
                 </>
               )}
               {riding && (

@@ -37,3 +37,18 @@ test("the history line and the pool remembered for next time", () => {
   assert.equal(lastPool([]), 25);
   assert.equal(lastPool([w, { ...w, id: "t", date: "2026-12-21", swim: { where: "pool", poolM: 50, lengths: 20 } }]), 50);
 });
+
+import { setsLine, setsMetres, setsRestMin, swimMet } from "../../src/app/swim";
+
+test("swim sets: distance, words and rest", () => {
+  const sets = [{ reps: 10, metres: 100, kind: "swim" as const, restSec: 20 }, { reps: 4, metres: 50, kind: "kick" as const }];
+  assert.equal(setsMetres(sets), 1200);
+  assert.equal(setsLine(sets), "10 × 100 m (20 s rest), 4 × 50 m kick");
+  assert.equal(setsRestMin(sets), 3);
+});
+
+test("intervals use stroke and effort, not average speed", () => {
+  // 1,200 m in 40 minutes is slow on average because of the rests.
+  assert.equal(swimMet("crawl", "intense", 1.2, 40), 5.8);
+  assert.equal(swimMet("crawl", "intense", 1.2, 40, true), 10.5);
+});

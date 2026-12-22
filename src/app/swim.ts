@@ -1,4 +1,4 @@
-import type { Intensity, SwimDetail, SwimStroke, Workout } from "./types";
+import type { SwimSet, Intensity, SwimDetail, SwimStroke, Workout } from "./types";
 
 /*
  * Swims: stroke, pool or open water, lengths of a pool, pace per 100 m, and calories by stroke.
@@ -36,9 +36,10 @@ function crawlMet(mPerMin: number): number {
 }
 
 /** METs for a swim: front crawl by speed when there's a distance, otherwise by stroke and how hard it felt. */
-export function swimMet(stroke: SwimStroke | undefined, intensity: Intensity, km?: number, min?: number): number {
+export function swimMet(stroke: SwimStroke | undefined, intensity: Intensity, km?: number, min?: number, intervals = false): number {
   const s = stroke ?? "mixed";
-  if (s === "crawl" && km && min && km > 0 && min > 0) return crawlMet((km * 1000) / min);
+  // Speed only says how hard a continuous swim was: in intervals the time includes the rests.
+  if (s === "crawl" && !intervals && km && min && km > 0 && min > 0) return crawlMet((km * 1000) / min);
   return STROKE_METS[s][LEVEL[intensity]];
 }
 
@@ -71,6 +72,7 @@ export function swimSummary(w: Pick<Workout, "swim" | "distanceKm" | "durationMi
   else if (stroke) parts.push(stroke);
   if (w.swim?.where === "pool" && w.swim.lengths && w.swim.poolM) parts.push(`${w.swim.lengths} × ${w.swim.poolM} m`);
   if (w.swim?.where === "open") parts.push("open water");
+  if (w.swim?.sets?.length) parts.push(setsLine(w.swim.sets));
   if (metres && w.durationMin) parts.push(formatSwimPace(w.durationMin, metres));
   return parts.join(" · ");
 }
@@ -80,3 +82,30 @@ export function lastPool(workouts: Workout[]): number {
   const last = [...workouts].filter((w) => w.swim?.where === "pool" && w.swim.poolM).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   return last?.swim?.poolM ?? 25;
 }
+
+export const SET_KINDS: { value: SwimSet["kind"]; label: string }[] = [
+  { value: "swim", label: "Swim" },
+  { value: "drill", label: "Drill" },
+  { value: "kick", label: "Kick" },
+  { value: "pull", label: "Pull" },
+];
+
+/** Common blocks, to add in one tap. */
+export const SET_PRESETS: SwimSet[] = [
+  { reps: 4, metres: 50, kind: "swim", restSec: 20 },
+  { reps: 10, metres: 100, kind: "swim", restSec: 20 },
+  { reps: 4, metres: 25, kind: "drill", restSec: 20 },
+  { reps: 4, metres: 50, kind: "kick", restSec: 20 },
+  { reps: 4, metres: 100, kind: "pull", restSec: 20 },
+];
+
+export const setsMetres = (sets: SwimSet[] = []) => sets.reduce((t, s) => t + (s.reps > 0 && s.metres > 0 ? s.reps * s.metres : 0), 0);
+
+/** '10 × 100 m, 4 × 50 m kick, 20 s rest'. */
+export function setsLine(sets: SwimSet[]): string {
+  const blocks = sets.filter((s) => s.reps > 0 && s.metres > 0).map((s) => `${s.reps} × ${s.metres} m${s.kind === "swim" ? "" : ` ${s.kind}`}${s.restSec ? ` (${s.restSec} s rest)` : ""}`);
+  return blocks.join(", ");
+}
+
+/** Time spent resting between reps, minutes. */
+export const setsRestMin = (sets: SwimSet[] = []) => sets.reduce((t, s) => t + (s.restSec ? (s.restSec * Math.max(0, s.reps - 1)) / 60 : 0), 0);

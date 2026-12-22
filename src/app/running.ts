@@ -167,7 +167,7 @@ export function estimateWorkoutKcal(w: Pick<Workout, "category" | "durationMin" 
   // Rides from power, speed and climbing, or effort (cycle.ts).
   if (w.category === "Cycling") return rideKcal(w, weightKg);
   // Swims by stroke (swim.ts); front crawl with a distance by speed.
-  if (w.category === "Swimming") return Math.round((swimMet(w.swim?.stroke, w.intensity, w.distanceKm, w.durationMin) * weightKg * (w.durationMin / 60)) / 10) * 10;
+  if (w.category === "Swimming") return Math.round((swimMet(w.swim?.stroke, w.intensity, w.distanceKm, w.durationMin, !!w.swim?.sets?.length) * weightKg * (w.durationMin / 60)) / 10) * 10;
   const mets = ACTIVITY_METS[w.category] ?? ACTIVITY_METS["Sport or other"];
   const met = mets[LEVEL[w.intensity]];
   return Math.round((met * weightKg * (w.durationMin / 60)) / 10) * 10;

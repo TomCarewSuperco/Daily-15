@@ -156,11 +156,22 @@ export interface RideDetail {
 export type SwimStroke = "crawl" | "breaststroke" | "backstroke" | "butterfly" | "mixed";
 
 /** A swim's stroke and where: lengths of a pool, or open water. The distance is kept in distanceKm. */
+/** One block of a swim session: '10 × 100 m', '8 × 50 m kick'. */
+export interface SwimSet {
+  reps: number;
+  metres: number;
+  kind: "swim" | "drill" | "kick" | "pull";
+  /** Rest after each rep, seconds. */
+  restSec?: number;
+}
+
 export interface SwimDetail {
   stroke?: SwimStroke;
   where: "pool" | "open";
   poolM?: number;
   lengths?: number;
+  /** Intervals and drills, when the session was swum in sets. */
+  sets?: SwimSet[];
 }
 
 export interface Workout {
