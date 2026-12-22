@@ -303,8 +303,8 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
         <p className="mt-1 text-center text-[11px] text-muted-foreground">{wu === "kg" ? "kg" : wu === "lb" ? "lb" : "stones and pounds"} · target {formatWeight(p.targetWeightKg, wu)}</p>
         </>
         )}
-        <div className="mt-4 flex items-center justify-between">
-          <div className="flex gap-2.5 whitespace-nowrap text-[11px] text-muted-foreground">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-y-1">
+          <div className="flex flex-wrap gap-x-2.5 gap-y-1 whitespace-nowrap text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-muted-foreground/50" />Weigh-ins</span>
             <span className="flex items-center gap-1"><span className="inline-block h-0.5 w-3 bg-foreground" />Trend</span>
             {series.some((d) => d.water) && <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full border-[1.5px] border-[hsl(var(--signal))]" />Water</span>}
@@ -327,8 +327,8 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
                 <YAxis domain={[yMin, yMax]} tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} ticks={stTicks} tickFormatter={wu === "st" ? (v: number) => `${Math.floor(v / 14)}${v % 14 ? "½" : ""}` : undefined} />
                 {!stage && <ReferenceLine y={conv(p.targetWeightKg)} stroke="hsl(var(--signal))" strokeDasharray="2 4" strokeWidth={1.5} label={{ value: "Target", position: "insideTopRight", fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />}
                 <Tooltip content={<WeightTip unit={wu} />} />
-                <Line dataKey="kg" stroke="none" isAnimationActive={false} dot={(d: { cx?: number; cy?: number; index?: number; payload?: { water?: string } }) =>
-                  d.cx === undefined || d.cy === undefined ? <g key={d.index} /> : (
+                <Line dataKey="kg" stroke="none" isAnimationActive={false} dot={(d: { cx?: number; cy?: number; index?: number; value?: number | null; payload?: { water?: string } }) =>
+                  d.value == null || !Number.isFinite(d.cy) ? <g key={d.index} /> : (
                     <circle key={d.index} cx={d.cx} cy={d.cy} r={4} fill="hsl(var(--card))" stroke={d.payload?.water ? "hsl(var(--signal))" : "hsl(var(--muted-foreground))"} strokeWidth={d.payload?.water ? 2 : 1.5} strokeDasharray={d.payload?.water ? "2 1.5" : undefined} />
                   )} activeDot={{ r: 5 }} />
                 <Line dataKey="trend" type="monotone" stroke="hsl(var(--electric))" strokeWidth={3.5} dot={false} />
