@@ -42,3 +42,31 @@ test("fastest ride leaves out indoor and e-bike speeds", () => {
   assert.equal(c.longestKm, 60);
   assert.equal(Math.round(60 / c.fastestPace!), 20);
 });
+
+import { hrEffort, rideBests, variability } from "../../src/app/cycle";
+
+test("heart rate effort from estimated maximum", () => {
+  // Age 40: maximum 208 - 28 = 180.
+  assert.deepEqual(hrEffort(145, 40), { intensity: "intense", pct: 81, max: 180 });
+  assert.equal(hrEffort(125, 40)!.intensity, "moderate");
+  assert.equal(hrEffort(100, 40)!.intensity, "light");
+  assert.equal(hrEffort(20, 40), null);
+});
+
+test("normalised power against average", () => {
+  assert.match(variability(200, 198)!, /steady/);
+  assert.match(variability(240, 190)!, /stop-start or punchy/);
+  assert.equal(variability(180, 200), null);
+});
+
+test("ride bests keep indoors and outdoors apart; e-bikes don't set speed or power", () => {
+  const b = rideBests([
+    ride({ id: "a", distanceKm: 60, durationMin: 150, ride: { kind: "road", climbM: 800, watts: 190 } }),
+    ride({ id: "b", distanceKm: 30, durationMin: 60, ride: { kind: "ebike", watts: 300 } }),
+    ride({ id: "c", distanceKm: 40, durationMin: 75, ride: { kind: "indoor", watts: 210 } }),
+  ]);
+  assert.deepEqual(b.map((x) => x.label), ["Cycling outdoors", "Cycling indoors", "Cycling power"]);
+  assert.equal(b[0].value, "60.0 km longest · 24.0 km/h fastest · 800 m most climbed");
+  assert.equal(b[1].value, "75 min longest");
+  assert.equal(b[2].value, "210 W best average · 210 W over an hour or more");
+});

@@ -92,5 +92,67 @@ export function rideSummary(w: Pick<Workout, "ride" | "distanceKm" | "durationMi
   if (w.distanceKm && w.durationMin) parts.push(`${(w.distanceKm / (w.durationMin / 60)).toFixed(1)} km/h`);
   if (w.ride?.climbM) parts.push(`${w.ride.climbM.toLocaleString("en-GB")} m climbed`);
   if (w.ride?.watts) parts.push(`${w.ride.watts} W`);
+  if (w.ride?.np) parts.push(`NP ${w.ride.np} W`);
+  if (w.ride?.avgHr) parts.push(`${w.ride.avgHr} bpm`);
   return parts.join(" · ");
+}
+
+/*
+ * Heart rate. Maximum estimated with Tanaka, Monahan and Seals (J Am Coll Cardiol 2001):
+ * 208 − 0.7 × age, which can be 10 or more beats out for any one person. Effort bands from ACSM's
+ * Guidelines for Exercise Testing and Prescription: moderate 64 to 76% of maximum, vigorous 77% and up.
+ */
+export const hrMax = (age: number) => Math.round(208 - 0.7 * age);
+
+export function hrEffort(avgHr: number, age: number): { intensity: Intensity; pct: number; max: number } | null {
+  if (!avgHr || !age || avgHr < 60 || avgHr > 230) return null;
+  const max = hrMax(age);
+  const pct = Math.round((avgHr / max) * 100);
+  return { intensity: pct >= 77 ? "intense" : pct >= 64 ? "moderate" : "light", pct, max };
+}
+
+/** Normalised against average power: near 1 is steady, 1.1 or more a ride of surges and climbs. */
+export function variability(np?: number, watts?: number): string | null {
+  if (!np || !watts || np < watts) return null;
+  const vi = np / watts;
+  return `${vi.toFixed(2)} variability: ${vi < 1.05 ? "a steady ride" : vi < 1.15 ? "some surges" : "a stop-start or punchy ride"}`;
+}
+
+export interface RideBest {
+  label: string;
+  value: string;
+}
+
+/**
+ * Ride bests, outdoors and indoors kept apart: indoor distance and speed depend on the trainer or
+ * app, so indoors is judged on time and power. E-bikes count for distance but not for speed or power.
+ */
+export function rideBests(workouts: Workout[]): RideBest[] {
+  const rides = workouts.filter((w) => w.category === "Cycling");
+  const indoor = rides.filter((w) => isIndoorRide(w.ride?.kind));
+  const outdoor = rides.filter((w) => !isIndoorRide(w.ride?.kind));
+  const out: RideBest[] = [];
+  const own = outdoor.filter((w) => w.ride?.kind !== "ebike");
+  const withKm = outdoor.filter((w) => (w.distanceKm ?? 0) > 0);
+  if (withKm.length) {
+    const longest = Math.max(...withKm.map((w) => w.distanceKm!));
+    const speeds = own.filter((w) => (w.distanceKm ?? 0) > 0 && w.durationMin > 0).map((w) => w.distanceKm! / (w.durationMin / 60));
+    const climbs = outdoor.map((w) => w.ride?.climbM ?? 0);
+    out.push({
+      label: "Cycling outdoors",
+      value: [`${longest.toFixed(1)} km longest`, speeds.length ? `${Math.max(...speeds).toFixed(1)} km/h fastest` : "", Math.max(0, ...climbs) ? `${Math.max(...climbs).toLocaleString("en-GB")} m most climbed` : ""].filter(Boolean).join(" · "),
+    });
+  }
+  if (indoor.length) {
+    const longest = Math.max(...indoor.map((w) => w.durationMin));
+    out.push({ label: "Cycling indoors", value: `${Math.round(longest)} min longest` });
+  }
+  const powered = rides.filter((w) => w.ride?.kind !== "ebike" && (w.ride?.watts ?? 0) > 0);
+  if (powered.length) {
+    const best = powered.reduce((a, b) => (b.ride!.watts! > a.ride!.watts! ? b : a));
+    const long = powered.filter((w) => w.durationMin >= 60);
+    const hour = long.length ? Math.max(...long.map((w) => w.ride!.watts!)) : 0;
+    out.push({ label: "Cycling power", value: [`${best.ride!.watts} W best average`, hour ? `${hour} W over an hour or more` : ""].filter(Boolean).join(" · ") });
+  }
+  return out;
 }

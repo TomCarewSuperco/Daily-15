@@ -26,7 +26,7 @@ import { ExerciseDemo } from "../demos/ExerciseDemo";
 import { exerciseWarning, lifeStageOf } from "../pregnancy";
 import { bestTimes, buildUpWarning, formatRunTime, weeklyRunKm } from "../running";
 import { formatSwimPace, swimSummary } from "../swim";
-import { rideSummary } from "../cycle";
+import { rideBests, rideSummary } from "../cycle";
 import { baseForShown, estimateMinutes, sessionSummary, MAX_LEVEL, MAX_ROUNDS, MIN_LEVEL, settingsOf, shownAmount, settingsForDay } from "../routine";
 import { Switch } from "@/components/ui/switch";
 import type { DayKind, RoutineExercise, RoutineMode, RoutineSettings } from "../types";
@@ -128,6 +128,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
   const advice = restAdvice(state);
   const pbs = useMemo(() => personalBests(state.workouts), [state.workouts]);
   const cardio = useMemo(() => cardioBests(state.workouts), [state.workouts]);
+  const rides = useMemo(() => rideBests(state.workouts), [state.workouts]);
   const runTimes = useMemo(() => bestTimes(state.workouts), [state.workouts]);
   const runWeeks = useMemo(() => weeklyRunKm(state.workouts, realToday), [state.workouts, realToday]);
   const runWarning = useMemo(() => buildUpWarning(state.workouts, realToday), [state.workouts, realToday]);
@@ -494,7 +495,7 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
 
       <Card>
         <CardHeading>Personal bests</CardHeading>
-        {pbs.length === 0 && cardio.length === 0 ? (
+        {pbs.length === 0 && cardio.length === 0 && rides.length === 0 ? (
           <Empty>Log sets with weights, or runs with distance, to start tracking personal bests. Your first one is a personal best by default.</Empty>
         ) : (
           <ul className="divide-y text-sm">
@@ -504,7 +505,13 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
                 <span className="tabular-nums text-muted-foreground">{pb.weightKg > 0 ? `${pb.weightKg} kg × ${pb.reps}` : findExercise(pb.exercise)?.timed ? `${pb.reps} s` : `${pb.reps} reps`}</span>
               </li>
             ))}
-            {cardio.map((c) => (
+            {rides.map((r) => (
+              <li key={r.label} className="flex items-center justify-between gap-2 py-2">
+                <span className="flex shrink-0 items-center gap-1.5"><Trophy className="h-3.5 w-3.5 text-copper" />{r.label}</span>
+                <span className="text-right tabular-nums text-muted-foreground">{r.value}</span>
+              </li>
+            ))}
+            {cardio.filter((c) => c.category !== "Cycling").map((c) => (
               <li key={c.category} className="flex items-center justify-between py-2">
                 <span className="flex items-center gap-1.5"><Trophy className="h-3.5 w-3.5 text-copper" />{c.category}</span>
                 <span className="text-right tabular-nums text-muted-foreground">

@@ -147,6 +147,10 @@ export interface RideDetail {
   climbM?: number;
   /** Average watts from a power meter or smart trainer. */
   watts?: number;
+  /** Normalised power from a bike computer: weights hard efforts more than average power does. */
+  np?: number;
+  /** Average heart rate, beats a minute. */
+  avgHr?: number;
 }
 
 export type SwimStroke = "crawl" | "breaststroke" | "backstroke" | "butterfly" | "mixed";

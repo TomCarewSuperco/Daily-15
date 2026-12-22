@@ -11,7 +11,7 @@ import { formatPace, latestWeight, todayKey, uid } from "../calc";
 import { formatWeight } from "../units";
 import { estimateWorkoutKcal, isRunOrWalk, RUN_STYLES, TALK_TEST, type RunStyle } from "../running";
 import { formatSwimPace, lastPool, POOL_LENGTHS, STROKES, SWIM_EFFORT, swimMetres } from "../swim";
-import { hilliness, isIndoorRide, RIDE_EFFORT, RIDE_KINDS } from "../cycle";
+import { hilliness, hrEffort, isIndoorRide, RIDE_EFFORT, RIDE_KINDS, variability } from "../cycle";
 import { lastTimeFor, planSession, sessionMinutes } from "../gym";
 import { DISTANCE_CATEGORIES, STRENGTH_CATEGORIES, WORKOUT_CATEGORIES } from "../data";
 import { ExerciseDemo } from "../demos/ExerciseDemo";
@@ -70,6 +70,8 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const [rideKind, setRideKind] = useState<RideKind>("road");
   const [rideClimb, setRideClimb] = useState<number | "">("");
   const [watts, setWatts] = useState<number | "">("");
+  const [np, setNp] = useState<number | "">("");
+  const [avgHr, setAvgHr] = useState<number | "">("");
   // Swims: stroke, and lengths of a pool or metres of open water.
   const [stroke, setStroke] = useState<SwimStroke>("crawl");
   const [where, setWhere] = useState<SwimDetail["where"]>("pool");
@@ -113,6 +115,8 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
     setRideKind(w?.ride?.kind ?? (w ? "road" : lastRide?.ride?.kind ?? "road"));
     setRideClimb(w?.ride?.climbM ?? "");
     setWatts(w?.ride?.watts ?? "");
+    setNp(w?.ride?.np ?? "");
+    setAvgHr(w?.ride?.avgHr ?? "");
     const lastSwim = [...state.workouts].filter((x) => x.swim).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
     setStroke(w?.swim?.stroke ?? lastSwim?.swim?.stroke ?? "crawl");
     // An older swim saved with only a distance reads as open water in metres.
@@ -144,7 +148,7 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
   const riding = category === "Cycling" && !asTemplate;
   const indoorRide = riding && isIndoorRide(rideKind);
   const ride: RideDetail | undefined = riding
-    ? { kind: rideKind, ...(!indoorRide && typeof rideClimb === "number" && rideClimb > 0 ? { climbM: rideClimb } : {}), ...(typeof watts === "number" && watts > 0 ? { watts } : {}) }
+    ? { kind: rideKind, ...(!indoorRide && typeof rideClimb === "number" && rideClimb > 0 ? { climbM: rideClimb } : {}), ...(typeof watts === "number" && watts > 0 ? { watts } : {}), ...(typeof np === "number" && np > 0 && typeof watts === "number" && watts > 0 ? { np } : {}), ...(typeof avgHr === "number" && avgHr > 0 ? { avgHr } : {}) }
     : undefined;
   const swimM = swimming ? swimMetres({ where, poolM, lengths: typeof lengths === "number" ? lengths : undefined }, typeof openM === "number" ? openM : undefined) : null;
   // Swims are entered in lengths or metres; everything else with a distance in km.
@@ -475,7 +479,21 @@ export function WorkoutForm({ open, onOpenChange, seed }: { open: boolean; onOpe
                     {rideKind !== "spin" && <NumField label={indoorRide ? "Distance (optional)" : "Distance"} value={distance} onChange={setDistance} suffix="km" step={0.1} />}
                     {!indoorRide && <NumField label="Climb (optional)" value={rideClimb} onChange={setRideClimb} suffix="m" step={10} />}
                     {(rideKind === "road" || rideKind === "commute" || rideKind === "indoor") && <NumField label="Average power (optional)" value={watts} onChange={setWatts} suffix="W" step={5} />}
+                    {(rideKind === "road" || rideKind === "commute" || rideKind === "indoor") && typeof watts === "number" && watts > 0 && <NumField label="Normalised power (optional)" value={np} onChange={setNp} suffix="W" step={5} />}
+                    <NumField label="Average heart rate (optional)" value={avgHr} onChange={(v) => { setAvgHr(v); const e = typeof v === "number" && state.profile ? hrEffort(v, state.profile.age) : null; if (e && !intensitySet) setIntensity(e.intensity); }} suffix="bpm" />
                   </div>
+                  {(() => {
+                    const e = typeof avgHr === "number" && state.profile ? hrEffort(avgHr, state.profile.age) : null;
+                    const vi = variability(typeof np === "number" ? np : undefined, typeof watts === "number" ? watts : undefined);
+                    if (!e && !vi) return null;
+                    return (
+                      <p className="-mt-2 text-xs text-muted-foreground">
+                        {e ? `${avgHr} bpm is about ${e.pct}% of your estimated maximum of ${e.max}, which is ${e.intensity === "intense" ? "vigorous" : e.intensity}. The maximum comes from your age and can be 10 beats or more out.` : ""}
+                        {e && vi ? " " : ""}
+                        {vi ? `Normalised power ${np} W against ${watts} W average: ${vi}.` : ""}
+                      </p>
+                    );
+                  })()}
                   {typeof distance === "number" && distance > 0 && rideKind !== "spin" && typeof totalMin === "number" && totalMin > 0 && (
                     <p className="-mt-2 text-sm text-muted-foreground">
                       {(distance / (totalMin / 60)).toFixed(1)} km/h average
