@@ -117,3 +117,52 @@ test("smoothed weight: on a steady loss it sits through the weigh-ins, not a wee
   const ts = smoothedWeight(sparse, TODAY)!;
   assert.ok(Math.abs(ts - 88) < 0.05, `sparse trend ${ts}`);
 });
+
+/* ---------- Heavy mornings after drink, salt or a big day ---------- */
+
+import { trendDetail, weightProjection } from "../../src/app/calc";
+import { waterDays } from "../../src/app/weightWhy";
+
+/** Losing 0.35 kg a week, weighing in every other day, with a 1.8 kg jump two days ago after a night out. */
+function nightOut(withDrinks: boolean): AppState {
+  const s = build(
+    (n) => [entry(day(n), 1900), ...(withDrinks && n === 3 ? [entry(day(3), 500, { name: "Lager", alcoholUnits: 8, salt: 0 })] : [])],
+    (n) => (n % 2 === 0 ? Math.round((87.4 - (0.05 * (30 - n))) * 10) / 10 + (n === 2 ? 1.8 : 0) : null),
+    85.9,
+  );
+  return s;
+}
+
+test("water days: drinks the night before are found and named", () => {
+  const w = waterDays(nightOut(true));
+  assert.match(w.get(day(2)) ?? "", /8 units of alcohol/);
+  assert.equal(waterDays(nightOut(false)).has(day(2)), false);
+});
+
+test("a heavy morning after drinks pulls the trend a third as far", () => {
+  const s = nightOut(true);
+  const wet = waterDays(s);
+  const plain = smoothedWeight(s.weights, day(2))!;
+  const damped = smoothedWeight(s.weights, day(2), wet)!;
+  const before = smoothedWeight(s.weights, day(4), wet)!;
+  // Without the food log the jump lifts the trend by about a quarter of a kilo; with it, under 0.1 kg.
+  assert.ok(plain - before > 0.2, `plain rise ${plain - before}`);
+  assert.ok(damped - before < 0.12, `damped rise ${damped - before}`);
+  assert.deepEqual(trendDetail(s.weights, TODAY, wet)!.damped, [day(2)]);
+  // The trend keeps falling through it, and the projected pace stays near the real 0.35 kg a week.
+  const pr = weightProjection(s.weights, TODAY, 80, wet)!;
+  assert.ok(Math.abs(pr.rate! + 0.35) < 0.08, `rate ${pr.rate}`);
+});
+
+test("the week's note names the heavy morning", () => {
+  const why = explainWeek(nightOut(true), TODAY)!;
+  assert.ok(why.lines.some((l) => /counts most of it as water/.test(l) && /8 units of alcohol/.test(l)), why.lines.join(" | "));
+});
+
+test("a rise that stays is followed: the reason only softens a reading, it doesn't ignore it", () => {
+  const ws = Array.from({ length: 20 }, (_, i) => ({ id: `${i}`, date: day(20 - i), kg: 90 }));
+  const later = Array.from({ length: 8 }, (_, i) => ({ id: `u${i}`, date: addDays(TODAY, i + 1), kg: 91.5 }));
+  const wet = new Map([[TODAY, "6 units of alcohol"]]);
+  const all = [...ws, { id: "x", date: TODAY, kg: 91.5 }, ...later];
+  assert.ok(smoothedWeight(all, addDays(TODAY, 8), wet)! > 90.9);
+});

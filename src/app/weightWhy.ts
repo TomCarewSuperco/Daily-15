@@ -1,4 +1,4 @@
-import { addDays, foodsOn, smoothedWeight, sortedWeights, sumNutrients, todayKey } from "./calc";
+import { addDays, foodsOn, formatDay, smoothedWeight, sortedWeights, sumNutrients, todayKey, trendDetail, type WaterDays } from "./calc";
 import { energyBalance, isFullDay, KCAL_PER_KG } from "./energy";
 import { formatWeightAmount, type WeightUnit } from "./units";
 import type { AppState, FoodEntry } from "./types";
@@ -59,6 +59,50 @@ function dates(from: string, to: string): string[] {
   return out;
 }
 
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+/**
+ * Weigh-in days that follow something known to hold water for a day or two, from the food log:
+ * six or more units of alcohol over the two days before, or on the day before a restaurant or
+ * takeaway meal, 8 g or more of salt, or a jump of 700 kcal or 80 g of carbohydrate over that
+ * person's usual day. The trend counts a heavy reading on these days mostly as water. Reasons in
+ * words, at most two. Possible reasons only: see the evidence notes above.
+ */
+export function waterDays(state: AppState): WaterDays {
+  const out: WaterDays = new Map();
+  const logged = (d: string) => foodsOn(state, d).filter((f) => !f.rough);
+  const totals = new Map<string, ReturnType<typeof sumNutrients>>();
+  const dayN = (d: string) => {
+    if (!totals.has(d)) totals.set(d, sumNutrients(logged(d)));
+    return totals.get(d)!;
+  };
+  for (const date of new Set(state.weights.map((w) => w.date))) {
+    const eve = addDays(date, -1);
+    const reasons: string[] = [];
+    const units = [eve, addDays(date, -2)].reduce((s, d) => s + logged(d).reduce((t, f) => t + (f.alcoholUnits ?? 0), 0), 0);
+    if (units >= 6) reasons.push(`${Math.round(units)} units of alcohol`);
+    const eveFoods = logged(eve);
+    if (eveFoods.some(isOut)) reasons.push("a restaurant or takeaway meal");
+    if (eveFoods.length) {
+      const n = dayN(eve);
+      if ((n.salt ?? 0) >= 8) reasons.push(`${Math.round(n.salt ?? 0)} g of salt`);
+      const usualDays = dates(addDays(date, -16), addDays(date, -3)).filter((d) => logged(d).length >= 3);
+      if (usualDays.length >= 4) {
+        const kcal = median(usualDays.map((d) => dayN(d).kcal));
+        const carbs = median(usualDays.map((d) => dayN(d).carbs));
+        if (n.kcal >= kcal + 700) reasons.push(`a big day (${fmt(n.kcal)} kcal, against your usual ${fmt(kcal)})`);
+        else if (n.carbs >= carbs + 80) reasons.push(`${fmt(n.carbs - carbs)} g more carbohydrate than usual`);
+      }
+    }
+    if (reasons.length) out.set(date, reasons.slice(0, 2).join(" and "));
+  }
+  return out;
+}
+
 export function explainWeek(state: AppState, today = todayKey(), unit: WeightUnit = "kg"): WeekExplained | null {
   const p = state.profile;
   if (!p || p.lifeStage) return null;
@@ -66,8 +110,9 @@ export function explainWeek(state: AppState, today = todayKey(), unit: WeightUni
   const latest = weights[weights.length - 1];
   // Only about a recent weigh-in, against a trend that existed a week earlier.
   if (!latest || latest.date < addDays(today, -3)) return null;
-  const then = smoothedWeight(state.weights, addDays(latest.date, -7));
-  const now = smoothedWeight(state.weights, latest.date);
+  const wet = waterDays(state);
+  const then = smoothedWeight(state.weights, addDays(latest.date, -7), wet);
+  const now = smoothedWeight(state.weights, latest.date, wet);
   if (then === null || now === null) return null;
   const scaleKg = Math.round((latest.kg - then) * 10) / 10;
   const trendKg = Math.round((now - then) * 10) / 10;
@@ -156,6 +201,12 @@ export function explainWeek(state: AppState, today = todayKey(), unit: WeightUni
 
   if (foodKg === null && scaleKg <= 0) lines.push(`Log three or more full days a week, or mark them complete on Nutrition, and this will show how much of the change is fat and how much is water.`);
   if (water.length && verdict !== "food-down" && verdict !== "water-down" && scaleKg > 0) lines.push(`Possible reasons from the last three days: ${water.join("; ")}.`);
+  // Heavy mornings this week the trend has counted mostly as water.
+  const damped = (trendDetail(state.weights, latest.date, wet)?.damped ?? []).filter((d) => d >= addDays(latest.date, -7));
+  for (const d of damped) {
+    const kg = weights.filter((w) => w.date === d).reduce((s, w, _, a) => s + w.kg / a.length, 0);
+    lines.push(`${formatDay(d, { weekday: "long" })}'s ${amt(kg)} came after ${wet.get(d)}, so the trend counts most of it as water. If the weight stays up, the trend will follow.`);
+  }
   if (Math.abs(scaleKg - trendKg) >= 0.5) lines.push(`The trend line, which evens out daily swings, moved ${trendKg > 0 ? "up" : trendKg < 0 ? "down" : "by"} ${trendKg ? amt(trendKg) : "nothing"}.`);
 
   // What would help most with the goal, from this week's food.

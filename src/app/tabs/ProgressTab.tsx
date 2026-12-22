@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Flame, Footprints, Ruler, Scale, Trash2, Trophy } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, Flame, Footprints, Plus, Ruler, Scale, Trash2, Trophy } from "lucide-react";
 import { toast } from "../notify";
 import { Bar as RBar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
@@ -49,7 +49,7 @@ import { FitChart } from "../components/FitChart";
 import { lifeStageOf, pregnancyReview } from "../pregnancy";
 import { PreviewBadge } from "../components/PregnancyCard";
 import { EnergyCard } from "../components/EnergyCard";
-import { explainWeek } from "../weightWhy";
+import { explainWeek, waterDays } from "../weightWhy";
 import { targetsFor } from "../energy";
 
 const AXIS = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
@@ -59,7 +59,7 @@ const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const tooltipStyle = { background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 };
 
 /** Chart tooltip: the weigh-in and trend for a day, and the projection only where there's no weigh-in. */
-function WeightTip({ active, payload, unit = "kg" }: { unit?: WeightUnit; active?: boolean; payload?: { payload: { t: number; kg?: number; trend?: number; proj?: number } }[] }) {
+function WeightTip({ active, payload, unit = "kg" }: { unit?: WeightUnit; active?: boolean; payload?: { payload: { t: number; kg?: number; trend?: number; proj?: number; water?: string } }[] }) {
   const d = active && payload?.[0]?.payload;
   if (!d) return null;
   const rows: [string, number][] = [];
@@ -72,6 +72,7 @@ function WeightTip({ active, payload, unit = "kg" }: { unit?: WeightUnit; active
       {rows.map(([name, v]) => (
         <div key={name} className="tabular-nums">{name}: {unit === "st" ? formatWeight(v / LB_PER_KG, "st") : `${v.toFixed(1)} ${unit}`}</div>
       ))}
+      {d.water && <div className="mt-1 max-w-[12rem] text-xs text-muted-foreground">Counted mostly as water, after {d.water}.</div>}
     </div>
   );
 }
@@ -132,6 +133,8 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
   const [stepsDate, setStepsDate] = useState<string | undefined>();
   const openSteps = (date?: string) => { setStepsDate(date); setStepsOpen(true); };
   const [activitySeed, setActivitySeed] = useState<WorkoutSeed | null>(null);
+  // Weeks back from this one for the activity card: 0 is the last seven days.
+  const [actBack, setActBack] = useState(0);
   const [measureOpen, setMeasureOpen] = useState(false);
   const reportRef = useRef<HTMLDivElement>(null);
 
@@ -147,21 +150,23 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
   const change = Math.round((current - start) * 10) / 10;
   const remaining = Math.round((current - p.targetWeightKg) * 10) / 10;
   // The smoothed trend: one heavy morning barely moves it.
-  const trendNow = smoothedWeight(state.weights, today);
-  const trend7 = smoothedWeight(state.weights, addDays(today, -7));
-  const trend30 = smoothedWeight(state.weights, addDays(today, -30));
+  // Weigh-ins after drink, salt or a big day: the trend counts a heavy one mostly as water.
+  const wet = useMemo(() => waterDays(state), [state.weights, state.foods]); // eslint-disable-line react-hooks/exhaustive-deps
+  const trendNow = smoothedWeight(state.weights, today, wet);
+  const trend7 = smoothedWeight(state.weights, addDays(today, -7), wet);
+  const trend30 = smoothedWeight(state.weights, addDays(today, -30), wet);
   const why = useMemo(() => (stage ? null : explainWeek(state, today, wu)), [state, today, stage, wu]); // eslint-disable-line react-hooks/exhaustive-deps
   const weekly = trendNow !== null && trend7 !== null ? trendNow - trend7 : null;
   const monthly = trendNow !== null && trend30 !== null ? trendNow - trend30 : null;
 
   const series = useMemo(() => {
-    const all = weightSeries(state.weights);
+    const all = weightSeries(state.weights, wet);
     if (!range) return all;
     const from = addDays(today, -range);
     return all.filter((d) => d.date >= from);
-  }, [state.weights, range, today]);
+  }, [state.weights, wet, range, today]);
   // Where the trend is heading, drawn to the target or 26 weeks ahead, whichever is sooner.
-  const projection = useMemo(() => (stage ? null : weightProjection(state.weights, today, p.targetWeightKg)), [state.weights, today, p.targetWeightKg, stage]);
+  const projection = useMemo(() => (stage ? null : weightProjection(state.weights, today, p.targetWeightKg, wet)), [state.weights, wet, today, p.targetWeightKg, stage]);
   const tOf = (d: string) => new Date(`${d}T12:00:00`).getTime();
   const chartData = useMemo(() => {
     const past = series.map((d) => ({ ...d, t: tOf(d.date) }));
@@ -206,10 +211,17 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
   const missingSteps = stepsData.filter((d) => d.steps === 0 && d.date !== todayKey());
   const weekDistance = week.reduce((s, d) => s + (state.activity[d]?.distanceKm ?? 0), 0);
   const weekActive = week.reduce((s, d) => s + activeMinutesOn(state, d), 0);
-  const actWeek = activityWeek(state, week[week.length - 1]);
+  const actEnd = addDays(todayKey(), -7 * actBack);
+  const actWeek = activityWeek(state, actEnd);
   const actData = actWeek.map((d) => ({ ...d, label: formatDay(d.date, { weekday: "short" }) }));
   const actTotal = actWeek.reduce((t, d) => t + d.total, 0);
-  const goal = weeklyActivity(state, week[week.length - 1]);
+  const goal = weeklyActivity(state, actEnd);
+  const prevGoal = weeklyActivity(state, addDays(actEnd, -7));
+  // Stop at the first week with anything logged, or a year back.
+  const firstLogged = [...state.workouts.map((w) => w.date), ...Object.keys(state.activity)].sort()[0];
+  const canGoBack = actBack < 52 && !!firstLogged && addDays(actEnd, -7) >= firstLogged;
+  const actRange = `${formatDay(addDays(actEnd, -6), { day: "numeric", month: "short" })} to ${formatDay(actEnd, { day: "numeric", month: "short" })}`;
+  const actDiff = goal.counted - prevGoal.counted;
   const stepGoalDays = stepsData.filter((d) => d.steps >= p.targets.steps).length;
 
   const report = useMemo(() => weeklyReport(state, addDays(todayKey(), -1)), [state]);
@@ -295,6 +307,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
           <div className="flex gap-2.5 whitespace-nowrap text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-muted-foreground/50" />Weigh-ins</span>
             <span className="flex items-center gap-1"><span className="inline-block h-0.5 w-3 bg-foreground" />Trend</span>
+            {series.some((d) => d.water) && <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full border-[1.5px] border-[hsl(var(--signal))]" />Water</span>}
             {projection && <span className="flex items-center gap-1"><span className="inline-block w-3 border-t-2 border-dashed border-foreground/60" />Projection</span>}
           </div>
           <div className="flex gap-1 text-xs">
@@ -314,7 +327,10 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
                 <YAxis domain={[yMin, yMax]} tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} ticks={stTicks} tickFormatter={wu === "st" ? (v: number) => `${Math.floor(v / 14)}${v % 14 ? "½" : ""}` : undefined} />
                 {!stage && <ReferenceLine y={conv(p.targetWeightKg)} stroke="hsl(var(--signal))" strokeDasharray="2 4" strokeWidth={1.5} label={{ value: "Target", position: "insideTopRight", fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />}
                 <Tooltip content={<WeightTip unit={wu} />} />
-                <Line dataKey="kg" stroke="none" isAnimationActive={false} dot={{ r: 4, fill: "hsl(var(--card))", stroke: "hsl(var(--muted-foreground))", strokeWidth: 1.5 }} activeDot={{ r: 5 }} />
+                <Line dataKey="kg" stroke="none" isAnimationActive={false} dot={(d: { cx?: number; cy?: number; index?: number; payload?: { water?: string } }) =>
+                  d.cx === undefined || d.cy === undefined ? <g key={d.index} /> : (
+                    <circle key={d.index} cx={d.cx} cy={d.cy} r={4} fill="hsl(var(--card))" stroke={d.payload?.water ? "hsl(var(--signal))" : "hsl(var(--muted-foreground))"} strokeWidth={d.payload?.water ? 2 : 1.5} strokeDasharray={d.payload?.water ? "2 1.5" : undefined} />
+                  )} activeDot={{ r: 5 }} />
                 <Line dataKey="trend" type="monotone" stroke="hsl(var(--electric))" strokeWidth={3.5} dot={false} />
                 {projection && <Line dataKey="proj" stroke="hsl(var(--electric))" strokeOpacity={0.6} strokeWidth={2} strokeDasharray="5 5" dot={false} connectNulls isAnimationActive={false} />}
               </ComposedChart>
@@ -361,21 +377,38 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
 
       {/* All activity: the daily 15, strength, cardio and walking together. */}
       <Card>
-        <CardHeading>Activity this week</CardHeading>
+        <CardHeading action={<Button size="sm" variant="outline" className="h-8" onClick={() => setActivitySeed({})}><Plus className="mr-1 h-3.5 w-3.5" />Log</Button>}>{actBack === 0 ? "Activity this week" : actBack === 1 ? "Activity last week" : "Activity"}</CardHeading>
+        <div className="-mt-1 mb-2 flex items-center justify-between">
+          <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Previous week" disabled={!canGoBack} onClick={() => setActBack((b) => b + 1)}><ChevronLeft className="h-4 w-4" /></Button>
+          <span className="text-sm text-muted-foreground tabular-nums">{actRange}</span>
+          <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Next week" disabled={actBack === 0} onClick={() => setActBack((b) => Math.max(0, b - 1))}><ChevronRight className="h-4 w-4" /></Button>
+        </div>
         <div className="flex items-baseline gap-2">
           <span className="text-4xl font-semibold tabular-nums">{goal.counted}</span>
           <span className="text-sm text-muted-foreground">of {goal.target} activity minutes</span>
         </div>
         <p className="mt-1 text-sm">
-          {goal.counted >= goal.target ? "Weekly activity goal met. " : `${goal.target - goal.counted} minutes to go. `}
+          {goal.counted >= goal.target ? "Weekly activity goal met. " : actBack === 0 ? `${goal.target - goal.counted} minutes to go. ` : `${goal.target - goal.counted} minutes short. `}
           {goal.strengthDays > STRENGTH_DAYS ? `Strength on ${words(goal.strengthDays)} days, over the ${words(STRENGTH_DAYS)}-day goal.` : `Strength on ${words(goal.strengthDays)} of ${words(STRENGTH_DAYS)} days${goal.strengthDays >= STRENGTH_DAYS ? ": done." : "."}`}
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground" data-testid="activity-compare">
+          {prevGoal.counted === 0 && goal.counted === 0
+            ? "Nothing logged this week or the week before."
+            : `${actDiff === 0 ? "Same as" : `${Math.abs(actDiff)} minutes ${actDiff > 0 ? "more than" : "fewer than"}`} the week before (${prevGoal.counted}).`}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           {goal.vigorous} vigorous minutes count double, plus {goal.moderate} moderate.{goal.light ? ` ${goal.light} light minutes help too, but don't count towards the goal.` : ""} Your 15 counts as vigorous and as strength; light and recovery modes count as moderate.
         </p>
         <div className="mt-3 h-44" aria-hidden>
           <FitChart>
-            <BarChart data={actData} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
+            <BarChart
+              data={actData}
+              margin={{ top: 8, right: 4, left: -16, bottom: 0 }}
+              onClick={(e: { activeTooltipIndex?: number | string | null } | null) => {
+                const d = actData[Number(e?.activeTooltipIndex)];
+                if (d) setActivitySeed({ date: d.date });
+              }}
+            >
               <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
               <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} />
               <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
@@ -397,7 +430,7 @@ export function ProgressTab({ intent, clearIntent }: { intent: Intent; clearInte
             ))}
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-muted-foreground">Minutes as done, before vigorous ones count double. Walking is your logged walks plus everyday steps, estimated as about 5 minutes per 1,000 steps over 5,000 unless your watch gives active minutes. The goal follows the UK guidelines: 150 minutes a week, or 75 vigorous, plus strength on two days.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Tap a day to log activity on it. Minutes as done, before vigorous ones count double. Walking is your logged walks plus everyday steps, estimated as about 5 minutes per 1,000 steps over 5,000 unless your watch gives active minutes. The goal follows the UK guidelines: 150 minutes a week, or 75 vigorous, plus strength on two days.</p>
       </Card>
 
       {/* Steps */}

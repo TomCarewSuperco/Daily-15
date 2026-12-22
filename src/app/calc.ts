@@ -264,7 +264,7 @@ function firstInWindow(weights: WeightEntry[], date: string): string | undefined
  * every pair of days, refitted without the odd day far off the line. Needs weigh-ins on at least
  * four days over at least 14 days (`minSpan`). `level` is the line's value on `date`.
  */
-export function weightLine(weights: WeightEntry[], date: string, minSpan = 14): { perDay: number; level: number } | null {
+export function weightLine(weights: WeightEntry[], date: string, minSpan = 14, water?: WaterDays): { perDay: number; level: number } | null {
   const pts = dailyPoints(weights, date);
   if (pts.length < 4 || pts[0].x > -minSpan) return null;
   const fitLine = (ps: { x: number; y: number }[]) => {
@@ -273,7 +273,13 @@ export function weightLine(weights: WeightEntry[], date: string, minSpan = 14): 
     const perDay = median(slopes);
     return { perDay, level: median(ps.map((p) => p.y - perDay * p.x)) };
   };
-  const line = fitLine(pts);
+  let line = fitLine(pts);
+  // A heavy morning after a night that holds water (see WaterDays) is set aside first, whatever its size.
+  const wet = water ? pts.filter((p) => water.has(addDays(date, p.x)) && p.y - (line.level + line.perDay * p.x) > WATER_MIN_KG) : [];
+  if (wet.length && pts.length - wet.length >= 4) {
+    pts.splice(0, pts.length, ...pts.filter((p) => !wet.includes(p)));
+    line = fitLine(pts);
+  }
   // Set aside the odd day far off the line (a salty night, a missed reading), then fit again: 0.8 kg
   // or more, or two and a half times the usual scatter, and no more than one day in ten. A real
   // change shows on the following days too, so it stays in.
@@ -283,6 +289,19 @@ export function weightLine(weights: WeightEntry[], date: string, minSpan = 14): 
   if (off.length && off.length <= Math.max(1, Math.floor(pts.length / 10)) && pts.length - off.length >= 4) return fitLine(pts.filter((p) => !off.includes(p)));
   return line;
 }
+
+/**
+ * Weigh-in days that follow food or drink known to hold water for a day or two (alcohol, a salty or
+ * restaurant meal, a big jump in carbohydrate or calories), with the reason in words. Built from the
+ * food log by waterDays in weightWhy.ts.
+ */
+export type WaterDays = Map<string, string>;
+/** A reading must sit this far above the trend before the reason is used. */
+export const WATER_MIN_KG = 0.4;
+/** Share of its usual pull such a reading keeps. It still counts: if the weight stays up, the trend follows. */
+const WATER_SHARE = 0.3;
+/** No single reading pulls the trend as if it were more than this far off. A real change shows over the following days. */
+const CLIP_KG = 1.5;
 
 /** The lag correction is capped: a moving average this far behind means the line fit is the odd one out. */
 const MAX_LAG_FIX_KG = 1;
@@ -296,36 +315,51 @@ const MAX_LAG_FIX_KG = 1;
  * average's age in days is tracked and, with a measured pace (weightLine), the line is moved forward
  * by that many days of it. On a steady loss it then sits through the weigh-ins, not above them.
  */
-export function smoothedWeight(weights: WeightEntry[], date: string): number | null {
+export function smoothedWeight(weights: WeightEntry[], date: string, water?: WaterDays): number | null {
+  return trendDetail(weights, date, water)?.kg ?? null;
+}
+
+/** The smoothed trend on `date`, and the weigh-in days counted mostly as water. */
+export function trendDetail(weights: WeightEntry[], date: string, water?: WaterDays): { kg: number; damped: string[] } | null {
   const byDay = new Map<string, number[]>();
   for (const w of weights) if (w.date <= date) byDay.set(w.date, [...(byDay.get(w.date) ?? []), w.kg]);
   const days = [...byDay.keys()].sort();
   if (!days.length || days[days.length - 1] < addDays(date, -STALE_DAYS)) return null;
   const avg = (d: string) => byDay.get(d)!.reduce((s, k) => s + k, 0) / byDay.get(d)!.length;
   let trend = avg(days[0]);
+  const damped: string[] = [];
   // How many days behind the average is, on a straight-line trend.
   let lag = 0;
   for (let i = 1; i < days.length; i++) {
     const gap = dayGap(days[i - 1], days[i]);
-    const a = 1 - (1 - SMOOTHING) ** gap;
-    trend += a * (avg(days[i]) - trend);
+    let a = 1 - (1 - SMOOTHING) ** gap;
+    const off = avg(days[i]) - trend;
+    // A heavy morning after drink, salt or a big day is mostly water: it pulls the line a third as far.
+    if (off > WATER_MIN_KG && water?.has(days[i])) {
+      a *= WATER_SHARE;
+      damped.push(days[i]);
+    }
+    trend += a * Math.max(-CLIP_KG, Math.min(CLIP_KG, off));
     lag = (1 - a) * (lag + gap);
   }
   lag += dayGap(days[days.length - 1], date);
   // Phased in over the first four weeks, from a week of weigh-ins, so the line doesn't step when it starts.
-  const fit = weightLine(weights, date, 7);
-  if (!fit) return trend;
+  const fit = weightLine(weights, date, 7, water);
+  if (!fit) return { kg: trend, damped };
   const span = Math.min(FIT_DAYS, dayGap(days.find((d) => d >= addDays(date, -FIT_DAYS))!, date));
   const fix = Math.max(-MAX_LAG_FIX_KG, Math.min(MAX_LAG_FIX_KG, fit.perDay * lag)) * Math.min(1, span / FIT_DAYS);
-  return trend + fix;
+  return { kg: trend + fix, damped };
 }
 
-export function weightSeries(weights: WeightEntry[]) {
-  return sortedWeights(weights).map((w) => ({
+export function weightSeries(weights: WeightEntry[], water?: WaterDays) {
+  const sorted = sortedWeights(weights);
+  const damped = new Set(water && sorted.length ? trendDetail(weights, sorted[sorted.length - 1].date, water)?.damped : []);
+  return sorted.map((w) => ({
     date: w.date,
     label: formatDay(w.date, { day: "numeric", month: "short" }),
     kg: w.kg,
-    trend: Math.round((smoothedWeight(weights, w.date) ?? w.kg) * 10) / 10,
+    trend: Math.round((smoothedWeight(weights, w.date, water) ?? w.kg) * 10) / 10,
+    ...(damped.has(w.date) ? { water: water!.get(w.date) } : {}),
   }));
 }
 
@@ -351,10 +385,10 @@ export interface WeightProjection {
  * heavy or light morning barely moves the date. It needs weigh-ins on at least four days over at
  * least 14 days. The line starts at the smoothed trend today, which sits on that fit.
  */
-export function weightProjection(weights: WeightEntry[], today: string, targetKg: number): WeightProjection | null {
-  const fromKg = smoothedWeight(weights, today);
+export function weightProjection(weights: WeightEntry[], today: string, targetKg: number, water?: WaterDays): WeightProjection | null {
+  const fromKg = smoothedWeight(weights, today, water);
   if (fromKg === null || Math.abs(fromKg - targetKg) < 0.3) return null;
-  const fit = weightLine(weights, today);
+  const fit = weightLine(weights, today, 14, water);
   const rate = fit ? Math.round(fit.perDay * 7 * 100) / 100 : null;
   const toward = Math.sign(targetKg - fromKg);
   // The measured pace counts if it heads for the target at 0.1 kg a week or more.
