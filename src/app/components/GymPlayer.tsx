@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeftRight, Check, ChevronDown, Play, Plus, SkipForward, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { todayKey, uid } from "../calc";
+import { latestWeight, todayKey, uid } from "../calc";
 import { ExerciseDemo } from "../demos/ExerciseDemo";
 import { EQUIPMENT_LABELS, findExercise } from "../exercises";
 import { cue, primeCue } from "../cue";
 import { useWakeLock } from "../wakeLock";
 import { useSessionStatus } from "../session";
+import { startingWeight } from "../gymExtras";
 import { describeLast, lastTimeFor, planSession, rememberedRests, rememberRest, REST_OPTIONS, restFor, suggestNext, gymSwaps, warmUpSets } from "../gym";
 import { toast } from "../notify";
 import { useDaily15 } from "../store";
@@ -80,7 +81,8 @@ export function GymPlayer({ session, onClose, minimised = false, onMinimise }: {
   // Without the progression feature, start from last time's weight rather than silently adding to it.
   const { premium } = usePremium();
   const r = session.resume;
-  const [plan, setPlan] = useState<ExerciseEntry[]>(() => r?.plan ?? planSession(session.exercises, state.workouts, premium));
+  const guess = (name: string) => startingWeight(name, state.profile, latestWeight(state));
+  const [plan, setPlan] = useState<ExerciseEntry[]>(() => r?.plan ?? planSession(session.exercises, state.workouts, premium, guess));
   const [done, setDone] = useState<boolean[][]>(() => r?.done ?? session.exercises.map((e) => e.sets.map(() => false)));
   const [ex, setEx] = useState(r?.ex ?? 0);
   const [set, setSet] = useState(r?.set ?? 0);
@@ -123,7 +125,7 @@ export function GymPlayer({ session, onClose, minimised = false, onMinimise }: {
     const timed = !!findExercise(name)?.timed;
     const wasTimed = !!findExercise(plan[i].name)?.timed;
     const reps = (r: number) => (timed === wasTimed ? r : timed ? 30 : 10);
-    const fresh = planSession([{ name, sets: plan[i].sets.map((x) => ({ reps: reps(x.reps), weightKg: 0 })) }], state.workouts, premium)[0];
+    const fresh = planSession([{ name, sets: plan[i].sets.map((x) => ({ reps: reps(x.reps), weightKg: 0 })) }], state.workouts, premium, guess)[0];
     setPlan((p) => p.map((e, k) => (k === i ? { name, sets: e.sets.map((x, j) => (done[k][j] ? x : fresh.sets[j])) } : e)));
     setTargets((t) => t.map((row, k) => (k === i ? row.map(reps) : row)));
     setSwapOpen(null);
@@ -428,7 +430,11 @@ export function GymPlayer({ session, onClose, minimised = false, onMinimise }: {
                   {sug && premium && <span className="block">{sug.note}</span>}
                 </p>
               ) : (
-                <p className="mt-1 text-xs text-muted-foreground">First time: pick a weight you could lift a few more times.</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {guess(e.name)
+                    ? `First time: ${guess(e.name)} kg is a starting guess from your weight and experience. Go up if the last reps feel easy, down if your form slips.`
+                    : "First time: pick a weight you could lift a few more times."}
+                </p>
               )}
               {howTo.has(i) && (
                 <div className="mt-2 rounded-xl bg-muted p-2.5">

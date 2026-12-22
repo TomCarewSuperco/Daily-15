@@ -1,4 +1,6 @@
 import { lastTimeFor } from "./gym";
+import { isLegExercise, tiredLegs } from "./gymExtras";
+import { todayKey } from "./calc";
 import type { Experience, Goal, Profile, Workout } from "./types";
 
 /*
@@ -53,8 +55,9 @@ export interface Tailored {
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
-export function tailorSession(rows: Row[], profile: Pick<Profile, "experience" | "goal"> | null | undefined, workouts: Workout[]): Tailored {
-  if (!profile) return { rows, note: "" };
+export function tailorSession(rows: Row[], profile: Pick<Profile, "experience" | "goal"> | null | undefined, workouts: Workout[], date = todayKey()): Tailored {
+  const legs = tiredLegs(workouts, date);
+  if (!profile) return legsOnly(rows, legs);
   const exp = profile.experience;
   const aim = aimOf(profile.goal);
   const swaps: string[] = [];
@@ -86,14 +89,24 @@ export function tailorSession(rows: Row[], profile: Pick<Profile, "experience" |
     return [n, s, r];
   });
 
+  const tailoredSets = out.some((r, i) => r[1] !== rows[i][1]);
+  // After a long or hard run or ride, one set fewer on leg exercises.
+  const legsCut = legs ? out.filter(([n, sets]) => isLegExercise(n) && sets > 2).length : 0;
+  if (legsCut) out.forEach((r, i) => { if (isLegExercise(r[0]) && r[1] > 2) out[i] = [r[0], r[1] - 1, r[2]]; });
+  const legNote = legsCut ? `One set fewer on leg exercises after ${legs}.` : "";
+
   const repsChanged = out.some((r, i) => r[2] !== rows[i][2]);
-  const setsChanged = out.some((r, i) => r[1] !== rows[i][1]);
-  if (!swaps.length && !repsChanged && !setsChanged) return { rows: out, note: "" };
+  if (!swaps.length && !repsChanged && !tailoredSets) return { rows: out, note: legNote };
   const [min, max] = MAIN_REPS[aim][exp];
   const parts = [
     swaps.length ? `${swaps.join(", ")} while you learn the barbell lifts` : "",
     repsChanged ? `${min === max ? min : `${min} to ${max}`} reps on the main lifts` : "",
-    setsChanged && aim === "muscle" && exp !== "beginner" ? "four sets on the main lifts" : "",
+    tailoredSets && aim === "muscle" && exp !== "beginner" ? "four sets on the main lifts" : "",
   ].filter(Boolean);
-  return { rows: out, note: `Set for ${exp} level, ${GOAL_WORDS[aim]}: ${parts.join("; ")}.` };
+  return { rows: out, note: [parts.length ? `Set for ${exp} level, ${GOAL_WORDS[aim]}: ${parts.join("; ")}.` : "", legNote].filter(Boolean).join(" ") };
+}
+
+function legsOnly(rows: Row[], legs: string | null): Tailored {
+  if (!legs || !rows.some(([n, sets]) => isLegExercise(n) && sets > 2)) return { rows, note: "" };
+  return { rows: rows.map(([n, s, r]): Row => [n, isLegExercise(n) && s > 2 ? s - 1 : s, r]), note: `One set fewer on leg exercises after ${legs}.` };
 }

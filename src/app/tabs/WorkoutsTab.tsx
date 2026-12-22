@@ -17,6 +17,8 @@ import { clearInProgress, loadInProgress } from "../components/GymPlayer";
 import { describeLast, lastTimeFor, sessionMinutes } from "../gym";
 import { gymChoices, suggestGym, type GymChoice } from "../gymDay";
 import { tailorSession } from "../tailor";
+import { MUSCLE_GROUPS, WEEKLY_SETS_MARK, weeklySets } from "../gymExtras";
+import { Bar } from "../components/Ring";
 import { EQUIPMENT_LABELS, findExercise, PREBUILT, type Equipment } from "../exercises";
 import type { Intent } from "../nav";
 import { useDaily15 } from "../store";
@@ -488,6 +490,8 @@ export function WorkoutsTab({ intent, clearIntent }: { intent: Intent; clearInte
         )}
       </Card>
 
+      <WeeklySets />
+
       <Card>
         <CardHeading>Personal bests</CardHeading>
         {pbs.length === 0 && cardio.length === 0 ? (
@@ -748,5 +752,31 @@ function GymDay({ onStart }: { onStart: (c: GymChoice) => void }) {
         <Play className="mr-1.5 h-4 w-4" />Start gym session
       </Button>
     </div>
+  );
+}
+
+/** Sets per muscle group over the last seven days, against the ten-set mark for building muscle. */
+function WeeklySets() {
+  const { state } = useDaily15();
+  const sets = useMemo(() => weeklySets(state.workouts, todayKey()), [state.workouts]);
+  const total = MUSCLE_GROUPS.reduce((t, g) => t + sets[g], 0);
+  if (!total) return null;
+  const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+  return (
+    <Card>
+      <CardHeading>Sets per muscle, last 7 days</CardHeading>
+      <ul className="space-y-2 text-sm" data-testid="weekly-sets">
+        {MUSCLE_GROUPS.map((g) => (
+          <li key={g}>
+            <div className="mb-0.5 flex justify-between tabular-nums">
+              <span>{g}</span>
+              <span className="text-muted-foreground">{fmt(sets[g])} of {WEEKLY_SETS_MARK}</span>
+            </div>
+            <Bar value={sets[g]} max={WEEKLY_SETS_MARK} />
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-muted-foreground">From sessions logged with exercises. About {WEEKLY_SETS_MARK} hard sets a week per muscle is a common mark for building muscle; fewer still keeps strength. An exercise counts a full set for its main muscle and half for the others. Your 15 isn't counted here.</p>
+    </Card>
   );
 }
