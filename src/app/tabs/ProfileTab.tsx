@@ -387,6 +387,8 @@ export function ProfileTab() {
                   <Button variant="outline" disabled={health.syncing} onClick={health.sync}>{health.syncing ? "Syncing" : "Sync now"}</Button>
                   <Button variant="ghost" onClick={health.disconnect}>Disconnect</Button>
                 </div>
+                <Button variant="outline" className="w-full" disabled={health.syncing} onClick={health.importRides}>Import rides from the last 90 days</Button>
+                <p className="text-xs text-muted-foreground">Rides come in with distance, time and calories, and indoor rides are marked as indoor. Climb and power aren't passed on, so add them by editing the ride.</p>
                 <p className="text-xs text-muted-foreground">To change what Quarter can read, open the Health app, then your profile, then Apps.</p>
               </>
             ) : (

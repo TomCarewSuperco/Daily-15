@@ -1,6 +1,7 @@
-import { Health, type HealthDataType, type WorkoutType } from "@capgo/capacitor-health";
+import { Health, type HealthDataType } from "@capgo/capacitor-health";
 import { addDays, lastNDays, todayKey, toKey, uid } from "../calc";
-import type { AppState, Intensity, Workout } from "../types";
+import type { AppState, Workout } from "../types";
+import { fromHealthWorkout, fromQuarter, isRideType, mergeHealthWorkouts } from "./healthMap";
 import { platform } from "./platform";
 
 /*
@@ -41,45 +42,6 @@ async function dailySums(dataType: HealthDataType, start: string, end: string): 
   return out;
 }
 
-const CATEGORY: Partial<Record<WorkoutType, string>> = {
-  running: "Running",
-  runningTreadmill: "Running",
-  cycling: "Cycling",
-  bikingStationary: "Cycling",
-  swimming: "Swimming",
-  swimmingPool: "Swimming",
-  swimmingOpenWater: "Swimming",
-  walking: "Walking",
-  hiking: "Walking",
-  boxing: "Boxing",
-  kickboxing: "Boxing",
-  yoga: "Yoga",
-  pilates: "Pilates",
-  highIntensityIntervalTraining: "HIIT",
-  traditionalStrengthTraining: "Weight training",
-  functionalStrengthTraining: "Weight training",
-  strengthTraining: "Weight training",
-  weightlifting: "Weight training",
-  crossTraining: "Circuit training",
-  mixedCardio: "Circuit training",
-  coreTraining: "Home workout",
-  stairClimbing: "Stair climber",
-  stairClimbingMachine: "Stair climber",
-  stairs: "Stair climber",
-  stepTraining: "Stair climber",
-  elliptical: "Cross-trainer",
-  rowing: "Rowing machine",
-  rowingMachine: "Rowing machine",
-};
-
-function intensityFor(minutes: number, kcal: number | undefined): Intensity {
-  if (!kcal || minutes <= 0) return "moderate";
-  const perMin = kcal / minutes;
-  if (perMin >= 9) return "intense";
-  if (perMin < 4) return "light";
-  return "moderate";
-}
-
 export interface HealthSyncResult {
   next: (s: AppState) => AppState;
   days: number;
@@ -111,24 +73,7 @@ export async function pullHealth(days = 14): Promise<HealthSyncResult> {
   let healthWorkouts: Workout[] = [];
   try {
     const { workouts } = await Health.queryWorkouts({ startDate: start, endDate: end, limit: 100 });
-    healthWorkouts = workouts
-      // Skip workouts Quarter itself wrote, if any.
-      .filter((w) => !/daily 15|quarter/.test((w.sourceName ?? "").toLowerCase()))
-      .map((w) => {
-        const durationMin = Math.max(1, Math.round(w.duration / 60));
-        return {
-          id: `health-${w.platformId ?? w.startDate}`,
-          date: toKey(new Date(w.startDate)),
-          category: CATEGORY[w.workoutType] ?? "Sport or other",
-          name: `${CATEGORY[w.workoutType] ?? "Workout"} (${w.sourceName ?? healthName})`,
-          durationMin,
-          intensity: intensityFor(durationMin, w.totalEnergyBurned),
-          distanceKm: w.totalDistance ? Math.round((w.totalDistance / 1000) * 100) / 100 : undefined,
-          ...(w.totalEnergyBurned ? { kcalBurned: Math.round(w.totalEnergyBurned) } : {}),
-          exercises: [],
-          notes: `Imported from ${healthName}`,
-        };
-      });
+    healthWorkouts = workouts.filter((w) => !fromQuarter(w)).map((w) => fromHealthWorkout(w, healthName));
   } catch {
     /* not permitted */
   }
@@ -151,12 +96,28 @@ export async function pullHealth(days = 14): Promise<HealthSyncResult> {
     const perDay = new Map<string, number>();
     weightSamples.forEach((w) => perDay.set(w.date, w.kg));
     const addedWeights = [...perDay].filter(([d]) => !haveDate.has(d)).map(([date, kg]) => ({ id: uid(), date, kg }));
-    const haveWorkout = new Set(s.workouts.map((w) => w.id));
-    const addedWorkouts = healthWorkouts.filter((w) => !haveWorkout.has(w.id));
-    return { ...s, activity, weights: [...s.weights, ...addedWeights], workouts: [...s.workouts, ...addedWorkouts] };
+    const { workouts } = mergeHealthWorkouts(s.workouts, healthWorkouts);
+    return { ...s, activity, weights: [...s.weights, ...addedWeights], workouts };
   };
 
   return { next, days: keys.filter((d) => steps[d]).length, workouts: healthWorkouts.length, weights: weightSamples.length };
+}
+
+/** Reads rides from further back than the routine sync. Returns a state updater and counts. */
+export async function pullHealthRides(days = 90): Promise<{ next: (s: AppState) => AppState; found: number }> {
+  const start = new Date(`${addDays(todayKey(), -(days - 1))}T00:00:00`).toISOString();
+  const end = new Date(`${addDays(todayKey(), 1)}T00:00:00`).toISOString();
+  const rides: Workout[] = [];
+  let anchor: string | undefined;
+  // Page through in case there are more than 100 workouts in the window.
+  for (let page = 0; page < 10; page++) {
+    const r = await Health.queryWorkouts({ startDate: start, endDate: end, limit: 100, ascending: true, ...(anchor ? { anchor } : {}) });
+    rides.push(...r.workouts.filter((w) => isRideType(w.workoutType) && !fromQuarter(w)).map((w) => fromHealthWorkout(w, healthName)));
+    const nextAnchor = r.anchor;
+    if (!nextAnchor || r.workouts.length < 100 || nextAnchor === anchor) break;
+    anchor = nextAnchor;
+  }
+  return { next: (s) => ({ ...s, workouts: mergeHealthWorkouts(s.workouts, rides).workouts }), found: rides.length };
 }
 
 export async function saveWeightToHealth(kg: number, date: string): Promise<void> {

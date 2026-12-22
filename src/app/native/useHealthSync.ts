@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { App } from "@capacitor/app";
 import { useDaily15 } from "../store";
 import { toast } from "../notify";
-import { connectHealth, healthAvailable, healthName, pullHealth } from "./health";
+import { connectHealth, healthAvailable, healthName, pullHealth, pullHealthRides } from "./health";
 import { isNative } from "./platform";
 
 /** Health connection controls. With `auto`, also syncs when the app opens or returns to the foreground. Use `auto` in one place only. */
@@ -55,7 +55,23 @@ export function useHealthSync(auto = false) {
     }
   };
 
+  const importRides = async () => {
+    if (running.current) return;
+    running.current = true;
+    setSyncing(true);
+    try {
+      const r = await pullHealthRides(90);
+      update(r.next);
+      toast.success(r.found ? `Found ${r.found} ${r.found === 1 ? "ride" : "rides"} from the last 90 days` : `No rides in ${healthName} from the last 90 days`);
+    } catch {
+      toast.error(`Couldn't read rides from ${healthName}`);
+    } finally {
+      running.current = false;
+      setSyncing(false);
+    }
+  };
+
   const disconnect = () => update((s) => ({ ...s, health: { connected: false } }));
 
-  return { available, connected, syncing, lastSync: state.health?.lastSync, connect, disconnect, sync: () => sync(false) };
+  return { available, connected, syncing, lastSync: state.health?.lastSync, connect, disconnect, importRides, sync: () => sync(false) };
 }
