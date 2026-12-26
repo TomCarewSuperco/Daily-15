@@ -269,6 +269,8 @@ export interface FoodEntry extends Nutrients {
   out?: boolean;
   /** An estimate for a day, or the rest of a day, that wasn't logged: how it compared with a typical day. */
   rough?: RoughLevel;
+  /** Part of an occasion logged from its set menu, such as Christmas Day. */
+  occasion?: "christmas" | "boxing";
   /** Whether the estimate covers the whole day or only the meals not logged. */
   roughScope?: "day" | "rest";
   /** How the portion was chosen, so the amount can be changed later. Absent on older entries. */

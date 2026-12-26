@@ -83,6 +83,9 @@ export function waterDays(state: AppState): WaterDays {
   for (const date of new Set(state.weights.map((w) => w.date))) {
     const eve = addDays(date, -1);
     const reasons: string[] = [];
+    // An occasion such as Christmas Day in the three days before: the next few mornings run heavy.
+    const feast = [1, 2, 3].map((k) => addDays(date, -k)).find((d) => foodsOn(state, d).some((f) => f.occasion === "christmas"));
+    if (feast) reasons.push("Christmas Day");
     const units = [eve, addDays(date, -2)].reduce((s, d) => s + logged(d).reduce((t, f) => t + (f.alcoholUnits ?? 0), 0), 0);
     if (units >= 6) reasons.push(`${Math.round(units)} units of alcohol`);
     const eveFoods = logged(eve);
@@ -234,6 +237,17 @@ export function explainWeek(state: AppState, today = todayKey(), unit: WeightUni
   for (const d of damped) {
     const kg = weights.filter((w) => w.date === d).reduce((s, w, _, a) => s + w.kg / a.length, 0);
     lines.push(`${formatDay(d, { weekday: "long" })}'s ${amt(kg)} was ${wet.get(d)}, so the trend counts most of it as short-term. If the weight stays up, the trend will follow.`);
+  }
+  // Christmas Day this week, put in proportion. 7,700 kcal a kilo is a long-run figure for fat (see
+  // above); over one day it overstates fat gain, so it is used here only as a ceiling.
+  const xmas = week.find((d) => foodsOn(state, d).some((f) => f.occasion === "christmas"));
+  if (xmas && burn) {
+    const ate = sumNutrients(foodsOn(state, xmas)).kcal;
+    const over = ate - burn;
+    if (over > 0) {
+      const kgFat = Math.max(0.1, Math.round((over / KCAL_PER_KG) * 10) / 10);
+      lines.push(`Christmas Day came to about ${fmt(ate)} kcal, ${fmt(over)} over what you burn. Even if all of that were stored it would be at most ${kgFat.toFixed(1)} kg of fat. The rest of any rise is water, salt and food still in you, and should go within a few days.`);
+    }
   }
   if (Math.abs(scaleKg - trendKg) >= 0.5) lines.push(`The trend line, which evens out daily swings, moved ${trendKg > 0 ? "up" : trendKg < 0 ? "down" : "by"} ${trendKg ? amt(trendKg) : "nothing"}.`);
 

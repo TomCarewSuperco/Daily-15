@@ -4,6 +4,8 @@ import { toast } from "../notify";
 import { SwipeRow } from "../components/SwipeRow";
 import { HIGH_LABEL, highIn } from "../flags";
 import { RoughDay } from "../components/RoughDay";
+import { OccasionCard } from "../components/OccasionSheet";
+import { occasionFor } from "../occasions";
 import { emptyMeals, hasRough } from "../rough";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -88,6 +90,7 @@ export function NutritionTab({ intent, clearIntent }: { intent: Intent; clearInt
   // Missed or half-logged days: offer an estimate (today only from the evening).
   const [restOpen, setRestOpen] = useState(false);
   const pastOrEvening = date < todayKey() || new Date().getHours() >= 18;
+  const occasion = occasionFor(date);
   const offerDay = !locked && foods.length === 0 && date <= todayKey() && pastOrEvening;
   const offerRest = !locked && foods.length > 0 && !hasRough(state, date) && emptyMeals(state, date).length > 0 && date <= todayKey() && pastOrEvening;
   const remaining = t.calories - total.kcal;
@@ -210,6 +213,8 @@ export function NutritionTab({ intent, clearIntent }: { intent: Intent; clearInt
         </div>
         {total.kcal > 0 && <MacroSplit n={total} />}
       </Card>
+
+      {!locked && occasion && date <= todayKey() && <OccasionCard date={date} id={occasion} />}
 
       {offerDay && (
         <Card>
