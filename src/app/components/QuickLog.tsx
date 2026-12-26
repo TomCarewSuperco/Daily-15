@@ -116,7 +116,8 @@ export function StepsDialog({ open, onOpenChange, initialDate }: DialogProps & {
           <DialogDescription>
             {state.health?.connected
               ? `Steps and activity sync from ${healthName} when the app opens. Anything you enter here is replaced at the next sync if ${healthName} has a figure for that day.`
-              : "Copy today's figures from your phone or watch. In the iPhone app, connect Apple Health in Profile to sync them automatically."}
+              : "Copy today's figures from your phone or watch. In the iPhone app, connect Apple Health in Profile to sync them automatically."}{" "}
+            For a hill or treadmill walk at an incline, log it in Workouts as a walk, where incline and climb count towards calories.
           </DialogDescription>
         </DialogHeader>
         <Field label="Date">
